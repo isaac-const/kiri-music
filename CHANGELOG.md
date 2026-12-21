@@ -5,8 +5,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-21
+
+### Added
+- Song recognition: the microphone in Explore can listen to the music playing nearby and name it through Shazam. Only an audio fingerprint is sent, never the recording. The fingerprint code is a Kotlin port of SongRec (GPL-3.0), and Shazam's endpoint is unofficial.
+- Search closer to YouTube Music: a best result card, then songs, videos, albums, featured playlists, artists and community playlists with See all links, plus podcast and episode filters. Podcasts open as episode lists and episodes play.
+- Swipe up on the mini player to open the player.
+- Faithful color style, the new default: the cover's own color with backgrounds and cards in the same tone, and an accent taken from a second hue of the cover.
+- Queue sections (playing now, already played, next, automatic) and a loading line while Kiri completes the queue.
+
 ### Changed
+- Lyrics glide continuously to the current line instead of jumping. The lyrics screen has a Song | Lyrics switch and no mini player over it.
+- The header icon is the cloud mascot alone, with a darker outline that works on light and dark themes.
+- Dialogs rise and grow, notices slide in from the top, and list items move to their new place, all without fading.
+- The color style choice is stored under a new key, so everyone starts on Faithful and can pick another style.
 - The GitHub token in Settings > Updates is optional: it is only needed while the repository is private.
+
+### Fixed
+- Settings scrolls to the end, with nothing in front of the last item.
+- Queue: the player is the single source of truth. Shuffle reorders what comes next for real and turning it off restores the order. Adding, removing, moving and mode changes no longer drop or repeat songs, and slow background fetches no longer change a queue that was replaced meanwhile.
+- After repeated failures opening audio, Kiri starts a fresh extractor instead of skipping the rest of the queue. The failing state was seen once in testing and not reproduced on demand, so this fix is unconfirmed.
+- Romaji reads 一人 as hitori and 二人 as futari.
 
 ## [0.9.0] - 2026-12-21
 

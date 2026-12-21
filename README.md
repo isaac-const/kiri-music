@@ -25,7 +25,8 @@
 ### YouTube Music
 - Sign in with your Google account on Google's own page inside the app. Kiri never sees your password; it keeps only the session cookie, encrypted with a key from the Android Keystore.
 - Home has the Kiri logo and name at the top, with small search and account buttons. It shows YouTube Music's own sections and mood chips, with the first album row as a carousel, and a Recently played row.
-- Explore searches YouTube Music with filters for everything, songs, videos, artists, albums and playlists. Suggestions appear while you type, and each filtered list loads more results as you scroll. The last ten searches stay to repeat or delete.
+- Explore searches YouTube Music the way its own app does. All opens with a best result card (an artist, album or song) and a few of its songs, then songs, videos, albums, featured playlists, artists and community playlists, each with a See all link. Filters narrow it to one kind, podcasts and episodes included, and each filtered list loads more results as you scroll. Suggestions appear while you type, and the last ten searches stay to repeat or delete.
+- Podcasts open as a list of episodes, and an episode plays like a song.
 - Without a search, Explore shows YouTube Music's moods and genres, each opening a page with its playlists, songs and artists.
 - Albums, artists and playlists open in their own screens.
 - Tapping a search result starts that song's radio, so the queue keeps going with similar songs.
@@ -61,9 +62,9 @@
 - YouTube Music and YouTube links (songs, playlists, albums and channels) open in Kiri, also when shared from another app. A song link starts its radio.
 
 ### Adaptive color
-- The whole app takes its colors from the cover of the song that is playing, and fades smoothly when the song changes.
+- The whole app takes its colors from the cover of the song that is playing, and shifts smoothly when the song changes. The main color and an accent of another hue come from the cover itself; backgrounds, cards and buttons share its tone.
 - Turn it off to use a fixed color instead: blue (default), peach, green or amber.
-- Three intensities (soft, vibrant, expressive), light, dark or system theme, and a pure black mode.
+- Four styles: Faithful (the cover's own color with matching backgrounds, the default), Soft, Vibrant and Expressive. Light, dark or system theme, and a pure black mode.
 
 ### Lyrics
 - Synced lyrics from four sources, searched at the same time: [LrcLib](https://lrclib.net), NetEase Cloud Music, KuGou and YouTube Music. Kiri picks one automatically, and you can switch source from the lyrics screen or set a preferred one in Settings.
@@ -71,7 +72,8 @@
 - Optional translation into Portuguese under each line.
 - Romaji and the original text appear only for Japanese lyrics (detected from the kana in the lines; lyrics with only kanji are treated as Chinese and get no romaji). Other songs show just the lyrics.
 - Large romaji with the kana above it, or large original text with romaji below. Japanese lines wrap by phrase, so words are not split.
-- The line being sung grows and brightens with a spring; there is no per-word coloring, because the timing is per line.
+- The line being sung grows and brightens, and the list glides to it continuously instead of jumping. Scrolling by hand pauses the glide for a few seconds. There is no per-word coloring, because the timing is per line.
+- A Song | Lyrics switch on top goes back to the player in one tap, and the mini player stays out of the way of the lyrics.
 - Tap a line to jump to it. One options sheet (the sliders icon) holds the large text choice, translation, text size, timing in 0.1 s steps and the lyrics source.
 - Hold a line to pick up to four lines and share them as an image card with the cover, the lyrics (with romaji or kana) and a choice of three colors.
 - Lyrics found once are kept on the phone (up to 400 songs), so they open at once and work offline. Settings shows the space used and clears it.
@@ -82,10 +84,10 @@
 - The five playback buttons shrink together on narrow screens, so shuffle and repeat never leave the screen.
 - Cover and title slide to the side when the song changes (next from the right, previous from the left); play and pause swap with a spring, and the like button bounces.
 - Lyrics, sleep timer and sound settings in bottom sheets.
-- Queue: drag a song by its handle to reorder, swipe left to remove, clear everything after the current song, or save the whole queue as a playlist.
+- Queue: drag a song by its handle to reorder, swipe left to remove, clear everything after the current song, or save the whole queue as a playlist. It shows what is playing, what already played, what is next and the songs Kiri added on its own, marked as automatic. Shuffle reorders what comes next for real, and turning it off brings the original order back.
 - Queue modes, as chips on top of the queue: Default (YouTube Music radio), Discover (songs not in your history or likes), Same artist, and Favorites (your likes, shuffled). The mode applies to what Kiri adds on its own; switching replaces only those songs, never the ones you picked. A default mode is also set in Settings > Playback and audio.
 - Sleep timer from 5 minutes to 1 hour and a half, or at the end of the current song. The volume fades out over the last minute.
-- Swipe the mini player sideways to change song. Long titles scroll slowly in the player and the mini player.
+- Swipe the mini player sideways to change song, or up to open the player. Long titles scroll slowly in the player and the mini player.
 - The mini player comes in four styles, picked in Appearance with a live preview: card (floating, with a progress ring), bar (edge to edge above the navigation, with a thin progress line), pill (round spinning cover) and expressive (song color, cookie play button and a wavy progress line).
 
 ### History and statistics
@@ -110,9 +112,12 @@
 - Covers in lists are requested at the size they are shown, not full size.
 - Only the playing song's colors are computed at start, and the Japanese dictionary loads in the background a few seconds after launch.
 
-### Voice search
-- The microphone in Explore's search field listens to a few sung or spoken words and turns them into a search, using Android's own speech recognition. Pick the language (automatic, Portuguese, English, Japanese or Spanish). The audio goes to the phone's speech recognizer (Google's, on most phones); Kiri itself stores no audio.
-- It recognizes words, not a hummed melody: matching a hum needs a melody database, which only paid services offer.
+### Song and voice search
+- The microphone in Explore's search field has two modes.
+- Listen to the music recognizes the song playing around you. Kiri records up to 16 seconds in memory, turns the sound into an audio fingerprint on the phone (the strongest frequencies over time) and asks Shazam which song it is. Only the fingerprint is sent, never the recording. It stops as soon as two attempts agree, and Play starts the song on YouTube Music.
+- The fingerprint code is a Kotlin port of the algorithm in [SongRec](https://github.com/marin-m/SongRec) (GPL-3.0). It talks to Shazam's unofficial endpoint, which can change or refuse requests at any time. Not tested on a physical phone or with a real speaker: the emulator microphone is silent. The fingerprint and the request were checked on a computer with real music instead: one song was recognized in five of six clips and two other songs in their first clip, and one clip of the first song matched a wrong song, which is why Kiri waits for two attempts to agree.
+- Sing the lyrics turns a few sung or spoken words into a search, using Android's own speech recognition. Pick the language (automatic, Portuguese, English, Japanese or Spanish). The audio goes to the phone's speech recognizer (Google's, on most phones); Kiri itself stores no audio.
+- Neither mode recognizes a hummed melody: that needs a melody database, which only paid services offer.
 
 ### Library
 - Two columns on every phone, for playlists, albums, artists, downloads and files on the device. Songs can be shown as a grid of covers or as a list, with a toggle.
@@ -120,7 +125,7 @@
 ### Navigation
 - Home, Explore, Library and Settings in the navigation bar, with a mini player above it that slides in and out.
 - Tabs slide sideways in the direction of the tab you pick; detail pages enter from the right while the page behind steps back a little. No fades.
-- Cards sink slightly when pressed, and lists animate when items move.
+- Cards sink slightly when pressed, and lists animate when items move. Dialogs rise and grow instead of fading, and notices slide in from the top.
 - On tablets and wide screens the bar becomes a side rail.
 - A fresh install is empty: no sample playlists or songs. Without an account, Home shows YouTube Music's public sections and a card to connect.
 
@@ -137,7 +142,8 @@
 9. ~~Yearly and monthly retrospective, graphic equalizer and lyric cards~~
 10. ~~Voice search, queue modes, two-column Library and new animations~~
 11. ~~YouTube Music only, and in-app updates~~
-12. Crossfade, Android Auto, home screen widget, melody (humming) search
+12. ~~Song recognition, YouTube Music style search, steadier queue and cover colors~~
+13. Crossfade, Android Auto, home screen widget, melody (humming) search
 
 ## Build
 
@@ -159,6 +165,7 @@ A release is a GitHub Release tagged `vX.Y.Z` with the signed APK attached. The 
 - [MaterialKolor](https://github.com/jordond/MaterialKolor) for dynamic color from covers
 - [InnerTubeX](https://github.com/MetrolistGroup/innertubex) for YouTube Music, Media3 for playback, Coil for covers
 - [Kuromoji](https://github.com/atilika/kuromoji) (IPADIC) for Japanese readings
+- [SongRec](https://github.com/marin-m/SongRec) (GPL-3.0) is where the audio fingerprint algorithm comes from, ported to Kotlin
 - Navigation Compose and DataStore for settings
 
 ## License
