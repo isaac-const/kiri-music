@@ -21,12 +21,17 @@ object Romaji {
     /** Carrega o dicionário antes (leva um ou dois segundos na primeira vez). */
     fun aquecer() { tokenizador }
 
+    // O dicionário lê 一人 e 二人 como "ichinin" e "ninin"; na fala (e nas letras) são "hitori" e "futari".
+    private val pessoas = Regex("(一人|二人)(?!称)")
+
+    private fun corrigirLeituras(texto: String) = pessoas.replace(texto) { if (it.value == "一人") "ひとり" else "ふたり" }
+
     fun converter(texto: String): String {
         if (!temJapones(texto)) return ""
         val sb = StringBuilder()
         var anterior: Token? = null
         var dobrar = false // ッ no fim da palavra anterior dobra a consoante desta (tomat + te)
-        for (t in tokenizador.tokenize(texto)) {
+        for (t in tokenizador.tokenize(corrigirLeituras(texto))) {
             var pedaco = romajiDe(t)
             if (dobrar && pedaco.firstOrNull()?.let { it.isLetter() && it !in "aeiou" } == true) {
                 pedaco = (if (pedaco.startsWith("ch")) "t" else pedaco.first().toString()) + pedaco
