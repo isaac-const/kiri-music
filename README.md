@@ -144,12 +144,10 @@
 - Covers in lists are requested at the size they are shown, not full size.
 - Only the playing song's colors are computed at start, and the Japanese dictionary loads in the background a few seconds after launch.
 
-### Song and voice search
-- The microphone in Explore's search field has two modes.
-- Listen to the music recognizes the song playing around you. Kiri records up to 20 seconds in memory, pausing the app's own music meanwhile (and resuming it if nothing is found), turns the sound into an audio fingerprint on the phone (the strongest frequencies over time) and asks Shazam which song it is. Only the fingerprint is sent, never the recording. It asks again at 4, 7, 10, 13, 16 and 19 seconds, stops as soon as two attempts agree, and Play starts the song on YouTube Music. A refused or failed request is sent again, and when nothing is found Kiri says why: silent microphone, low volume, or no match (Shazam only finds recorded music playing, not sung or hummed songs).
-- The fingerprint code is a Kotlin port of the algorithm in [SongRec](https://github.com/marin-m/SongRec) (GPL-3.0). It talks to Shazam's unofficial endpoint, which can change or refuse requests at any time. Not tested on a physical phone or with a real speaker: the emulator microphone is silent, so the end-to-end path was run on the emulator by feeding it a recorded clip (one song was named in about 8 seconds). The fingerprint and the request were also checked on a computer with 72 clips of 9 songs under four conditions (clean, room, quiet and noisy): everything that was not refused by Shazam's rate limit was right, and with only 4 seconds of room sound 16 of 18 clips were right, one matched a wrong song and one found nothing, which is why Kiri waits for two attempts to agree.
-- Sing the lyrics turns a few sung or spoken words into a search, using Android's own speech recognition. Pick the language (automatic, Portuguese, English, Japanese or Spanish). The audio goes to the phone's speech recognizer (Google's, on most phones); Kiri itself stores no audio.
-- Neither mode recognizes a hummed melody: that needs a melody database, which only paid services offer.
+### Voice search
+- The microphone in Explore's search field turns a few sung or spoken words into a search, using Android's own speech recognition. Pick the language (automatic, Portuguese, English, Japanese or Spanish). The audio goes to the phone's speech recognizer (Google's, on most phones); Kiri itself stores no audio. The app's own music pauses while listening and comes back afterwards.
+- A hummed melody without words is not recognized. I tried a 28 second recording of a hummed song: speech recognition found no words in it, AudD's public endpoint found nothing, and the humming methods of AudD and ACRCloud need an account and a key, which an open source app cannot ship. A Shazam-based "listen to the music" mode that Kiri had in 0.10.0 and 0.11.0 was removed, because it only works with recorded music and was taken for a humming search.
+- Tested on the emulator only as far as the sheet opens, listens and ends with "no words heard" (the emulator microphone is silent). Not tested with a real voice on a phone.
 
 ### Library
 - Two columns on every phone, for playlists, albums, artists, downloads and files on the device. Songs can be shown as a grid of covers or as a list, with a toggle.
@@ -198,7 +196,6 @@ A release is a GitHub Release tagged `vX.Y.Z` with the signed APK attached. The 
 - [MaterialKolor](https://github.com/jordond/MaterialKolor) for dynamic color from covers
 - [InnerTubeX](https://github.com/MetrolistGroup/innertubex) for YouTube Music, Media3 for playback, Coil for covers
 - [Kuromoji](https://github.com/atilika/kuromoji) (IPADIC) for Japanese readings
-- [SongRec](https://github.com/marin-m/SongRec) (GPL-3.0) is where the audio fingerprint algorithm comes from, ported to Kotlin
 - Navigation Compose and DataStore for settings
 
 ## License

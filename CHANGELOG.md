@@ -3,6 +3,14 @@
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Retrospective: the selected period button (Year, Month, All) had a label almost the same color as the button in the light theme. The label now takes the page color and the contrast is at least 4.5:1 in both themes.
+
+### Removed
+- The Shazam "Listen to the music" mode of the microphone. Only the lyrics voice search stays. No service I could test recognizes a hummed melody without a paid key.
+
 ## [0.11.0] - 2026-12-21
 
 ### Added

@@ -562,7 +562,6 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                 AvisoHost(avisos, Modifier.align(Alignment.TopCenter).statusBarsPadding())
                 if (cantarolando) FolhaVoz(
                     aoTexto = { vm.buscarOnline(it); irPara("explorar") },
-                    aoTocar = { vm.tocarReconhecida(it.titulo, it.artista) },
                     aoFechar = { cantarolando = false },
                 )
                 menuDe?.let { m ->
