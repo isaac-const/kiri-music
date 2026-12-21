@@ -2,14 +2,11 @@ package com.isaacconst.kiri.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateOffsetAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -92,6 +89,7 @@ import kotlinx.coroutines.delay
 import coil3.compose.AsyncImage
 import androidx.compose.material.icons.rounded.MusicNote
 import kotlin.math.PI
+import kotlin.math.floor
 import kotlin.math.sin
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -151,6 +149,8 @@ fun tempo(ms: Long): String {
     return "%d:%02d".format(s / 60, s % 60)
 }
 
+private const val PERIODO_ONDA_MS = 1600f
+
 /**
  * Barra de progresso ondulada que dá para arrastar: a parte tocada é uma onda que anda enquanto a música toca,
  * o marcador é um traço vertical e o resto é uma linha reta.
@@ -167,9 +167,17 @@ fun BarraOndulada(
     val trilho = MaterialTheme.colorScheme.surfaceContainerHighest
     var arrastando by remember { mutableStateOf<Float?>(null) }
     val amplitude by animateFloatAsState(if (tocando) 1f else 0f, tween(400), label = "amplitude")
-    val fase by rememberInfiniteTransition(label = "onda").animateFloat(
-        0f, (2 * PI).toFloat(), infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Restart), label = "fase",
-    )
+    // A onda anda a 20 quadros por segundo e só enquanto toca. Cada quadro novo redesenha a janela inteira,
+    // então uma animação a 60 quadros por segundo, que continuava até com a música pausada, deixava o player pesado.
+    val fase = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(tocando) {
+        if (!tocando) return@LaunchedEffect
+        val inicio = System.nanoTime() - (fase.floatValue / (2 * PI).toFloat() * PERIODO_ONDA_MS * 1_000_000L).toLong()
+        while (true) {
+            fase.floatValue = ((System.nanoTime() - inicio) / 1_000_000f % PERIODO_ONDA_MS) / PERIODO_ONDA_MS * (2 * PI).toFloat()
+            delay(50)
+        }
+    }
     val valor = (arrastando ?: progresso).coerceIn(0f, 1f)
     Canvas(
         modifier
@@ -185,6 +193,7 @@ fun BarraOndulada(
                 ) { change, _ -> arrastando = (change.position.x / size.width).coerceIn(0f, 1f) }
             },
     ) {
+        val fase = fase.floatValue
         val meio = size.height / 2
         val x = size.width * valor
         val folga = 6.dp.toPx()
@@ -196,7 +205,7 @@ fun BarraOndulada(
                 moveTo(0f, meio + amp * sin(fase))
                 var px = 0f
                 while (px < x - folga) {
-                    px = (px + 1.5f).coerceAtMost(x - folga)
+                    px = (px + 4f).coerceAtMost(x - folga)
                     lineTo(px, meio + amp * sin(2 * PI.toFloat() * px / comprimento + fase))
                 }
             }
@@ -359,10 +368,17 @@ private fun MiniBarra(d: DadosMini, modifier: Modifier) {
 /** Pílula compacta: capa redonda que gira enquanto toca, com o progresso em volta. */
 @Composable
 private fun MiniPilula(d: DadosMini, modifier: Modifier) {
-    val giro = rememberInfiniteTransition(label = "giro")
-    val angulo by giro.animateFloat(0f, 360f, infiniteRepeatable(tween(12_000, easing = LinearEasing)), label = "angulo")
-    var parado by remember { mutableFloatStateOf(0f) }
-    if (!d.tocando) parado = angulo
+    // A capa gira só enquanto toca (e continua de onde parou), sem animação rodando com a música pausada.
+    val angulo = remember { Animatable(0f) }
+    LaunchedEffect(d.tocando) {
+        if (!d.tocando) return@LaunchedEffect
+        while (true) {
+            val resto = 360f - angulo.value % 360f
+            val ms = (12_000 * resto / 360f).toInt().coerceAtLeast(1)
+            val passos = (ms / 50f).coerceAtLeast(1f) // 20 passos por segundo bastam e poupam quadros
+            angulo.animateTo(angulo.value + resto, tween(ms, easing = { floor(it * passos) / passos }))
+        }
+    }
     Surface(onClick = d.aoAbrir, modifier = modifier.height(64.dp), shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer, shadowElevation = 4.dp) {
         Row(Modifier.padding(start = 6.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.size(54.dp), contentAlignment = Alignment.Center) {
@@ -370,7 +386,7 @@ private fun MiniPilula(d: DadosMini, modifier: Modifier) {
                     progress = { d.progresso }, modifier = Modifier.size(54.dp), strokeWidth = 3.dp,
                     color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = .15f), gapSize = 0.dp,
                 )
-                Capa(d.musica, Modifier.size(44.dp).graphicsLayer { rotationZ = if (d.tocando) angulo else parado }, CircleShape)
+                Capa(d.musica, Modifier.size(44.dp).graphicsLayer { rotationZ = angulo.value % 360f }, CircleShape)
             }
             TextosMini(d.musica, Modifier.weight(1f), corSecundaria = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = .8f))
             IconButton(onClick = d.aoProxima, Modifier.size(48.dp)) { Icon(Icons.Rounded.SkipNext, "Próxima música") }

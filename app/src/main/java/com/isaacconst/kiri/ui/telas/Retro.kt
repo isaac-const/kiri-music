@@ -10,6 +10,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import kotlin.math.floor
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -311,7 +312,8 @@ fun TelaRetro(
 @Composable
 private fun BoxScope.Decoracao(i: Int, cor: Color) {
     val formas = listOf(MaterialShapes.Cookie9Sided, MaterialShapes.Sunny, MaterialShapes.Flower, MaterialShapes.SoftBurst, MaterialShapes.Clover4Leaf, MaterialShapes.Cookie12Sided)
-    val giro by rememberInfiniteTransition(label = "giro").animateFloat(0f, 360f, infiniteRepeatable(tween(40_000, easing = LinearEasing)), label = "angulo")
+    // Gira só 9 graus por segundo: 20 passos por segundo bastam, e cada quadro novo redesenha a janela inteira.
+    val giro by rememberInfiniteTransition(label = "giro").animateFloat(0f, 360f, infiniteRepeatable(tween(40_000, easing = { floor(it * 800f) / 800f })), label = "angulo")
     Box(
         Modifier.align(if (i % 2 == 0) Alignment.TopEnd else Alignment.BottomStart).offset(x = if (i % 2 == 0) 90.dp else (-90).dp, y = if (i % 2 == 0) 40.dp else 60.dp)
             .size(300.dp).graphicsLayer { rotationZ = i * 23f + if (i % 2 == 0) giro else -giro }.background(cor.copy(alpha = .07f), formas[i % formas.size].toShape()),
