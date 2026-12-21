@@ -276,8 +276,8 @@ fun TelaRetro(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     when {
-                        retro == null -> PaginaVazia(texto, periodo, anos, meses, ativo) { periodo = it }
-                        pg == Pagina.Abertura -> PaginaAbertura(retro, texto, periodo, anos, meses, ativo, aoMudar = { periodo = it }) { escopo.launch { pager.animateScrollToPage(1) } }
+                        retro == null -> PaginaVazia(texto, fundo, periodo, anos, meses, ativo) { periodo = it }
+                        pg == Pagina.Abertura -> PaginaAbertura(retro, texto, fundo, periodo, anos, meses, ativo, aoMudar = { periodo = it }) { escopo.launch { pager.animateScrollToPage(1) } }
                         pg == Pagina.Minutos -> PaginaMinutos(retro, texto, ativo)
                         pg == Pagina.Grafico -> PaginaGrafico(retro, periodo, texto, ativo)
                         pg == Pagina.Artista -> PaginaArtistas(retro, texto, ativo)
@@ -326,12 +326,12 @@ private fun BoxScope.Decoracao(i: Int, cor: Color) {
 private fun Rotulo(t: String, cor: Color, modifier: Modifier = Modifier) = Text(t, modifier, style = MaterialTheme.typography.titleLarge, color = cor.copy(alpha = .85f))
 
 @Composable
-private fun EscolhaPeriodo(atual: PeriodoRetro, cor: Color, anos: List<Int>, meses: List<Pair<Int, Int>>, aoMudar: (PeriodoRetro) -> Unit) {
+private fun EscolhaPeriodo(atual: PeriodoRetro, cor: Color, fundo: Color, anos: List<Int>, meses: List<Pair<Int, Int>>, aoMudar: (PeriodoRetro) -> Unit) {
     @Composable
     fun Chip(sel: Boolean, texto: String, aoClicar: () -> Unit) = FilterChip(
         sel, aoClicar, label = { Text(texto) }, modifier = Modifier.heightIn(min = 44.dp),
-        colors = FilterChipDefaults.filterChipColors(labelColor = cor, selectedContainerColor = cor, selectedLabelColor = MaterialTheme.colorScheme.surface),
-        border = FilterChipDefaults.filterChipBorder(true, sel, borderColor = cor.copy(alpha = .6f)),
+        colors = FilterChipDefaults.filterChipColors(labelColor = cor, selectedContainerColor = cor, selectedLabelColor = fundo),
+        border = FilterChipDefaults.filterChipBorder(true, sel, borderColor = cor.copy(alpha = .75f)),
     )
     Row(Modifier.padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TipoRetro.entries.forEach { t ->
@@ -366,18 +366,18 @@ private fun EscolhaPeriodo(atual: PeriodoRetro, cor: Color, anos: List<Int>, mes
 }
 
 @Composable
-private fun PaginaVazia(cor: Color, p: PeriodoRetro, anos: List<Int>, meses: List<Pair<Int, Int>>, ativo: Boolean, aoMudar: (PeriodoRetro) -> Unit) {
+private fun PaginaVazia(cor: Color, fundo: Color, p: PeriodoRetro, anos: List<Int>, meses: List<Pair<Int, Int>>, ativo: Boolean, aoMudar: (PeriodoRetro) -> Unit) {
     Text("Ainda não dá", Modifier.surgir(ativo, 0), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = cor)
     Text("Ouça algumas músicas e volte aqui.", Modifier.padding(top = 12.dp).surgir(ativo, 1), style = MaterialTheme.typography.titleMedium, color = cor)
-    EscolhaPeriodo(p, cor, anos, meses, aoMudar)
+    EscolhaPeriodo(p, cor, fundo, anos, meses, aoMudar)
 }
 
 @Composable
-private fun PaginaAbertura(r: Retro, cor: Color, p: PeriodoRetro, anos: List<Int>, meses: List<Pair<Int, Int>>, ativo: Boolean, aoMudar: (PeriodoRetro) -> Unit, aoComecar: () -> Unit) {
+private fun PaginaAbertura(r: Retro, cor: Color, fundo: Color, p: PeriodoRetro, anos: List<Int>, meses: List<Pair<Int, Int>>, ativo: Boolean, aoMudar: (PeriodoRetro) -> Unit, aoComecar: () -> Unit) {
     Rotulo("Kiri Music", cor, Modifier.surgir(ativo, 0))
     Text("Sua retrospectiva", Modifier.surgir(ativo, 1), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Black, color = cor, lineHeight = 52.sp)
     Text(r.periodo, Modifier.padding(top = 4.dp).surgir(ativo, 2), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Light, color = cor)
-    Column(Modifier.surgir(ativo, 3)) { EscolhaPeriodo(p, cor, anos, meses, aoMudar) }
+    Column(Modifier.surgir(ativo, 3)) { EscolhaPeriodo(p, cor, fundo, anos, meses, aoMudar) }
     Button(onClick = aoComecar, Modifier.padding(top = 28.dp).heightIn(min = 52.dp).surgir(ativo, 4)) { Text("Começar", style = MaterialTheme.typography.titleMedium) }
 }
 
