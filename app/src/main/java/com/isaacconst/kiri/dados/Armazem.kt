@@ -30,7 +30,7 @@ object Armazem {
     val historico = _historico.asStateFlow()
 
     /** A fila que tocava quando o app foi fechado. */
-    data class FilaSalva(val musicas: List<Musica>, val indice: Int, val posicaoMs: Long, val origem: String)
+    data class FilaSalva(val musicas: List<Musica>, val indice: Int, val posicaoMs: Long, val origem: String, val automaticas: List<String> = emptyList())
 
     suspend fun iniciar(context: Context) = withContext(Dispatchers.IO) {
         pasta = context.filesDir
@@ -110,7 +110,10 @@ object Armazem {
 
     fun filaSalva(): FilaSalva? = runCatching {
         val o = JSONObject(File(pasta, "fila.json").readText())
-        FilaSalva(musicas(o.getJSONArray("musicas")), o.getInt("indice"), o.getLong("posicaoMs"), o.optString("origem"))
+        FilaSalva(
+            musicas(o.getJSONArray("musicas")), o.getInt("indice"), o.getLong("posicaoMs"), o.optString("origem"),
+            o.optJSONArray("automaticas")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty(),
+        )
     }.getOrNull()?.takeIf { it.musicas.isNotEmpty() }
 
     suspend fun salvarFila(f: FilaSalva) = withContext(Dispatchers.IO) {
@@ -118,7 +121,7 @@ object Armazem {
         val ini = (f.indice - 50).coerceAtLeast(0)
         val parte = f.musicas.subList(ini, (ini + 200).coerceAtMost(f.musicas.size))
         val o = JSONObject().put("indice", f.indice - ini).put("posicaoMs", f.posicaoMs).put("origem", f.origem)
-            .put("musicas", JSONArray(parte.map(::paraJson)))
+            .put("musicas", JSONArray(parte.map(::paraJson))).put("automaticas", JSONArray(f.automaticas))
         val tmp = File(pasta, "fila.json.tmp")
         tmp.writeText(o.toString())
         tmp.renameTo(File(pasta, "fila.json"))

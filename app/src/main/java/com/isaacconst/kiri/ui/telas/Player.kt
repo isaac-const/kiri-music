@@ -81,6 +81,7 @@ import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.rememberSwipeToDismissBoxState
@@ -396,6 +397,23 @@ private fun ColumnScope.FolhaFila(estado: EstadoTocador, acoes: AcoesPlayer, mod
             val atual = k == chaveAtual
             val emArrasto = k == arrastada
             val estadoDeslize = rememberSwipeToDismissBoxState()
+            val posAtual = itens.indexOfFirst { it.first == chaveAtual }
+            val auto = m.id in estado.automaticas
+            // Rótulos que dizem de onde vem cada trecho da fila.
+            val rotulo = when {
+                atual -> "Tocando agora"
+                i == 0 && posAtual > 0 -> "Já tocadas"
+                auto && i > posAtual && (i - 1 == posAtual || itens[i - 1].second.id !in estado.automaticas) -> "Automáticas · ${modoFila.rotulo}"
+                i == posAtual + 1 -> "A seguir"
+                else -> null
+            }
+            Column(
+                Modifier
+                    .zIndex(if (emArrasto) 1f else 0f)
+                    .graphicsLayer { translationY = if (emArrasto) deslocamento else 0f }
+                    .then(if (emArrasto) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)),
+            ) {
+            if (rotulo != null) Text(rotulo, Modifier.padding(start = 24.dp, top = 14.dp, bottom = 4.dp), style = MaterialTheme.typography.labelLarge, color = c.primary)
             SwipeToDismissBox(
                 state = estadoDeslize,
                 enableDismissFromStartToEnd = false,
@@ -407,10 +425,6 @@ private fun ColumnScope.FolhaFila(estado: EstadoTocador, acoes: AcoesPlayer, mod
                         Icon(Icons.Rounded.Delete, null, tint = c.onErrorContainer)
                     }
                 },
-                modifier = Modifier
-                    .zIndex(if (emArrasto) 1f else 0f)
-                    .graphicsLayer { translationY = if (emArrasto) deslocamento else 0f }
-                    .then(if (emArrasto) Modifier else Modifier.animateItem()),
             ) {
                 ListItem(
                     headlineContent = { Text(m.titulo, fontWeight = if (atual) FontWeight.Bold else null) },
@@ -456,6 +470,13 @@ private fun ColumnScope.FolhaFila(estado: EstadoTocador, acoes: AcoesPlayer, mod
                     colors = ListItemDefaults.colors(containerColor = if (atual) c.secondaryContainer else if (emArrasto) c.surfaceContainerHighest else c.surfaceContainerLow),
                     modifier = Modifier.clickableSemCor { acoes.irPara(itens.indexOfFirst { it.first == k }.takeIf { it >= 0 } ?: i) },
                 )
+            }
+            }
+        }
+        if (estado.carregandoFila) item(key = "carregando") {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.5.dp)
+                Text("Buscando músicas para completar a fila", style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
             }
         }
     }

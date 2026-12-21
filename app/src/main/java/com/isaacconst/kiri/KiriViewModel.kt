@@ -91,6 +91,10 @@ data class EstadoTocador(
     val atrasoLetraMs: Long = 0,
     val timerFimMs: Long? = null,
     val timerFimDaMusica: Boolean = false,
+    /** Ids das músicas que o próprio app pôs na fila (rádio e modos); o modo da fila troca só estas. */
+    val automaticas: Set<String> = emptySet(),
+    /** O app está buscando músicas para completar a fila. */
+    val carregandoFila: Boolean = false,
 ) {
     val atual: Musica? get() = fila.getOrNull(indice)
     val progresso: Float get() = atual?.let { if (it.duracaoMs <= 0) 0f else (posicaoMs.toFloat() / it.duracaoMs).coerceIn(0f, 1f) } ?: 0f
@@ -233,7 +237,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         if ((controle?.mediaItemCount ?: 0) > 0) return
         val f = Armazem.filaSalva() ?: return
         retomarEmMs = f.posicaoMs
-        _tocador.update { it.copy(fila = f.musicas, indice = f.indice.coerceIn(0, f.musicas.size - 1), origem = f.origem, posicaoMs = f.posicaoMs, tocando = false, carregando = false) }
+        _tocador.update { it.copy(fila = f.musicas, indice = f.indice.coerceIn(0, f.musicas.size - 1), origem = f.origem, posicaoMs = f.posicaoMs, tocando = false, carregando = false, automaticas = f.automaticas.toSet()) }
         _tocador.value.atual?.let { calcularSemente(it); pedirLetra(it) }
     }
 
@@ -244,7 +248,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     private fun salvarFila() {
         val e = _tocador.value
         if (!real || e.fila.isEmpty()) return
-        viewModelScope.launch { Armazem.salvarFila(Armazem.FilaSalva(e.fila, e.indice, e.posicaoMs, e.origem)) }
+        viewModelScope.launch { Armazem.salvarFila(Armazem.FilaSalva(e.fila, e.indice, e.posicaoMs, e.origem, e.automaticas.toList())) }
     }
 
     /** Cores dos exemplos da tela Aparência. */
@@ -435,17 +439,24 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
             val c = runCatching { futuro.get() }.getOrNull() ?: return@addListener
             controle = c
             c.addListener(object : Player.Listener {
-                override fun onEvents(player: Player, events: Player.Events) = sincronizar()
+                override fun onEvents(player: Player, events: Player.Events) {
+                    if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) espelharFila()
+                    sincronizar()
+                }
                 override fun onPlayerError(error: PlaybackException) {
                     val nome = _tocador.value.atual?.titulo?.let { "\"$it\"" } ?: "esta música"
                     _aviso.value = if (ajustes.value.pularErro && c.hasNextMediaItem()) "Não deu para tocar $nome. Fui para a próxima."
                     else "Não deu para tocar $nome."
                 }
             })
+            // O aleatório é do próprio app (mistura a fila de verdade); o do Media3 fica sempre desligado.
+            if (c.shuffleModeEnabled) c.shuffleModeEnabled = false
             // Se o serviço já estava tocando (app reaberto), mostra a fila dele.
             if (c.mediaItemCount > 0) {
-                val fila = (0 until c.mediaItemCount).map { c.getMediaItemAt(it).paraMusica() }
-                _tocador.update { it.copy(fila = fila, indice = c.currentMediaItemIndex, origem = "") }
+                val conhecidas = _tocador.value
+                _tocador.update { it.copy(fila = emptyList(), indice = c.currentMediaItemIndex) }
+                espelharFila(conhecidas.fila)
+                _tocador.update { it.copy(origem = conhecidas.origem, automaticas = conhecidas.automaticas) }
                 sincronizar()
             }
         }, { r -> android.os.Handler(android.os.Looper.getMainLooper()).post(r) })
@@ -466,7 +477,6 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
                 tocando = c.playWhenReady,
                 carregando = c.playbackState == Player.STATE_BUFFERING,
                 posicaoMs = c.currentPosition,
-                aleatorio = c.shuffleModeEnabled,
                 repetir = when (c.repeatMode) { Player.REPEAT_MODE_ONE -> Repetir.Uma; Player.REPEAT_MODE_ALL -> Repetir.Tudo; else -> Repetir.Nao },
             )
         }
@@ -525,8 +535,79 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
 
     private var completando = false
 
-    /** Músicas que o próprio app pôs na fila (rádio e modos); trocar o modo da fila troca só estas. */
-    private val autoIds = mutableSetOf<String>()
+    /** Muda a cada fila nova: o que ainda estava sendo buscado para a fila anterior é descartado. */
+    private var geracaoFila = 0
+    private var trabalhoFila: Job? = null
+    private var carregamentos = 0
+
+    /** Mostra "buscando músicas" na fila enquanto [bloco] roda. */
+    private suspend fun <T> comIndicadorDeFila(bloco: suspend () -> T): T {
+        carregamentos++
+        _tocador.update { it.copy(carregandoFila = true) }
+        try { return bloco() } finally {
+            carregamentos--
+            if (carregamentos <= 0) { carregamentos = 0; _tocador.update { it.copy(carregandoFila = false) } }
+        }
+    }
+
+    /** O tocador já tem a fila (senão ela é só a lista guardada da última vez, que carrega ao dar play). */
+    private fun filaNoTocador(): Boolean = (controle?.mediaItemCount ?: 0) > 0
+
+    /**
+     * A fila de verdade é a do tocador. Esta função copia a lista dele para a tela (o app, o Bluetooth e a
+     * notificação mexem na mesma fila), guardando letra, duração e capa que o app já conhecia.
+     */
+    private fun espelharFila(conhecidas: List<Musica> = _tocador.value.fila) {
+        val c = controle ?: return
+        if (c.mediaItemCount == 0) return
+        val porId = conhecidas.associateBy { it.id }
+        val nova = (0 until c.mediaItemCount).map { i -> c.getMediaItemAt(i).let { porId[it.mediaId] ?: it.paraMusica() } }
+        _tocador.update { e ->
+            val igual = e.fila.size == nova.size && e.fila.indices.all { e.fila[it].id == nova[it].id }
+            val ids = nova.map { it.id }.toSet()
+            e.copy(
+                fila = if (igual) e.fila else nova,
+                indice = c.currentMediaItemIndex.coerceIn(0, (nova.size - 1).coerceAtLeast(0)),
+                automaticas = e.automaticas.filterTo(mutableSetOf()) { it in ids },
+            )
+        }
+    }
+
+    /** Põe músicas no fim da fila marcadas como automáticas (rádio e modos). */
+    private fun anexarAutomaticas(novas: List<Musica>) {
+        if (novas.isEmpty()) return
+        if (filaNoTocador()) { controle?.addMediaItems(novas.map { it.paraItem() }); espelharFila(_tocador.value.fila + novas) }
+        else _tocador.update { it.copy(fila = it.fila + novas) }
+        _tocador.update { it.copy(automaticas = it.automaticas + novas.map { m -> m.id }) }
+        salvarFila()
+    }
+
+    /** Tira da fila as músicas nestas posições (a atual nunca sai). */
+    private fun removerPosicoes(posicoes: List<Int>) {
+        val e = _tocador.value
+        val saem = posicoes.filter { it in e.fila.indices && it != e.indice }.distinct()
+        if (saem.isEmpty()) return
+        if (filaNoTocador()) {
+            // Remove por trechos seguidos, de trás para a frente, para as posições não se deslocarem.
+            val trechos = saem.sorted().fold(mutableListOf<IntRange>()) { acc, i ->
+                if (acc.isNotEmpty() && acc.last().last + 1 == i) acc[acc.lastIndex] = acc.last().first..i else acc += i..i
+                acc
+            }
+            trechos.asReversed().forEach { controle?.removeMediaItems(it.first, it.last + 1) }
+            espelharFila()
+        }
+        else _tocador.update { t -> t.copy(fila = t.fila.filterIndexed { i, _ -> i !in saem }, indice = t.indice - saem.count { it < t.indice }) }
+        salvarFila()
+    }
+
+    /** Troca tudo o que vem depois da música atual por [nova], sem mexer no que está tocando. */
+    private fun trocarProximas(nova: List<Musica>) {
+        val de = _tocador.value.indice + 1
+        val c = controle
+        if (filaNoTocador() && c != null) { c.replaceMediaItems(de.coerceAtMost(c.mediaItemCount), c.mediaItemCount, nova.map { it.paraItem() }); espelharFila(_tocador.value.fila + nova) }
+        else _tocador.update { it.copy(fila = it.fila.take(de) + nova) }
+        salvarFila()
+    }
 
     /** O que entra na fila automática, conforme o modo: rádio, descobertas, mesmo artista ou favoritas. */
     private suspend fun musicasDoModo(base: Musica, modo: ModoFila = ajustes.value.modoFila): List<Musica> = withContext(Dispatchers.IO) {
@@ -560,26 +641,21 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     fun mudarModoFila(modo: ModoFila) {
         salvarAjustes { it.copy(modoFila = modo) }
         val base = _tocador.value.atual?.takeIf { it.videoId != null } ?: return
-        viewModelScope.launch {
-            val novas = musicasDoModo(base, modo).take(25)
+        val geracao = geracaoFila
+        trabalhoFila?.cancel()
+        trabalhoFila = viewModelScope.launch {
+            val novas = comIndicadorDeFila { musicasDoModo(base, modo).take(25) }
+            if (geracao != geracaoFila) return@launch
             if (novas.isEmpty()) { _aviso.value = "Não achei músicas para este modo agora."; return@launch }
-            val c = controle
             val e = _tocador.value
-            // Fila retomada e ainda não carregada no tocador: muda só a lista, que entra no tocador quando der play.
-            val carregada = c != null && c.mediaItemCount == e.fila.size
-            if (c != null && c.mediaItemCount != 0 && !carregada) return@launch
-            // Depois de reabrir o app a lista de "automáticas" some: numa fila de rádio, tudo o que vem depois da atual é automático.
-            val tudoAuto = autoIds.isEmpty() && e.origem.startsWith("Rádio")
-            val fora = e.fila.withIndex().filter { (i, m) -> i > e.indice && (tudoAuto || m.id in autoIds) }.map { it.index }
-            if (carregada) fora.sortedDescending().forEach { c?.removeMediaItem(it) }
-            val resto = e.fila.filterIndexed { i, _ -> i !in fora }
-            val ja = resto.map { it.id }.toSet()
-            val entram = novas.filter { it.id !in ja }
-            if (carregada) c?.addMediaItems(entram.map { it.paraItem() })
-            _tocador.update { it.copy(fila = resto + entram) }
-            autoIds.clear(); autoIds += entram.map { it.id }
-            salvarFila()
-            _aviso.value = "Fila: ${modo.rotulo.lowercase()}."
+            // Depois de reabrir o app a marcação some se a fila veio de um rádio: tudo o que vem depois da atual é automático.
+            val tudoAuto = e.automaticas.isEmpty() && e.origem.startsWith("Rádio")
+            val fora = e.fila.indices.filter { it > e.indice && (tudoAuto || e.fila[it].id in e.automaticas) }
+            val ficam = e.fila.filterIndexed { i, _ -> i !in fora }.map { it.id }.toSet()
+            val entram = novas.filter { it.id !in ficam }
+            removerPosicoes(fora)
+            anexarAutomaticas(entram)
+            _aviso.value = "Fila: ${modo.rotulo.lowercase()}, ${entram.size} músicas."
         }
     }
 
@@ -593,16 +669,14 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         if (faltam > (if (radio) 3 else 0)) return
         val base = e.fila.lastOrNull { it.videoId != null } ?: return
         completando = true
-        viewModelScope.launch {
-            val ja = _tocador.value.fila.map { it.id }.toSet()
-            val novas = musicasDoModo(base).filter { it.id !in ja }.take(25)
-            if (novas.isNotEmpty() && controle?.mediaItemCount == _tocador.value.fila.size) {
-                _tocador.update { it.copy(fila = it.fila + novas, origem = if (radio) it.origem else "Rádio de ${base.titulo}") }
-                controle?.addMediaItems(novas.map { it.paraItem() })
-                autoIds += novas.map { it.id }
-            }
-            delay(5_000)
-            completando = false
+        val geracao = geracaoFila
+        trabalhoFila = viewModelScope.launch {
+            try {
+                val ja = _tocador.value.fila.map { it.id }.toSet()
+                val novas = comIndicadorDeFila { musicasDoModo(base).filter { it.id !in ja }.take(25) }
+                if (novas.isNotEmpty() && geracao == geracaoFila) anexarAutomaticas(novas)
+                delay(5_000)
+            } finally { completando = false }
         }
     }
 
@@ -657,14 +731,15 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { aplicarFonte(m.id, fonte) }
     }
 
-    fun tocar(fila: List<Musica>, indice: Int = 0, origem: String, inicioMs: Long = 0) {
+    /** Começa a tocar [fila] a partir de [indice]. [reabrir]: é a mesma fila guardada, que só vai para o tocador. */
+    fun tocar(fila: List<Musica>, indice: Int = 0, origem: String, inicioMs: Long = 0, reabrir: Boolean = false) {
         val alvo = fila.getOrNull(indice) ?: return
-        autoIds.clear()
+        if (!reabrir) { geracaoFila++; trabalhoFila?.cancel(); completando = false; ordemOriginal = null }
         if (alvo.tocavel) {
             relogio?.cancel()
             val tocaveis = fila.filter { it.tocavel }
             val i = tocaveis.indexOf(alvo).coerceAtLeast(0)
-            _tocador.update { it.copy(fila = tocaveis, indice = i, origem = origem, posicaoMs = inicioMs, tocando = true, carregando = true) }
+            _tocador.update { it.copy(fila = tocaveis, indice = i, origem = origem, posicaoMs = inicioMs, tocando = true, carregando = true, automaticas = if (reabrir) it.automaticas else emptySet()) }
             controle?.run {
                 setMediaItems(tocaveis.map { it.paraItem() }, i, inicioMs)
                 prepare()
@@ -672,6 +747,8 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
             } ?: run { _aviso.value = "O tocador ainda está abrindo. Tente de novo." }
             calcularSemente(alvo)
             pedirLetra(alvo)
+            // Com o aleatório ligado, a fila nova já começa misturada.
+            if (!reabrir && _tocador.value.aleatorio) aplicarAleatorio(true)
         } else {
             controle?.run { stop(); clearMediaItems() }
             _tocador.update { it.copy(fila = fila, indice = indice, origem = origem, posicaoMs = 0, tocando = true, carregando = false) }
@@ -683,7 +760,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         val c = controle
         if (real && c != null) {
             if (c.mediaItemCount == 0) {
-                tocar(_tocador.value.fila, _tocador.value.indice, _tocador.value.origem, retomarEmMs)
+                tocar(_tocador.value.fila, _tocador.value.indice, _tocador.value.origem, retomarEmMs, reabrir = true)
                 retomarEmMs = 0
             }
             else if (c.playWhenReady) c.pause() else c.play()
@@ -699,7 +776,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         if (c.mediaItemCount > 0) return false
         val e = _tocador.value
         if (e.fila.isEmpty()) return false
-        tocar(e.fila, indice.mod(e.fila.size), e.origem)
+        tocar(e.fila, indice.mod(e.fila.size), e.origem, reabrir = true)
         return true
     }
 
@@ -736,9 +813,32 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         _tocador.update { it.copy(posicaoMs = alvo) }
     }
 
+    /** Ordem da fila antes de misturar, para o aleatório desligado devolver as músicas ao lugar. */
+    private var ordemOriginal: List<String>? = null
+
     fun alternarAleatorio() {
-        if (real) controle?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled }
-        _tocador.update { it.copy(aleatorio = !it.aleatorio) }
+        val ligar = !_tocador.value.aleatorio
+        _tocador.update { it.copy(aleatorio = ligar) }
+        if (real) aplicarAleatorio(ligar)
+    }
+
+    /**
+     * O aleatório mistura de verdade o que vem depois da música atual (em vez de o tocador sortear nos
+     * bastidores), então a lista "A seguir" é sempre a ordem em que as músicas vão tocar.
+     */
+    private fun aplicarAleatorio(ligar: Boolean) {
+        val e = _tocador.value
+        val depois = e.fila.drop(e.indice + 1)
+        if (ligar) {
+            ordemOriginal = e.fila.map { it.id }
+            if (depois.size > 1) trocarProximas(depois.shuffled())
+        } else {
+            val ordem = ordemOriginal ?: return
+            ordemOriginal = null
+            val posicao = HashMap<String, Int>().also { m -> ordem.forEachIndexed { i, id -> m.putIfAbsent(id, i) } }
+            // As que entraram depois de misturar (sem posição antiga) ficam no fim, na ordem em que estão.
+            if (depois.size > 1) trocarProximas(depois.sortedBy { posicao[it.id] ?: Int.MAX_VALUE })
+        }
     }
 
     fun alternarRepetir() {
@@ -972,40 +1072,36 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     fun tocarRadio(m: Musica) {
         tocar(listOf(m), 0, "Rádio de ${m.titulo}")
         val video = m.videoId ?: return
-        viewModelScope.launch {
-            val extras = musicasDoModo(m).filter { it.videoId != video }
-            if (extras.isEmpty() || _tocador.value.fila.firstOrNull()?.videoId != video) return@launch
-            _tocador.update { it.copy(fila = it.fila + extras) }
-            controle?.addMediaItems(extras.map { it.paraItem() })
-            autoIds.clear(); autoIds += extras.map { it.id }
+        val geracao = geracaoFila
+        trabalhoFila = viewModelScope.launch {
+            val extras = comIndicadorDeFila { musicasDoModo(m).filter { it.videoId != video } }
+            if (extras.isNotEmpty() && geracao == geracaoFila) anexarAutomaticas(extras)
         }
     }
 
     /** Coloca músicas para tocar logo depois da atual (ou começa a tocar, se nada toca). */
     fun tocarDepois(ms: List<Musica>) {
-        val c = controle
         val novas = ms.filter { it.tocavel }.distinctBy { it.id }
         if (novas.isEmpty()) return
-        if (!real || c == null || c.mediaItemCount == 0) { tocar(novas, 0, "Selecionadas"); return }
-        val pos = (c.currentMediaItemIndex + 1).coerceAtMost(c.mediaItemCount)
-        _tocador.update { e -> e.copy(fila = e.fila.toMutableList().apply { addAll(pos.coerceAtMost(size), novas) }) }
-        c.addMediaItems(pos, novas.map { it.paraItem() })
+        val e = _tocador.value
+        if (e.fila.isEmpty() || !real) { tocar(novas, 0, "Selecionadas"); return }
+        val pos = (e.indice + 1).coerceAtMost(e.fila.size)
+        val c = controle
+        if (filaNoTocador() && c != null) { c.addMediaItems(pos.coerceAtMost(c.mediaItemCount), novas.map { it.paraItem() }); espelharFila(e.fila + novas) }
+        else _tocador.update { t -> t.copy(fila = t.fila.toMutableList().apply { addAll(pos, novas) }) }
+        salvarFila()
         _aviso.value = if (novas.size == 1) "Vai tocar depois desta." else "${novas.size} músicas vão tocar depois desta."
     }
 
-    fun removerDaFila(indice: Int) {
-        val e = _tocador.value
-        if (indice == e.indice || indice !in e.fila.indices) return
-        if (real) controle?.removeMediaItem(indice)
-        _tocador.update { it.copy(fila = it.fila.toMutableList().apply { removeAt(indice) }, indice = if (indice < it.indice) it.indice - 1 else it.indice) }
-    }
+    fun removerDaFila(indice: Int) = removerPosicoes(listOf(indice))
 
     /** Arrasta uma música da fila de [de] para [para]. */
     fun moverNaFila(de: Int, para: Int) {
         val e = _tocador.value
         if (de == para || de !in e.fila.indices || para !in e.fila.indices) return
-        if (real) controle?.moveMediaItem(de, para)
-        _tocador.update { t ->
+        val c = controle
+        if (filaNoTocador() && c != null) { c.moveMediaItem(de, para); espelharFila() }
+        else _tocador.update { t ->
             val nova = t.fila.toMutableList().apply { add(para, removeAt(de)) }
             val i = when {
                 t.indice == de -> para
@@ -1015,15 +1111,14 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
             }
             t.copy(fila = nova, indice = i)
         }
+        salvarFila()
     }
 
     fun salvarFilaComoPlaylist(nome: String) = criarPlaylist(nome, _tocador.value.fila.filter { it.tocavel })
 
     fun limparProximas() {
         val e = _tocador.value
-        if (e.indice + 1 >= e.fila.size) return
-        if (real) controle?.let { c -> c.removeMediaItems(c.currentMediaItemIndex + 1, c.mediaItemCount) }
-        _tocador.update { it.copy(fila = it.fila.take(it.indice + 1)) }
+        removerPosicoes((e.indice + 1 until e.fila.size).toList())
     }
 
     /** Acha o artista da música pelo nome e abre a página dele. */
