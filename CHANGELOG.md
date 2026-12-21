@@ -5,6 +5,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- Discover: a screen with modes (Surprise me, Similar songs, New artists, Lesser known, Rediscover), a random mood and a Sort and play button, all built from your history and likes.
+- The artist name in the player and on the lyrics screen opens the artist's page. A song with several artists asks which one.
+- Playlists can be created on YouTube Music as well as in the app, and your own YouTube Music playlists can take songs, be renamed and be deleted from Kiri. Not tested against a real account.
+- Settings > Account and sync: what came from the account, a refresh button, where new playlists are created, and Sign out behind a confirmation.
+- Swipe the mini player down to close it and clear the queue.
+
+### Changed
+- The Kiri logo in the header and the app icon are 25% smaller.
+- Song recognition listens up to 20 seconds, asks again at several points, resends refused requests, pauses the app's music while listening and explains why nothing was found.
+- Settings > Playback and audio groups what happens when the queue ends in one place, and every switch has a short explanation. Pausing the history says what stops learning.
+
+### Fixed
+- Opening Settings > Accounts and sync no longer shows the sign-out prompt straight away.
+
 ## [0.10.0] - 2026-12-21
 
 ### Added

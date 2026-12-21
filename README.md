@@ -31,6 +31,7 @@
 - Albums, artists and playlists open in their own screens.
 - Tapping a search result starts that song's radio, so the queue keeps going with similar songs.
 - Library shows your liked songs, playlists, saved albums and followed artists. Liking a song in Kiri also likes it on YouTube Music.
+- Settings > Account and sync is its own screen: who is signed in, how many liked songs, playlists, albums and artists came from the account, a button to refresh them, where new playlists are created, and Sign out last, behind a confirmation. Signed out, it explains what signing in brings.
 - Songs stream through [InnerTubeX](https://github.com/MetrolistGroup/innertubex), the same InnerTube client used by Muzza and Metrolist.
 
 ### Downloads and local files
@@ -40,6 +41,7 @@
 
 ### Playlists
 - Create playlists inside the app and add any song to them: YouTube Music, downloaded or local.
+- Signed in, the new playlist dialog asks where to create it: only in the app, or on YouTube Music as well. The choice you make becomes the default for next time and can also be set in Settings > Account and sync. Playlists created on YouTube Music take songs from the song menu, can be renamed and deleted from Kiri, and show up on the YouTube Music site. Removing a song from a YouTube Music playlist is not supported yet. Not tested against a real account: only the dialog and the app-only path were run.
 - Search inside a playlist and sort it by title, artist or length.
 - Hold a song anywhere, or use the menu in the player, to play it next, start its radio, add it to a playlist, open its artist, share its link, download it or remove it.
 - Select several songs at once: choose Select from the song menu or the playlist header, then add them to a playlist, play them next, download them or remove them together. Select all is one tap.
@@ -87,8 +89,14 @@
 - Queue: drag a song by its handle to reorder, swipe left to remove, clear everything after the current song, or save the whole queue as a playlist. It shows what is playing, what already played, what is next and the songs Kiri added on its own, marked as automatic. Shuffle reorders what comes next for real, and turning it off brings the original order back.
 - Queue modes, as chips on top of the queue: Default (YouTube Music radio), Discover (songs not in your history or likes), Same artist, and Favorites (your likes, shuffled). The mode applies to what Kiri adds on its own; switching replaces only those songs, never the ones you picked. A default mode is also set in Settings > Playback and audio.
 - Sleep timer from 5 minutes to 1 hour and a half, or at the end of the current song. The volume fades out over the last minute.
-- Swipe the mini player sideways to change song, or up to open the player. Long titles scroll slowly in the player and the mini player.
+- Swipe the mini player sideways to change song, up to open the player, or down to close it: playback stops and the queue is cleared. Long titles scroll slowly in the player and the mini player.
+- The artist name in the player and on the lyrics screen opens that artist's page with their songs. A song with several artists asks which one; the song menu has the same choice under Open artist.
 - The mini player comes in four styles, picked in Appearance with a live preview: card (floating, with a progress ring), bar (edge to edge above the navigation, with a thin progress line), pill (round spinning cover) and expressive (song color, cookie play button and a wavy progress line).
+
+### Discover
+- A Discover screen, opened from a card on Home and in Explore, builds a mix from what you listen to. Taste comes from your history (recent plays weigh more, halving every 90 days) and your liked songs, and it needs at least five plays.
+- Modes: Surprise me (a blend of the others), Similar songs (radios of the songs you play most, without what you already heard), New artists and Lesser known (artists that fans of your favorites also like, skipping ones you already play; Lesser known keeps channels under about a million subscribers), and Rediscover (songs you loved and stopped playing). A random mood opens one of YouTube Music's moods or genres, and Sort and play starts a mix at once.
+- Tested on the emulator with a made-up history for Surprise me, New artists, Lesser known and Sort and play. Similar songs, Rediscover and the random mood were not run on their own. Subscriber counts come from the text YouTube Music shows on each artist page, so the filter is approximate.
 
 ### History and statistics
 - Every song heard for at least 30 seconds goes into the history, grouped by day with the time listened. History can be paused or cleared.
@@ -114,8 +122,8 @@
 
 ### Song and voice search
 - The microphone in Explore's search field has two modes.
-- Listen to the music recognizes the song playing around you. Kiri records up to 16 seconds in memory, turns the sound into an audio fingerprint on the phone (the strongest frequencies over time) and asks Shazam which song it is. Only the fingerprint is sent, never the recording. It stops as soon as two attempts agree, and Play starts the song on YouTube Music.
-- The fingerprint code is a Kotlin port of the algorithm in [SongRec](https://github.com/marin-m/SongRec) (GPL-3.0). It talks to Shazam's unofficial endpoint, which can change or refuse requests at any time. Not tested on a physical phone or with a real speaker: the emulator microphone is silent. The fingerprint and the request were checked on a computer with real music instead: one song was recognized in five of six clips and two other songs in their first clip, and one clip of the first song matched a wrong song, which is why Kiri waits for two attempts to agree.
+- Listen to the music recognizes the song playing around you. Kiri records up to 20 seconds in memory, pausing the app's own music meanwhile (and resuming it if nothing is found), turns the sound into an audio fingerprint on the phone (the strongest frequencies over time) and asks Shazam which song it is. Only the fingerprint is sent, never the recording. It asks again at 4, 7, 10, 13, 16 and 19 seconds, stops as soon as two attempts agree, and Play starts the song on YouTube Music. A refused or failed request is sent again, and when nothing is found Kiri says why: silent microphone, low volume, or no match (Shazam only finds recorded music playing, not sung or hummed songs).
+- The fingerprint code is a Kotlin port of the algorithm in [SongRec](https://github.com/marin-m/SongRec) (GPL-3.0). It talks to Shazam's unofficial endpoint, which can change or refuse requests at any time. Not tested on a physical phone or with a real speaker: the emulator microphone is silent, so the end-to-end path was run on the emulator by feeding it a recorded clip (one song was named in about 8 seconds). The fingerprint and the request were also checked on a computer with 72 clips of 9 songs under four conditions (clean, room, quiet and noisy): everything that was not refused by Shazam's rate limit was right, and with only 4 seconds of room sound 16 of 18 clips were right, one matched a wrong song and one found nothing, which is why Kiri waits for two attempts to agree.
 - Sing the lyrics turns a few sung or spoken words into a search, using Android's own speech recognition. Pick the language (automatic, Portuguese, English, Japanese or Spanish). The audio goes to the phone's speech recognizer (Google's, on most phones); Kiri itself stores no audio.
 - Neither mode recognizes a hummed melody: that needs a melody database, which only paid services offer.
 
