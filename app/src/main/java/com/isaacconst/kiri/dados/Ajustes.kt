@@ -85,6 +85,8 @@ data class Ajustes(
     val timerSuave: Boolean = true,
     /** Biblioteca: músicas em duas colunas (grade) ou em lista. */
     val bibliotecaGrade: Boolean = true,
+    /** Ao criar uma playlist com a conta conectada: criar no YouTube Music (e não só no app). */
+    val playlistNoYt: Boolean = false,
     /** Fila automática: de onde vêm as músicas que entram quando a fila acaba. */
     val modoFila: ModoFila = ModoFila.Padrao,
 )
@@ -121,6 +123,7 @@ class RepositorioAjustes(private val contexto: Context) {
         val historicoPausado = booleanPreferencesKey("historico_pausado")
         val timerSuave = booleanPreferencesKey("timer_suave")
         val bibliotecaGrade = booleanPreferencesKey("biblioteca_grade")
+        val playlistNoYt = booleanPreferencesKey("playlist_no_yt")
         val modoFila = stringPreferencesKey("modo_fila")
     }
 
@@ -158,6 +161,7 @@ class RepositorioAjustes(private val contexto: Context) {
             historicoPausado = p[K.historicoPausado] ?: d.historicoPausado,
             timerSuave = p[K.timerSuave] ?: d.timerSuave,
             bibliotecaGrade = p[K.bibliotecaGrade] ?: d.bibliotecaGrade,
+            playlistNoYt = p[K.playlistNoYt] ?: d.playlistNoYt,
             modoFila = p.enum(K.modoFila, d.modoFila),
         )
     }
@@ -190,6 +194,7 @@ class RepositorioAjustes(private val contexto: Context) {
             p[K.historicoPausado] = novo.historicoPausado
             p[K.timerSuave] = novo.timerSuave
             p[K.bibliotecaGrade] = novo.bibliotecaGrade
+            p[K.playlistNoYt] = novo.playlistNoYt
             p[K.modoFila] = novo.modoFila.name
             p[K.fonteLetra] = novo.fonteLetra.name
             p[K.origemRomaji] = novo.origemRomaji.name

@@ -54,7 +54,12 @@ data class Playlist(
     /** ID da playlist no YouTube Music ("LM" é a de músicas marcadas com Gostei). */
     val id: String? = null,
     val capaUrl: String? = null,
-)
+    /** Quem criou (nome do canal), para saber quais playlists da biblioteca são da própria conta. */
+    val autor: String? = null,
+) {
+    /** A playlist é da conta [nome] (dá para adicionar músicas, renomear e apagar). */
+    fun ehDe(nome: String?): Boolean = nome != null && id != null && (autor.equals(nome, ignoreCase = true) || detalhe.contains(nome, ignoreCase = true))
+}
 
 data class Mix(val numero: Int, val nome: String, val artistas: String, @param:DrawableRes val capa: Int)
 

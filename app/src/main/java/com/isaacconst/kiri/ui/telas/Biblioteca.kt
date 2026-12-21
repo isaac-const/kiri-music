@@ -115,7 +115,7 @@ fun TelaBiblioteca(
 ) {
     ListaDaTela(when (aba) { 1 -> local.baixadas; 2 -> local.aparelho.orEmpty(); else -> emptyList() })
     var criando by remember { mutableStateOf(false) }
-    if (criando) DialogoNovaPlaylist(aoFechar = { criando = false }) { local.aoNovaPlaylist(it); criando = false }
+    if (criando) DialogoNovaPlaylist(aoFechar = { criando = false }) { nome, noYt -> local.aoNovaPlaylist(nome, noYt); criando = false }
     val ctx = LocalContext.current
     val permissao = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
     var podeLer by remember { mutableStateOf(ContextCompat.checkSelfPermission(ctx, permissao) == PackageManager.PERMISSION_GRANTED) }
@@ -221,7 +221,7 @@ class BibliotecaLocal(
     val espacoMb: Long = 0,
     val aparelho: List<Musica>? = null,
     val tocandoId: String? = null,
-    val aoNovaPlaylist: (String) -> Unit = {},
+    val aoNovaPlaylist: (String, Boolean) -> Unit = { _, _ -> },
     val aoAbrirPlaylistApp: (PlaylistApp) -> Unit = {},
     val aoCarregarAparelho: () -> Unit = {},
     val aoTocar: (List<Musica>, Int, String) -> Unit = { _, _, _ -> },

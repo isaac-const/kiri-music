@@ -946,9 +946,53 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         _aparelho.value = runCatching { Aparelho.musicas(getApplication()) }.getOrDefault(emptyList())
     }
 
-    fun criarPlaylist(nome: String, com: List<Musica> = emptyList()) = viewModelScope.launch {
+    /**
+     * Cria uma playlist, no app ou, [noYt], na conta do YouTube Music (só com a conta conectada). A escolha
+     * fica guardada para a próxima vez. Músicas do aparelho não vão para o YouTube Music.
+     */
+    fun criarPlaylist(nome: String, com: List<Musica> = emptyList(), noYt: Boolean = false) = viewModelScope.launch {
+        val logado = Yt.conta.value != null
+        if (logado && ajustes.value.playlistNoYt != noYt) salvarAjustes { it.copy(playlistNoYt = noYt) }
+        if (noYt && logado) {
+            val titulo = nome.trim().ifBlank { "Nova playlist" }
+            val videos = com.mapNotNull { it.videoId }.distinct().take(200)
+            runCatching { Yt.criarPlaylist(titulo, videos) }
+                .onSuccess { id ->
+                    _biblioteca.update { b -> b.copy(playlists = listOf(Playlist(titulo, "Playlist", 0, Origem.YtMusic, videos.size, id = id, autor = Yt.conta.value?.nome)) + b.playlists) }
+                    val fora = com.size - videos.size
+                    _aviso.value = "Playlist $titulo criada no YouTube Music" + if (fora > 0) ". $fora ficaram de fora (só vão as músicas do YouTube Music)" else ""
+                }
+                .onFailure { _aviso.value = "Não deu para criar no YouTube Music. Confira a conexão e tente de novo." }
+            return@launch
+        }
         val p = Armazem.criarPlaylist(nome.trim().ifBlank { "Nova playlist" }, com.distinctBy { it.id })
         _aviso.value = when (com.size) { 0 -> "Playlist ${p.nome} criada"; 1 -> "Adicionada a ${p.nome}"; else -> "${com.size} músicas em ${p.nome}" }
+    }
+
+    /** Põe músicas numa playlist da própria conta do YouTube Music. */
+    fun adicionarAPlaylistYt(p: Playlist, ms: List<Musica>) = viewModelScope.launch {
+        val id = p.id ?: return@launch
+        val videos = ms.mapNotNull { it.videoId }.distinct()
+        if (videos.isEmpty()) { _aviso.value = "Só músicas do YouTube Music entram nessa playlist."; return@launch }
+        runCatching { Yt.adicionarAPlaylist(id, videos) }
+            .onSuccess { _aviso.value = (if (videos.size == 1) "1 música adicionada" else "${videos.size} músicas adicionadas") + " a ${p.nome} no YouTube Music" }
+            .onFailure { _aviso.value = "Não deu para adicionar. Confira a conexão e se a playlist é sua." }
+    }
+
+    fun apagarPlaylistYt(id: String) = viewModelScope.launch {
+        runCatching { Yt.apagarPlaylist(id) }
+            .onSuccess { _biblioteca.update { b -> b.copy(playlists = b.playlists.filter { it.id != id }) }; _aviso.value = "Playlist apagada do YouTube Music" }
+            .onFailure { _aviso.value = "Não deu para apagar no YouTube Music." }
+    }
+
+    fun renomearPlaylistYt(id: String, nome: String) = viewModelScope.launch {
+        val n = nome.trim().ifBlank { return@launch }
+        runCatching { Yt.renomearPlaylist(id, n) }
+            .onSuccess {
+                _biblioteca.update { b -> b.copy(playlists = b.playlists.map { if (it.id == id) it.copy(nome = n) else it }) }
+                _playlist.update { a -> if (a?.id == id) a.copy(nome = n) else a }
+            }
+            .onFailure { _aviso.value = "Não deu para renomear no YouTube Music." }
     }
 
     fun adicionarAPlaylist(p: PlaylistApp, ms: List<Musica>) = viewModelScope.launch {
@@ -1200,7 +1244,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         salvarFila()
     }
 
-    fun salvarFilaComoPlaylist(nome: String) = criarPlaylist(nome, _tocador.value.fila.filter { it.tocavel })
+    fun salvarFilaComoPlaylist(nome: String, noYt: Boolean = false) = criarPlaylist(nome, _tocador.value.fila.filter { it.tocavel }, noYt)
 
     fun limparProximas() {
         val e = _tocador.value

@@ -255,7 +255,10 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
             WindowCompat.getInsetsController(w, vista).apply { isAppearanceLightStatusBars = !escuro; isAppearanceLightNavigationBars = !escuro }
         }
     }
-    KiriTema(ajustes, paleta) { CompositionLocalProvider(LocalSelecao provides selecao) {
+    val destino = remember(conta != null, ajustes.playlistNoYt) { DestinoPlaylist(conta != null, ajustes.playlistNoYt) }
+    // Playlists da biblioteca do YouTube Music que são da própria conta (as que dá para editar).
+    val minhasYt = remember(bibliotecaYt.playlists, conta) { bibliotecaYt.playlists.filter { it.ehDe(conta?.nome) } }
+    KiriTema(ajustes, paleta) { CompositionLocalProvider(LocalSelecao provides selecao, LocalDestinoPlaylist provides destino) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val largo = maxWidth >= 600.dp
@@ -336,7 +339,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                                     aoConectar = { nav.navigate("login") }, aoRecarregar = { vm.carregarBiblioteca() }, aoAbrirItem = ::abrirItem,
                                     local = BibliotecaLocal(
                                         playlistsApp, baixadas, progresso.size, espacoMb, aparelho, estado.atual?.id,
-                                        aoNovaPlaylist = { vm.criarPlaylist(it) },
+                                        aoNovaPlaylist = { nome, noYt -> vm.criarPlaylist(nome, emptyList(), noYt) },
                                         aoAbrirPlaylistApp = { vm.abrirPlaylistApp(it); nav.navigate("playlist") },
                                         aoCarregarAparelho = { vm.carregarAparelho() },
                                         aoTocar = { fila, i, nome -> vm.tocar(fila, i, nome) },
@@ -349,12 +352,22 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                             tela("playlist") {
                                 val p = playlistAberta
                                 val doApp = p?.id?.startsWith("app:") == true
+                                val minhaYt = p != null && !doApp && minhasYt.any { it.id == p.id }
                                 TelaPlaylist(
                                     p, estado.atual?.id, rodape, aoVoltar = { nav.popBackStack() }, aoSegurar = { menuDe = it },
                                     aoBaixarTudo = { p?.let { vm.baixar(it.musicas) } },
-                                    aoApagar = if (doApp) { { playlistsApp.firstOrNull { it.id == p?.id }?.let(vm::apagarPlaylist); nav.popBackStack() } } else null,
+                                    aoApagar = when {
+                                        doApp -> { { playlistsApp.firstOrNull { it.id == p?.id }?.let(vm::apagarPlaylist); nav.popBackStack() } }
+                                        minhaYt -> { { p?.let { vm.apagarPlaylistYt(it.id) }; nav.popBackStack() } }
+                                        else -> null
+                                    },
+                                    apagarNoYt = minhaYt,
                                     aoSelecionar = { selecao.comecar() },
-                                    aoRenomear = if (doApp && p != null) { { n -> vm.renomearPlaylist(p.id, n) } } else null,
+                                    aoRenomear = when {
+                                        doApp && p != null -> { { n -> vm.renomearPlaylist(p.id, n) } }
+                                        minhaYt && p != null -> { { n -> vm.renomearPlaylistYt(p.id, n) } }
+                                        else -> null
+                                    },
                                     aoAdicionarMusicas = if (doApp) { { nav.navigate("adicionar") } } else null,
                                 ) { fila, i, misturar ->
                                     vm.tocar(fila, i, playlistAberta?.nome.orEmpty())
@@ -499,7 +512,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                             abrirLetra = { letraAberta = true }, irPara = vm::irPara, timer = vm::definirTimer,
                             mais = { menuDe = estado.atual?.takeIf { it.tocavel } },
                             removerDaFila = vm::removerDaFila, limparProximas = vm::limparProximas,
-                            moverNaFila = vm::moverNaFila, salvarFila = { vm.salvarFilaComoPlaylist(it) }, timerFimDaMusica = vm::timerFimDaMusica,
+                            moverNaFila = vm::moverNaFila, salvarFila = { nome, noYt -> vm.salvarFilaComoPlaylist(nome, noYt) }, timerFimDaMusica = vm::timerFimDaMusica,
                             mudarSom = { v, t -> vm.salvarAjustes { it.copy(velocidade = v, tom = t) } },
                             abrirEqualizador = { playerAberto = false; nav.navigate("equalizador") },
                             mudarModoFila = vm::mudarModoFila,
@@ -548,8 +561,9 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                     EscolherPlaylist(
                         ms, playlistsApp,
                         aoEscolher = { p -> vm.adicionarAPlaylist(p, ms); selecao.sair() },
-                        aoNova = { nome -> vm.criarPlaylist(nome, ms); selecao.sair() },
+                        aoNova = { nome, noYt -> vm.criarPlaylist(nome, ms, noYt); selecao.sair() },
                         aoFechar = { escolhendo = null },
+                        playlistsYt = minhasYt, aoEscolherYt = { p -> vm.adicionarAPlaylistYt(p, ms); selecao.sair() },
                     )
                 }
             }

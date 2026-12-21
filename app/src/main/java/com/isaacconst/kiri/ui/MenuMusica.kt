@@ -55,7 +55,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.isaacconst.kiri.dados.ArtistaRef
 import com.isaacconst.kiri.dados.Musica
+import com.isaacconst.kiri.dados.Playlist
 import com.isaacconst.kiri.dados.PlaylistApp
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.RadioButton
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.semantics.Role
 
 /** O que dá para fazer com uma música, aberto ao segurar uma linha ou pelo player. */
 class AcoesMusica(
@@ -129,7 +134,10 @@ fun EscolherArtista(artistas: List<ArtistaRef>, aoEscolher: (ArtistaRef) -> Unit
 /** Escolhe a playlist do app que recebe uma ou várias músicas (ou cria uma nova com elas). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EscolherPlaylist(ms: List<Musica>, playlists: List<PlaylistApp>, aoEscolher: (PlaylistApp) -> Unit, aoNova: (String) -> Unit, aoFechar: () -> Unit) {
+fun EscolherPlaylist(
+    ms: List<Musica>, playlists: List<PlaylistApp>, aoEscolher: (PlaylistApp) -> Unit, aoNova: (String, Boolean) -> Unit, aoFechar: () -> Unit,
+    playlistsYt: List<Playlist> = emptyList(), aoEscolherYt: (Playlist) -> Unit = {},
+) {
     var criando by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = aoFechar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp).verticalScroll(rememberScrollState())) {
@@ -138,6 +146,7 @@ fun EscolherPlaylist(ms: List<Musica>, playlists: List<PlaylistApp>, aoEscolher:
                 Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
             )
             Opcao(Icons.Rounded.Add, "Nova playlist") { criando = true }
+            if (playlistsYt.isNotEmpty() && playlists.isNotEmpty()) Rotulo("No app")
             playlists.forEach { p ->
                 val ids = p.musicas.map { it.id }.toSet()
                 val faltam = ms.count { it.id !in ids }
@@ -146,10 +155,25 @@ fun EscolherPlaylist(ms: List<Musica>, playlists: List<PlaylistApp>, aoEscolher:
                     detalhe = if (faltam == 0) "Já estão nela" else qtd(p.musicas.size), enabled = faltam > 0,
                 ) { aoEscolher(p); aoFechar() }
             }
+            if (playlistsYt.isNotEmpty()) {
+                // Só músicas do YouTube Music entram nas playlists da conta; as do aparelho ficam de fora.
+                val podem = ms.any { it.videoId != null }
+                Rotulo("No YouTube Music")
+                playlistsYt.forEach { p ->
+                    Opcao(
+                        Icons.AutoMirrored.Rounded.QueueMusic, p.nome,
+                        detalhe = if (podem) null else "Só músicas do YouTube Music", enabled = podem,
+                    ) { aoEscolherYt(p); aoFechar() }
+                }
+            }
         }
     }
-    if (criando) DialogoNovaPlaylist(aoFechar = { criando = false }) { nome -> criando = false; aoNova(nome); aoFechar() }
+    if (criando) DialogoNovaPlaylist(aoFechar = { criando = false }) { nome, noYt -> criando = false; aoNova(nome, noYt); aoFechar() }
 }
+
+@Composable
+private fun Rotulo(texto: String) =
+    Text(texto, Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
 
 /** Barra que troca o mini player enquanto há músicas selecionadas. */
 @Composable
@@ -212,14 +236,52 @@ private fun Opcao(icone: ImageVector, texto: String, detalhe: String? = null, en
 
 private fun Modifier.clickableArredondado(aoClicar: () -> Unit) = clip(RoundedCornerShape(16.dp)).clickable(onClick = aoClicar)
 
+/** Onde criar a playlist: só dá escolher com a conta do YouTube Music conectada. */
+class DestinoPlaylist(val podeNoYt: Boolean = false, val padraoNoYt: Boolean = false)
+
+val LocalDestinoPlaylist = compositionLocalOf { DestinoPlaylist() }
+
+/**
+ * Pede o nome de uma playlist. Para criar ([escolherDestino]), com a conta conectada, pergunta também
+ * onde: só no app ou no YouTube Music; [aoCriar] recebe o nome e se é no YouTube Music.
+ */
 @Composable
-fun DialogoNovaPlaylist(aoFechar: () -> Unit, titulo: String = "Nova playlist", inicial: String = "", confirmar: String = "Criar", aoCriar: (String) -> Unit) {
+fun DialogoNovaPlaylist(
+    aoFechar: () -> Unit, titulo: String = "Nova playlist", inicial: String = "", confirmar: String = "Criar",
+    escolherDestino: Boolean = true, aoCriar: (String, Boolean) -> Unit,
+) {
     var nome by remember { mutableStateOf(inicial) }
+    val destino = LocalDestinoPlaylist.current
+    val mostrar = escolherDestino && destino.podeNoYt
+    var noYt by remember { mutableStateOf(destino.padraoNoYt) }
     AlertDialog(
         onDismissRequest = aoFechar,
         title = { Text(titulo) },
-        text = { OutlinedTextField(nome, { nome = it.take(60) }, label = { Text("Nome") }, singleLine = true) },
-        confirmButton = { TextButton(onClick = { aoCriar(nome.trim()) }, enabled = nome.isNotBlank()) { Text(confirmar) } },
+        text = {
+            Column {
+                OutlinedTextField(nome, { nome = it.take(60) }, label = { Text("Nome") }, singleLine = true)
+                if (mostrar) {
+                    Text("Onde criar", Modifier.padding(top = 16.dp, bottom = 4.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OpcaoDestino("Só no app", "Fica neste aparelho e no backup do Kiri.", !noYt) { noYt = false }
+                    OpcaoDestino("No YouTube Music", "Aparece também no YouTube Music e nos seus outros aparelhos.", noYt) { noYt = true }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { aoCriar(nome.trim(), mostrar && noYt) }, enabled = nome.isNotBlank()) { Text(confirmar) } },
         dismissButton = { TextButton(onClick = aoFechar) { Text("Cancelar") } },
     )
+}
+
+@Composable
+private fun OpcaoDestino(titulo: String, texto: String, marcada: Boolean, aoEscolher: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp)).selectable(marcada, role = Role.RadioButton, onClick = aoEscolher).padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(marcada, null)
+        Column(Modifier.padding(start = 12.dp)) {
+            Text(titulo, style = MaterialTheme.typography.bodyLarge)
+            Text(texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }

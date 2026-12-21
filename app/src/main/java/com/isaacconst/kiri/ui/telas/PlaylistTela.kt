@@ -72,6 +72,8 @@ fun TelaPlaylist(
     aoSegurar: (Musica) -> Unit = {},
     aoBaixarTudo: (() -> Unit)? = null,
     aoApagar: (() -> Unit)? = null,
+    /** A playlist é da conta do YouTube Music (apagar vale lá, para todos os aparelhos). */
+    apagarNoYt: Boolean = false,
     aoSelecionar: () -> Unit = {},
     aoRenomear: ((String) -> Unit)? = null,
     aoAdicionarMusicas: (() -> Unit)? = null,
@@ -94,14 +96,14 @@ fun TelaPlaylist(
     }
     ListaDaTela(vistas)
     var renomeando by remember { mutableStateOf(false) }
-    if (renomeando && aoRenomear != null) DialogoNovaPlaylist(aoFechar = { renomeando = false }, titulo = "Renomear playlist", inicial = p.nome, confirmar = "Salvar") {
-        renomeando = false; aoRenomear(it)
+    if (renomeando && aoRenomear != null) DialogoNovaPlaylist(aoFechar = { renomeando = false }, titulo = "Renomear playlist", inicial = p.nome, confirmar = "Salvar", escolherDestino = false) { nome, _ ->
+        renomeando = false; aoRenomear(nome)
     }
     var confirmar by remember { mutableStateOf(false) }
     if (confirmar && aoApagar != null) AlertDialog(
         onDismissRequest = { confirmar = false },
         title = { Text("Apagar a playlist?") },
-        text = { Text("A playlist ${p.nome} sai do app. As músicas baixadas continuam salvas.") },
+        text = { Text(if (apagarNoYt) "A playlist ${p.nome} será apagada da sua conta do YouTube Music, em todos os seus aparelhos." else "A playlist ${p.nome} sai do app. As músicas baixadas continuam salvas.") },
         confirmButton = { TextButton(onClick = { confirmar = false; aoApagar() }) { Text("Apagar") } },
         dismissButton = { TextButton(onClick = { confirmar = false }) { Text("Cancelar") } },
     )

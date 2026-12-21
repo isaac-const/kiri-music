@@ -45,6 +45,9 @@ import com.metrolist.innertubex.pages.playlistPage
 import com.metrolist.innertubex.pages.searchPage
 import com.metrolist.innertubex.pages.syncedLyricsForVideo
 import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.http.isSuccess
+import com.metrolist.innertubex.models.response.CreatePlaylistResponse
 import com.metrolist.innertubex.models.YouTubeLocale
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
@@ -172,7 +175,34 @@ object Yt {
         innerTube.browsePage("FEmusic_liked_playlists", setLogin = true).sections.flatMap { it.items }
             .filterIsInstance<PlaylistItem>()
             .filter { it.playlistId != "LM" && it.playlistId != "SE" }
-            .map { Playlist(it.title, it.subtitle ?: it.author?.name.orEmpty(), 0, Origem.YtMusic, 0, id = it.playlistId, capaUrl = it.thumbnail?.let(::capaGrande)) }
+            .map { Playlist(it.title, it.subtitle ?: it.author?.name.orEmpty(), 0, Origem.YtMusic, 0, id = it.playlistId, capaUrl = it.thumbnail?.let(::capaGrande), autor = it.author?.name) }
+    }
+
+    /** Cria uma playlist na conta e põe nela as músicas (os ids dos vídeos); devolve o id da nova playlist. */
+    suspend fun criarPlaylist(nome: String, videoIds: List<String>): String = withContext(Dispatchers.IO) {
+        val resposta = innerTube.createPlaylist(YouTubeClient.WEB_REMIX, nome)
+        check(resposta.status.isSuccess()) { "O YouTube Music recusou criar a playlist (${resposta.status.value})" }
+        val id = resposta.body<CreatePlaylistResponse>().playlistId
+        adicionarAPlaylist(id, videoIds)
+        id
+    }
+
+    /** Põe músicas numa playlist da conta, uma por vez (a biblioteca só aceita um vídeo por pedido). */
+    suspend fun adicionarAPlaylist(playlistId: String, videoIds: List<String>) = withContext(Dispatchers.IO) {
+        videoIds.forEach { v ->
+            val r = innerTube.addToPlaylist(YouTubeClient.WEB_REMIX, playlistId, v)
+            check(r.status.isSuccess()) { "O YouTube Music recusou adicionar (${r.status.value})" }
+        }
+    }
+
+    suspend fun apagarPlaylist(playlistId: String) = withContext(Dispatchers.IO) {
+        val r = innerTube.deletePlaylist(YouTubeClient.WEB_REMIX, playlistId)
+        check(r.status.isSuccess()) { "O YouTube Music recusou apagar (${r.status.value})" }
+    }
+
+    suspend fun renomearPlaylist(playlistId: String, nome: String) = withContext(Dispatchers.IO) {
+        val r = innerTube.renamePlaylist(YouTubeClient.WEB_REMIX, playlistId, nome)
+        check(r.status.isSuccess()) { "O YouTube Music recusou renomear (${r.status.value})" }
     }
 
     /** Artistas e álbuns que combinam com a busca (até 10 de cada). */

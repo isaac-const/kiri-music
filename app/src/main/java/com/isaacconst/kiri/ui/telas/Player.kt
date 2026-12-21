@@ -159,7 +159,7 @@ class AcoesPlayer(
     val removerDaFila: (Int) -> Unit = {},
     val limparProximas: () -> Unit = {},
     val moverNaFila: (Int, Int) -> Unit = { _, _ -> },
-    val salvarFila: (String) -> Unit = {},
+    val salvarFila: (String, Boolean) -> Unit = { _, _ -> },
     val timerFimDaMusica: () -> Unit = {},
     val mudarSom: (velocidade: Float, tom: Float) -> Unit = { _, _ -> },
     val abrirEqualizador: () -> Unit = {},
@@ -482,8 +482,8 @@ private fun ColumnScope.FolhaFila(estado: EstadoTocador, acoes: AcoesPlayer, mod
             }
         }
     }
-    if (salvando) DialogoNovaPlaylist(aoFechar = { salvando = false }, titulo = "Salvar a fila", inicial = estado.origem, confirmar = "Salvar") { nome ->
-        salvando = false; acoes.salvarFila(nome)
+    if (salvando) DialogoNovaPlaylist(aoFechar = { salvando = false }, titulo = "Salvar a fila", inicial = estado.origem, confirmar = "Salvar") { nome, noYt ->
+        salvando = false; acoes.salvarFila(nome, noYt)
     }
 }
 
