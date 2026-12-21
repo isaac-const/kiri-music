@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import com.isaacconst.kiri.tocador.WidgetTocador
 import com.isaacconst.kiri.ui.KiriApp
 
 class MainActivity : ComponentActivity() {
@@ -16,6 +17,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent { KiriApp(vm) }
         if (savedInstanceState == null) receber(intent)
+        // Depois de o Android encerrar o app, o widget fica em branco até alguém o redesenhar.
+        WidgetTocador.desenhar(applicationContext)
     }
 
     override fun onNewIntent(intent: Intent) {

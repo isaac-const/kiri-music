@@ -80,6 +80,17 @@ class ServicoTocador : MediaSessionService() {
         s.setMediaButtonPreferences(listOf(botaoCurtir(s.player)))
     }
 
+    /** Passa a música e o estado de reprodução para o widget da tela inicial. */
+    private fun atualizarWidget() {
+        val item = player.currentMediaItem
+        val meta = item?.mediaMetadata
+        val tocando = player.playWhenReady && player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED
+        WidgetTocador.atualizar(
+            this, escopo,
+            EstadoWidget(item != null, meta?.title?.toString().orEmpty(), meta?.artist?.toString().orEmpty(), meta?.artworkUri?.toString(), tocando),
+        )
+    }
+
     private fun aplicarEq(p: ExoPlayer) {
         Ponte.sessaoAudio.value = p.audioSessionId
         val info = Equalizador.prender(p.audioSessionId)
@@ -116,11 +127,13 @@ class ServicoTocador : MediaSessionService() {
         sessao?.setPlayer(novo)
         aplicarEq(novo)
         atualizarBotoes()
+        atualizarWidget()
         return velho
     }
 
     override fun onCreate() {
         super.onCreate()
+        Ponte.servicoAtivo = true
         player = criarTocador(foco = true)
         mistura = Mistura(
             principal = { player }, criarTocador = { criarTocador(foco = false).also(::configurar) },
@@ -162,6 +175,11 @@ class ServicoTocador : MediaSessionService() {
             override fun onEvents(p: Player, events: Player.Events) {
                 if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_PLAYBACK_STATE_CHANGED)) aplicarVolume(p)
                 if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) atualizarBotoes()
+                if (events.containsAny(
+                        Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_PLAYBACK_STATE_CHANGED, Player.EVENT_PLAY_WHEN_READY_CHANGED,
+                        Player.EVENT_MEDIA_METADATA_CHANGED, Player.EVENT_TIMELINE_CHANGED,
+                    )
+                ) atualizarWidget()
                 if (events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED) && p.playbackState == Player.STATE_READY) errosSeguidos = 0
             }
 
@@ -201,6 +219,19 @@ class ServicoTocador : MediaSessionService() {
             }
         }
         escopo.launch { Ponte.curtidas.collect { atualizarBotoes() } }
+        // Botões do widget da tela inicial.
+        escopo.launch {
+            Ponte.comandoWidget.collect { acao ->
+                when (acao) {
+                    WidgetTocador.ANTERIOR -> player.seekToPrevious()
+                    WidgetTocador.PROXIMA -> player.seekToNext()
+                    WidgetTocador.TOCAR_PAUSAR -> if (player.playWhenReady && player.playbackState != Player.STATE_ENDED) player.pause() else {
+                        if (player.playbackState == Player.STATE_IDLE) player.prepare()
+                        player.play()
+                    }
+                }
+            }
+        }
         escopo.launch {
             Ponte.timer.collectLatest { t ->
                 fatorTimer = 1f
@@ -233,6 +264,8 @@ class ServicoTocador : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        Ponte.servicoAtivo = false
+        WidgetTocador.limpar(this)
         mistura?.soltar()
         escopo.cancel()
         Equalizador.soltar()

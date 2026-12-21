@@ -60,6 +60,14 @@
             </intent-filter>
         </service>
         <receiver android:name=".atualizacao.ReceptorInstalacao" android:exported="false" />
+        <!-- Widget da tela inicial: o Android avisa por aqui quando ele aparece ou muda de tamanho. -->
+        <receiver android:name=".tocador.WidgetKiri" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tocador_info" />
+        </receiver>
+        <receiver android:name=".tocador.ReceptorWidget" android:exported="false" />
         <provider android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.arquivos"
             android:exported="false"

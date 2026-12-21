@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kiri Music</string>
+    <string name="widget_descricao">Capa, título e botões da música que está tocando.</string>
+    <string name="widget_nada">Nada tocando</string>
+    <string name="widget_dica">Toque para escolher uma música</string>
+    <string name="widget_anterior">Música anterior</string>
+    <string name="widget_tocar">Tocar</string>
+    <string name="widget_pausar">Pausar</string>
+    <string name="widget_proxima">Próxima música</string>
 </resources>

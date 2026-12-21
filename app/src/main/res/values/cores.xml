@@ -2,4 +2,10 @@
 <resources>
     <color name="icone_fundo">#4A5074</color>
     <color name="fundo_escuro">#0D0E12</color>
+    <!-- Widget da tela inicial (tema claro; o escuro está em values-night) -->
+    <color name="widget_fundo">#F3F3FF</color>
+    <color name="widget_texto">#1C1F3A</color>
+    <color name="widget_texto_suave">#4A5074</color>
+    <color name="widget_botao">#1C1F3A</color>
+    <color name="widget_botao_icone">#F3F3FF</color>
 </resources>

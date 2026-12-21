@@ -22,4 +22,8 @@ object Ponte {
     val eq = MutableStateFlow<InfoEq?>(null)
     /** Sessão de áudio do tocador, para abrir o equalizador do sistema. */
     val sessaoAudio = MutableStateFlow(0)
+    /** Botão do widget da tela inicial tocado (uma das ações de [WidgetTocador]). */
+    val comandoWidget = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    /** O serviço do tocador está rodando, ou seja, há uma fila a controlar. */
+    @Volatile var servicoAtivo = false
 }
