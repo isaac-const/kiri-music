@@ -76,6 +76,9 @@ object Extrator {
 
     // ---------- Vídeo (clipe) ----------
 
+    /** Esquece só o fluxo de vídeo de [videoId], para o próximo [resolverVideo] pedir uma sessão nova ao YouTube. */
+    fun esquecerVideo(videoId: String) { guardadosVideo.remove(videoId) }
+
     private val guardadosVideo = ConcurrentHashMap<String, ExtractedStream>()
 
     /** Altura máxima do clipe: o app baixa para 360 quando está em dados móveis. */

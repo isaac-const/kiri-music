@@ -39,6 +39,7 @@ class FonteSabrVideo : DataSource {
 
     companion object {
         const val ESQUEMA = "kiri-ytv"
+        private const val MAX_SESSOES = 6
         fun uri(videoId: String, inicioMs: Long, mp4: Boolean): Uri = Uri.parse("$ESQUEMA://$videoId?t=$inicioMs&c=${if (mp4) "mp4" else "webm"}")
         fun inicioDe(uri: Uri): Long = uri.getQueryParameter("t")?.toLongOrNull() ?: 0L
         fun ehMp4(uri: Uri): Boolean = uri.getQueryParameter("c") == "mp4"
@@ -59,9 +60,9 @@ class FonteSabrVideo : DataSource {
         if (dataSpec.position != 0L) throw IOException("O vídeo do clipe não permite pular")
         val id = dataSpec.uri.host ?: throw IOException("Clipe sem ID")
         val inicio = inicioDe(dataSpec.uri)
-        val bootstrap = try {
-            val s = runBlocking { Extrator.resolverVideo(id) }
-            Extrator.escolherQualidade(checkNotNull(s.sabrVideoBootstrap))
+        suspend fun sessao() = Extrator.escolherQualidade(checkNotNull(Extrator.resolverVideo(id).sabrVideoBootstrap))
+        var bootstrap = try {
+            runBlocking { sessao() }
         } catch (e: Exception) {
             throw IOException("Sem vídeo para o clipe", e)
         }
@@ -74,6 +75,8 @@ class FonteSabrVideo : DataSource {
             var entregueAteMs = -1L
             var recomecarEm = inicio
             var falhas = 0
+            var sessoes = 0
+            val abriuEm = System.currentTimeMillis()
             while (true) {
                 try {
                     SabrVideoStream(Yt.http, bootstrap, playbackPositionMs = { RelogioDoClipe.posicaoMs }, initialPlayerTimeMs = recomecarEm)
@@ -102,8 +105,15 @@ class FonteSabrVideo : DataSource {
                     throw e
                 } catch (e: Throwable) {
                     // Um erro de rede ou do servidor no meio do clipe: o fluxo recomeça no próximo pedaço, sem o player notar.
-                    android.util.Log.w("KiriClipe", "O vídeo do clipe falhou (${++falhas}/3): ${e::class.simpleName} ${e.message}")
-                    if (falhas >= 3 || !enviouCabecalho) { c.close(e); return@launch }
+                    android.util.Log.w("KiriClipe", "O vídeo do clipe falhou (${++falhas}/3) aos ${(System.currentTimeMillis() - abriuEm) / 1000} s: ${e::class.simpleName} ${e.message}")
+                    if (!enviouCabecalho) { c.close(e); return@launch }
+                    // O YouTube pode exigir comprovação do aparelho no meio do fluxo: uma sessão nova dá mais um trecho.
+                    if (falhas >= 2 && sessoes < MAX_SESSOES) {
+                        sessoes++; falhas = 0
+                        Extrator.esquecerVideo(id)
+                        try { bootstrap = sessao() } catch (e2: Exception) { c.close(e2); return@launch }
+                        android.util.Log.w("KiriClipe", "Sessão nova do clipe ($sessoes/$MAX_SESSOES)")
+                    } else if (falhas >= 3) { c.close(e); return@launch }
                     delay(400L * falhas)
                 }
             }
