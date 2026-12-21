@@ -91,6 +91,7 @@ import com.isaacconst.kiri.ui.telas.TelaPlayer
 import com.isaacconst.kiri.ui.telas.TelaPlaylist
 import com.isaacconst.kiri.ui.telas.TelaArtista
 import com.isaacconst.kiri.ui.telas.TelaCategoria
+import com.isaacconst.kiri.ui.telas.TelaJukebox
 import com.isaacconst.kiri.ui.telas.TelaRetro
 import com.isaacconst.kiri.dados.naJanelaDaRetro
 import com.isaacconst.kiri.ui.telas.TelaDescobrir
@@ -110,6 +111,7 @@ import com.isaacconst.kiri.dados.ArtistaRef
 import com.isaacconst.kiri.dados.Musica
 import com.isaacconst.kiri.ui.telas.TelaAdicionarMusicas
 import com.isaacconst.kiri.ui.telas.TelaReproducao
+import com.isaacconst.kiri.jukebox.Jukebox
 import com.isaacconst.kiri.tocador.Ponte
 import com.isaacconst.kiri.ui.telas.EspacoUsado
 import com.isaacconst.kiri.ui.telas.TelaArmazenamento
@@ -127,6 +129,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 
@@ -428,6 +431,16 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                                     aoTocar = { fila, origem -> vm.tocar(fila, 0, origem) }, aoCodigoAmigo = vm::abrirCodigoAmigo,
                                 )
                             }
+                            tela("jukebox") {
+                                val jb by vm.jukebox.collectAsStateWithLifecycle()
+                                val freq by vm.frequenciaJukebox.collectAsStateWithLifecycle()
+                                DisposableEffect(Unit) { onDispose { vm.cancelarJukebox() } }
+                                TelaJukebox(
+                                    jb, estado.tocando, freq, vm::posicaoAgoraMs, aoVoltar = { nav.popBackStack() },
+                                    aoTocarPausar = vm::tocarPausar, aoSaltar = vm::saltarJukebox, aoSaltarAgora = vm::saltarJukeboxAgora,
+                                    aoFrequencia = vm::frequenciaDoJukebox, aoTentarDeNovo = vm::tentarJukeboxDeNovo,
+                                )
+                            }
                             tela("amigo") {
                                 TelaAmigo(
                                     historico, conta?.nome?.substringBefore(' ')?.ifBlank { null } ?: "Você", amigo, rodape, aoVoltar = { nav.popBackStack() },
@@ -517,7 +530,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                 ) {
                     BackHandler { playerAberto = false }
                     TelaPlayer(
-                        estado, estado.atual?.id in curtidas, ajustes.formatoCapa, ajustes.velocidade, ajustes.tom, ajustes.modoFila,
+                        estado, estado.atual?.id?.removePrefix(Jukebox.PREFIXO_ID) in curtidas, ajustes.formatoCapa, ajustes.velocidade, ajustes.tom, ajustes.modoFila,
                         AcoesPlayer(
                             fechar = { playerAberto = false }, tocarPausar = vm::tocarPausar, proxima = vm::proxima, anterior = vm::anterior,
                             buscar = vm::buscar, aleatorio = vm::alternarAleatorio, repetir = vm::alternarRepetir, curtir = vm::curtir,
@@ -564,6 +577,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                             selecionar = { selecao.comecar(it) },
                             verArtista = abrirArtistaDe,
                             compartilhar = { mu -> compartilhar(contexto, mu) },
+                            jukebox = { mu -> playerAberto = false; letraAberta = false; vm.abrirJukebox(mu) },
                         ),
                         aoFechar = { menuDe = null },
                     )

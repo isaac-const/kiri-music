@@ -42,6 +42,9 @@ import com.isaacconst.kiri.atualizacao.VersaoNova
 import com.isaacconst.kiri.dados.Origem
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import com.isaacconst.kiri.jukebox.EstadoJukebox
+import com.isaacconst.kiri.jukebox.Jukebox
+import com.isaacconst.kiri.jukebox.Preparo
 import com.isaacconst.kiri.tocador.Baixador
 import com.isaacconst.kiri.tocador.CacheAudio
 import com.isaacconst.kiri.tocador.Ponte
@@ -277,7 +280,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     /** Guarda a fila e a posição (ao trocar de música, pausar e a cada 15 s tocando). */
     private fun salvarFila() {
         val e = _tocador.value
-        if (!real || e.fila.isEmpty()) return
+        if (!real || e.fila.isEmpty() || e.atual?.id?.startsWith(Jukebox.PREFIXO_ID) == true) return
         viewModelScope.launch { Armazem.salvarFila(Armazem.FilaSalva(e.fila, e.indice, e.posicaoMs, e.origem, e.automaticas.toList())) }
     }
 
@@ -521,6 +524,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
                 repetir = when (c.repeatMode) { Player.REPEAT_MODE_ONE -> Repetir.Uma; Player.REPEAT_MODE_ALL -> Repetir.Tudo; else -> Repetir.Nao },
             )
         }
+        if (Jukebox.pista != null && _tocador.value.atual?.id?.startsWith(Jukebox.PREFIXO_ID) != true) Jukebox.liberar()
         _tocador.value.atual?.let { atual ->
             calcularSemente(atual); pedirLetra(atual)
             val chave = "${atual.id}:${c.playWhenReady}"
@@ -528,7 +532,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
                 ultimaSalva = chave
                 salvarFila()
                 fecharAudicao()
-                if (c.playWhenReady) viewModelScope.launch { Armazem.registrarTocada(atual) }
+                if (c.playWhenReady && !atual.id.startsWith(Jukebox.PREFIXO_ID)) viewModelScope.launch { Armazem.registrarTocada(atual) }
             }
             if (audicaoId != atual.id) { audicaoId = atual.id; audicaoInicio = System.currentTimeMillis(); audicaoMs = 0 }
             completarFila()
@@ -563,6 +567,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     /** Conta como ouvida depois de 30 s (ou metade de uma música curta). */
     private fun fecharAudicao(gravar: Boolean = true) {
         val m = _tocador.value.fila.firstOrNull { it.id == audicaoId } ?: return
+        if (m.id.startsWith(Jukebox.PREFIXO_ID)) return
         val minimo = if (m.duracaoMs in 1..59_999) m.duracaoMs / 2 else 30_000
         if (audicaoMs < minimo || ajustes.value.historicoPausado) return
         val (ini, ms) = audicaoInicio to audicaoMs
@@ -722,6 +727,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun pedirLetra(m: Musica) {
+        if (m.id.startsWith(Jukebox.PREFIXO_ID)) return // a posição do Jukebox não segue a da música: a letra sairia fora de tempo
         if (m.letra.isNotEmpty() && m.videoId == null) return // exemplos já têm letra
         if (!letrasPedidas.add(m.id)) return
         _infoLetra.update { it + (m.id to InfoLetra(buscando = true)) }
@@ -802,9 +808,78 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         geracaoFila++
         trabalhoFila?.cancel()
         controle?.run { stop(); clearMediaItems() }
+        Jukebox.liberar()
         retomarEmMs = 0
         _tocador.update { EstadoTocador(aleatorio = it.aleatorio, repetir = it.repetir, atrasoLetraMs = it.atrasoLetraMs) }
         viewModelScope.launch { Armazem.limparFila() }
+    }
+
+    // ---------- Jukebox infinito ----------
+
+    val jukebox = Jukebox.estado
+    private val _frequenciaJukebox = MutableStateFlow(1)
+    val frequenciaJukebox = _frequenciaJukebox.asStateFlow()
+    private var trabalhoJukebox: Job? = null
+
+    /** Analisa a música e toca o Jukebox infinito dela (a fila atual dá lugar a ele, como ao tocar outra música). */
+    fun abrirJukebox(m: Musica) {
+        if (m.id.startsWith(Jukebox.PREFIXO_ID)) {
+            // Já é o item do Jukebox que está tocando: só volta para a tela dele.
+            if (Jukebox.estado.value is EstadoJukebox.Pronto) _navegar.value = "jukebox"
+            return
+        }
+        if (!m.tocavel) { _aviso.value = "O Jukebox só funciona com músicas do YouTube Music ou do aparelho."; return }
+        trabalhoJukebox?.cancel()
+        Jukebox.definir(EstadoJukebox.Preparando(m, "Começando", 0f))
+        _navegar.value = "jukebox"
+        trabalhoJukebox = viewModelScope.launch {
+            try {
+                val pista = Preparo.preparar(getApplication(), m) { etapa, p -> Jukebox.definir(EstadoJukebox.Preparando(m, etapa, p)) }
+                Jukebox.pronto(m, pista, _frequenciaJukebox.value)
+                val item = m.copy(id = Jukebox.PREFIXO_ID + m.id, videoId = null, arquivo = Jukebox.uri().toString(), duracaoMs = 0, letra = emptyList(), setVideoId = null)
+                tocar(listOf(item), 0, "Jukebox infinito")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Jukebox.definir(EstadoJukebox.Erro(m, if (e is OutOfMemoryError) "A música é grande demais para o Jukebox neste aparelho." else e.message ?: "Não deu para preparar o Jukebox."))
+            }
+        }
+    }
+
+    fun cancelarJukebox() {
+        trabalhoJukebox?.cancel()
+        if (Jukebox.estado.value !is EstadoJukebox.Pronto) Jukebox.liberar()
+    }
+
+    fun tentarJukeboxDeNovo() {
+        val m = (Jukebox.estado.value as? EstadoJukebox.Erro)?.musica ?: return
+        abrirJukebox(m)
+    }
+
+    fun frequenciaDoJukebox(nivel: Int) { _frequenciaJukebox.value = nivel; Jukebox.frequencia(nivel) }
+
+    fun posicaoAgoraMs(): Long = controle?.currentPosition ?: 0L
+
+    /** Depois da batida que toca agora, vai para [batida]; o tocador recomeça na mesma posição, já com o caminho novo. */
+    fun saltarJukebox(batida: Int) {
+        val c = controle ?: return
+        val ms = c.currentPosition
+        Jukebox.saltar(ms, batida) ?: return
+        val atual = _tocador.value.atual ?: return
+        val i = c.currentMediaItemIndex
+        Jukebox.posicaoMs = ms
+        val estavaTocando = c.playWhenReady
+        c.replaceMediaItem(i, atual.copy(arquivo = Jukebox.uri().toString()).paraItem())
+        c.seekTo(i, ms)
+        if (estavaTocando) c.play()
+    }
+
+    /** O botão "Saltar agora": vai para uma batida parecida com a de agora. */
+    fun saltarJukeboxAgora() {
+        val c = controle ?: return
+        val destino = Jukebox.parecidaCom(c.currentPosition)
+        if (destino == null) { _aviso.value = "Essa batida não tem salto parecido."; return }
+        saltarJukebox(destino)
     }
 
     fun tocarPausar() {
@@ -911,10 +986,12 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Curte ou descurte; com conta conectada, marca "Gostei" também no YouTube Music. */
-    fun curtir(id: String) {
+    fun curtir(idDoItem: String) {
+        // No Jukebox o item da fila tem um id próprio; a curtida é da música de verdade.
+        val id = idDoItem.removePrefix(Jukebox.PREFIXO_ID)
         val sim = id !in _curtidas.value
         _curtidas.update { if (sim) it + id else it - id }
-        val m = _tocador.value.fila.firstOrNull { it.id == id } ?: return
+        val m = (if (id != idDoItem) (Jukebox.estado.value as? EstadoJukebox.Pronto)?.musica else _tocador.value.fila.firstOrNull { it.id == id }) ?: return
         val video = m.videoId ?: return
         if (Yt.conta.value == null) return
         _biblioteca.update { b -> b.copy(curtidas = if (sim) listOf(m) + b.curtidas.filter { it.id != id } else b.curtidas.filter { it.id != id }) }

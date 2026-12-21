@@ -107,6 +107,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import com.isaacconst.kiri.Repetir
 import com.isaacconst.kiri.dados.FormatoCapa
+import com.isaacconst.kiri.jukebox.Jukebox
 import com.isaacconst.kiri.ui.BarraOndulada
 import com.isaacconst.kiri.ui.Capa
 import com.isaacconst.kiri.ui.forma
@@ -279,10 +280,12 @@ fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, ve
                 }
             }
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 18.dp)) {
-                BarraOndulada(estado.progresso, estado.tocando, acoes.buscar)
+                // No Jukebox a música não tem fim nem posição para escolher: some a barra e o tempo total.
+                val semFim = musica.id.startsWith(Jukebox.PREFIXO_ID)
+                if (semFim) Spacer(Modifier.height(32.dp)) else BarraOndulada(estado.progresso, estado.tocando, acoes.buscar)
                 Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
                     Text(tempo(estado.posicaoMs), fontSize = 13.sp, color = c.onSurfaceVariant, modifier = Modifier.weight(1f))
-                    Text(tempo(musica.duracaoMs), fontSize = 13.sp, color = c.onSurfaceVariant)
+                    Text(if (semFim) "sem fim" else tempo(musica.duracaoMs), fontSize = 13.sp, color = c.onSurfaceVariant)
                 }
             }
             // Os cinco botões somam 384 dp; em telas estreitas encolhem juntos para o aleatório e o repetir nunca saírem da tela.

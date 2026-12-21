@@ -121,8 +121,8 @@ class ServicoTocador : MediaLibraryService() {
 
     /** Um tocador igual ao principal. [foco]: só um tocador por vez cuida do foco de áudio. */
     private fun criarTocador(foco: Boolean): ExoPlayer = ExoPlayer.Builder(this)
-        // Arquivos (content:// e file://) pelo DefaultDataSource; o resto (kiri-yt://) passa pelo cache e pela FonteYt.
-        .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, CacheAudio.fabrica(this))))
+        // Arquivos (content:// e file://) pelo DefaultDataSource; kiri-jukebox:// pelo Jukebox; o resto (kiri-yt://) passa pelo cache e pela FonteYt.
+        .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, com.isaacconst.kiri.jukebox.RoteadorFonte(CacheAudio.fabrica(this)))))
         .setAudioAttributes(atributos, foco)
         .setHandleAudioBecomingNoisy(true)
         .setWakeMode(C.WAKE_MODE_NETWORK)
@@ -284,6 +284,13 @@ class ServicoTocador : MediaLibraryService() {
             }
         }
         escopo.launch { Ponte.curtidas.collect { atualizarBotoes() } }
+        // O Jukebox gera o áudio aos poucos e precisa saber até onde o tocador já chegou.
+        escopo.launch {
+            while (true) {
+                if (player.currentMediaItem?.mediaId?.startsWith(com.isaacconst.kiri.jukebox.Jukebox.PREFIXO_ID) == true) com.isaacconst.kiri.jukebox.Jukebox.posicaoMs = player.currentPosition
+                delay(80)
+            }
+        }
         // Botões do widget da tela inicial.
         escopo.launch {
             Ponte.comandoWidget.collect { acao ->
