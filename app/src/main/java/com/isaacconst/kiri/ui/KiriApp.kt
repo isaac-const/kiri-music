@@ -88,6 +88,7 @@ import com.isaacconst.kiri.ui.telas.TelaExplorar
 import com.isaacconst.kiri.ui.telas.TelaInicio
 import com.isaacconst.kiri.ui.telas.TelaLetras
 import com.isaacconst.kiri.ui.telas.TelaPlayer
+import com.isaacconst.kiri.ui.telas.ClipeTelaCheia
 import com.isaacconst.kiri.ui.telas.TelaPlaylist
 import com.isaacconst.kiri.ui.telas.TelaArtista
 import com.isaacconst.kiri.ui.telas.TelaCategoria
@@ -186,6 +187,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
     val infoLetra by vm.infoLetra.collectAsStateWithLifecycle()
     val estatisticas by vm.estatisticas.collectAsStateWithLifecycle()
     val clipe by vm.clipe.collectAsStateWithLifecycle()
+    val telaCheia by vm.telaCheia.collectAsStateWithLifecycle()
     val inicioYt by vm.inicio.collectAsStateWithLifecycle()
     val artistaAberto by vm.artista.collectAsStateWithLifecycle()
     val playlistsApp by vm.playlistsApp.collectAsStateWithLifecycle()
@@ -548,7 +550,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                 ) {
                     BackHandler { playerAberto = false }
                     TelaPlayer(
-                        estado, estado.atual?.id?.removePrefix(Jukebox.PREFIXO_ID) in curtidas, ajustes.formatoCapa, ajustes.velocidade, ajustes.tom, ajustes.modoFila, estatisticas, clipe,
+                        estado, estado.atual?.id?.removePrefix(Jukebox.PREFIXO_ID) in curtidas, ajustes.formatoCapa, ajustes.velocidade, ajustes.tom, ajustes.modoFila, estatisticas, clipe, telaCheia,
                         AcoesPlayer(
                             fechar = { playerAberto = false }, tocarPausar = vm::tocarPausar, proxima = vm::proxima, anterior = vm::anterior,
                             buscar = vm::buscar, aleatorio = vm::alternarAleatorio, repetir = vm::alternarRepetir, curtir = vm::curtir,
@@ -561,6 +563,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                             mudarModoFila = vm::mudarModoFila,
                             verArtista = abrirArtistaDe,
                             alternarClipe = vm::alternarClipe,
+                            ampliarClipe = { vm.clipeEmTelaCheia(true) },
                         ),
                     )
                 }
@@ -576,6 +579,9 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                         info = estado.atual?.id?.let { infoLetra[it] }, aoTrocarFonte = vm::trocarFonteLetra,
                         aoArtista = abrirArtistaDe,
                     )
+                }
+                (clipe as? com.isaacconst.kiri.tocador.EstadoClipe.Ligado)?.takeIf { telaCheia }?.let { cl ->
+                    ClipeTelaCheia(cl, estado, vm::tocarPausar, vm::buscar, aoSair = { vm.clipeEmTelaCheia(false) })
                 }
                 // Os avisos ficam por cima do player e da letra, para dar para ler o que aconteceu.
                 AvisoHost(avisos, Modifier.align(Alignment.TopCenter).statusBarsPadding())

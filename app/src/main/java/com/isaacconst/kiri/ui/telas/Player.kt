@@ -108,22 +108,11 @@ import kotlin.math.roundToInt
 import com.isaacconst.kiri.Repetir
 import com.isaacconst.kiri.dados.FormatoCapa
 import com.isaacconst.kiri.yt.EstatVideo
-import android.view.SurfaceView
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.material.icons.rounded.Videocam
-import androidx.compose.material.icons.rounded.Image
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
-import kotlinx.coroutines.flow.StateFlow
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.media3.common.VideoSize
-import androidx.media3.exoplayer.ExoPlayer
 import com.isaacconst.kiri.tocador.EstadoClipe
 import com.isaacconst.kiri.jukebox.Jukebox
 import com.isaacconst.kiri.ui.BarraOndulada
 import com.isaacconst.kiri.ui.Capa
-import com.isaacconst.kiri.ui.forma
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -180,6 +169,7 @@ class AcoesPlayer(
     val mudarModoFila: (ModoFila) -> Unit = {},
     val verArtista: (Musica) -> Unit = {},
     val alternarClipe: () -> Unit = {},
+    val ampliarClipe: () -> Unit = {},
 )
 
 /** Fundo do player: um leve tom do container primário no topo, que some para a cor de fundo. */
@@ -210,7 +200,7 @@ private fun BotaoGrupo(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, velocidade: Float, tom: Float, modoFila: ModoFila, estatisticas: Map<String, EstatVideo>, clipe: EstadoClipe, acoes: AcoesPlayer) {
+fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, velocidade: Float, tom: Float, modoFila: ModoFila, estatisticas: Map<String, EstatVideo>, clipe: EstadoClipe, telaCheia: Boolean, acoes: AcoesPlayer) {
     val musica = estado.atual ?: return
     val c = MaterialTheme.colorScheme
     var timer by remember { mutableStateOf(false) }
@@ -275,24 +265,7 @@ fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, ve
             AnimatedContent(musica, Modifier.weight(1f).fillMaxWidth(), transitionSpec = troca, contentKey = { it.id }, label = "capa") { m ->
                 // O clipe só existe para músicas do YouTube Music, e a música de agora é a única que pode mostrá-lo.
                 val temClipe = m.videoId != null && !m.id.startsWith(Jukebox.PREFIXO_ID)
-                val doClipe = clipe is EstadoClipe.Ligado && clipe.musicaId == m.id
-                val procurando = clipe is EstadoClipe.Procurando && clipe.musicaId == m.id
-                val estadoDele = if (doClipe || procurando) clipe else EstadoClipe.Desligado
-                Box(Modifier.fillMaxSize().padding(horizontal = if (doClipe) 16.dp else 32.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
-                    if (clipe is EstadoClipe.Ligado && doClipe) {
-                        VideoDoClipe(clipe.player, clipe.sincronizado, estado.tocando, acoes.alternarClipe, Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
-                            SeloClipe(estadoDele, acoes.alternarClipe, Modifier.align(Alignment.BottomEnd).padding(10.dp))
-                        }
-                    } else {
-                        Box(Modifier.widthIn(max = 360.dp).fillMaxWidth().aspectRatio(1f)) {
-                            val forma = formato.forma()
-                            Box(Modifier.fillMaxSize().clip(forma).then(if (temClipe) Modifier.clickable(onClickLabel = "Ver o clipe", onClick = acoes.alternarClipe) else Modifier)) {
-                                Capa(m, Modifier.fillMaxSize(), forma)
-                            }
-                            if (temClipe) SeloClipe(estadoDele, acoes.alternarClipe, Modifier.align(Alignment.BottomEnd).padding(6.dp))
-                        }
-                    }
-                }
+                CartaoDaCapa(m, formato, clipe, temClipe, estado.tocando, telaCheia, aoVirar = acoes.alternarClipe, aoAmpliar = acoes.ampliarClipe)
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AnimatedContent(musica, Modifier.weight(1f), transitionSpec = troca, contentKey = { it.id }, label = "titulo") { m ->
@@ -390,53 +363,6 @@ fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, ve
     }
     if (som) ModalBottomSheet(onDismissRequest = { som = false }) {
         FolhaSom(velocidade, tom, acoes.mudarSom) { som = false; acoes.abrirEqualizador() }
-    }
-}
-
-/** O botão pequeno do clipe, sempre à vista sobre a capa (tocar na capa faz o mesmo): ver o clipe, ver a capa, ou cancelar a busca. */
-@Composable
-private fun SeloClipe(clipe: EstadoClipe, aoClicar: () -> Unit, modifier: Modifier = Modifier) {
-    val c = MaterialTheme.colorScheme
-    val procurando = clipe is EstadoClipe.Procurando
-    val ligado = clipe is EstadoClipe.Ligado
-    Surface(onClick = aoClicar, shape = RoundedCornerShape(16.dp), color = c.secondaryContainer, contentColor = c.onSecondaryContainer, modifier = modifier) {
-        Row(Modifier.height(44.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (procurando) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = c.onSecondaryContainer)
-            else Icon(if (ligado) Icons.Rounded.Image else Icons.Rounded.Videocam, null, Modifier.size(20.dp))
-            Text(if (procurando) "Procurando o clipe" else if (ligado) "Ver a capa" else "Ver o clipe", fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-        }
-    }
-}
-
-/** O vídeo do clipe no lugar da capa, no formato do próprio vídeo; tocar nele volta para a capa. */
-@Composable
-private fun VideoDoClipe(player: ExoPlayer, sincronizado: StateFlow<Boolean>, tocando: Boolean, aoClicar: () -> Unit, modifier: Modifier, selo: @Composable BoxScope.() -> Unit) {
-    fun proporcao(v: VideoSize) = if (v.width > 0 && v.height > 0) v.width * v.pixelWidthHeightRatio / v.height else 16f / 9f
-    var forma by remember(player) { mutableFloatStateOf(proporcao(player.videoSize)) }
-    var quadro by remember(player) { mutableStateOf(false) }
-    val sincronizou by sincronizado.collectAsState()
-    // Com a música tocando, o vídeo só aparece quando alcança o áudio; parada, mostra o primeiro quadro assim que ele existir.
-    val mostrar = quadro && (sincronizou || !tocando)
-    DisposableEffect(player) {
-        val ouvinte = object : androidx.media3.common.Player.Listener {
-            override fun onVideoSizeChanged(videoSize: VideoSize) { forma = proporcao(videoSize) }
-            override fun onRenderedFirstFrame() { quadro = true }
-        }
-        player.addListener(ouvinte)
-        onDispose { player.removeListener(ouvinte) }
-    }
-    Box(modifier.clip(RoundedCornerShape(20.dp)).background(Color.Black)) {
-        AndroidView(
-            factory = { ctx -> SurfaceView(ctx).also { player.setVideoSurfaceView(it) } },
-            onRelease = { player.clearVideoSurfaceView(it) },
-            modifier = Modifier.align(Alignment.Center).aspectRatio(forma.coerceIn(.3f, 4f), matchHeightConstraintsFirst = forma < 16f / 9f),
-        )
-        // O vídeo é uma view de verdade, que engole o toque; esta camada transparente deixa o toque chegar ao app.
-        Box(Modifier.matchParentSize().clickable(onClickLabel = "Voltar para a capa", onClick = aoClicar))
-        if (!mostrar) Box(Modifier.matchParentSize().background(Color.Black), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(Modifier.size(32.dp), strokeWidth = 3.dp, color = Color.White)
-        }
-        selo()
     }
 }
 

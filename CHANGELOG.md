@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- Player: the music video can be watched full screen, in landscape for wide videos, with play/pause and a seek bar on tap.
+
+### Changed
+- Player: the "Ver o clipe" (watch the video) button is gone. Tapping the cover flips it over and looks for the video.
+
+### Fixed
+- Player: flipping the cover right after reopening the app did nothing because the restored queue was not loaded yet.
+
 ## [0.12.0] - 2026-12-21
 
 ### Added

@@ -90,6 +90,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 enum class Repetir { Nao, Tudo, Uma }
 
@@ -858,6 +859,10 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _clipe = MutableStateFlow<EstadoClipe>(EstadoClipe.Desligado)
     val clipe = _clipe.asStateFlow()
+    private val _telaCheia = MutableStateFlow(false)
+    /** O clipe ocupa a tela toda. Vive aqui para continuar quando a tela gira e é recriada. */
+    val telaCheia = _telaCheia.asStateFlow()
+    fun clipeEmTelaCheia(cheia: Boolean) { _telaCheia.value = cheia && _clipe.value is EstadoClipe.Ligado }
     private var trabalhoClipe: Job? = null
     private var sincClipe: Job? = null
     private var reprodutorClipe: ReprodutorClipe? = null
@@ -879,6 +884,11 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
                 if (clipeId == null) { _aviso.value = "Não achei o clipe desta música."; return@launch }
                 Extrator.alturaVideo = if (emRedeSemCobranca()) 720 else 360
                 withContext(Dispatchers.IO) { Extrator.resolverVideo(clipeId) }
+                // Depois de reabrir o app a fila salva ainda não está no tocador: ver o clipe começa a tocar a música.
+                if (c.mediaItemCount == 0) {
+                    tocarPausar()
+                    withTimeoutOrNull(5_000) { while (c.currentMediaItem?.mediaId != m.id) delay(100) }
+                }
                 if (_tocador.value.atual?.id != m.id || c.currentMediaItem?.mediaId != m.id) return@launch
                 val ms = c.currentPosition
                 val tocando = c.playWhenReady
@@ -925,6 +935,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         val r = reprodutorClipe
         reprodutorClipe = null
         _clipe.value = EstadoClipe.Desligado
+        _telaCheia.value = false
         r?.liberar()
         if (restaurar) restaurarAudio()
     }
