@@ -5,10 +5,12 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateOffsetAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.composed
@@ -16,6 +18,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -66,7 +69,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.runtime.mutableIntStateOf
 import kotlin.math.abs
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -214,25 +217,38 @@ fun MiniPlayer(
     modifier: Modifier = Modifier, estilo: EstiloMini = EstiloMini.Cartao,
 ) {
     val musica = estado.atual ?: return
-    // Deslizar para o lado troca de música: para a esquerda vai para a próxima, para a direita volta.
-    var arrasto by remember { mutableFloatStateOf(0f) }
-    val deslize by animateFloatAsState(arrasto, label = "deslize")
+    // Deslizar para o lado troca de música (esquerda = próxima, direita = anterior) e para cima abre o player.
+    var arrasto by remember { mutableStateOf(Offset.Zero) }
+    var eixo by remember { mutableIntStateOf(0) }
+    val deslize by animateOffsetAsState(
+        when (eixo) { 1 -> Offset(arrasto.x, 0f); 2 -> Offset(0f, (arrasto.y * .55f).coerceAtMost(0f)); else -> Offset.Zero },
+        spring(stiffness = Spring.StiffnessMedium), label = "deslize",
+    )
     val limite = with(LocalDensity.current) { 72.dp.toPx() }
+    val limiteAlto = with(LocalDensity.current) { 44.dp.toPx() }
     val gestos = modifier.fillMaxWidth()
-        .graphicsLayer { translationX = deslize; alpha = 1f - (abs(deslize) / (limite * 3)).coerceAtMost(.5f) }
+        .graphicsLayer { translationX = deslize.x; translationY = deslize.y; alpha = 1f - (abs(deslize.x) / (limite * 3)).coerceAtMost(.5f) }
         .pointerInput(Unit) {
-            detectHorizontalDragGestures(
+            detectDragGestures(
                 onDragEnd = {
-                    if (arrasto < -limite) aoProxima() else if (arrasto > limite) aoAnterior()
-                    arrasto = 0f
+                    when (eixo) {
+                        1 -> if (arrasto.x < -limite) aoProxima() else if (arrasto.x > limite) aoAnterior()
+                        2 -> if (arrasto.y < -limiteAlto) aoAbrir()
+                    }
+                    arrasto = Offset.Zero; eixo = 0
                 },
-                onDragCancel = { arrasto = 0f },
-            ) { mudanca, d -> mudanca.consume(); arrasto += d }
+                onDragCancel = { arrasto = Offset.Zero; eixo = 0 },
+            ) { mudanca, d ->
+                mudanca.consume()
+                arrasto += d
+                if (eixo == 0 && arrasto.getDistance() > 6f) eixo = if (abs(arrasto.x) > abs(arrasto.y)) 1 else 2
+            }
         }
         .semantics {
             customActions = listOf(
                 CustomAccessibilityAction("Próxima música") { aoProxima(); true },
                 CustomAccessibilityAction("Música anterior") { aoAnterior(); true },
+                CustomAccessibilityAction("Abrir o player") { aoAbrir(); true },
             )
         }
     val m = DadosMini(musica, estado.tocando, estado.carregando && estado.tocando, estado.progresso, aoAbrir, aoTocarPausar, aoProxima)
