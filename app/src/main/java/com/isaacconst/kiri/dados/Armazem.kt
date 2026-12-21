@@ -127,6 +127,12 @@ object Armazem {
         tmp.renameTo(File(pasta, "fila.json"))
     }
 
+    /** Apaga a fila guardada: ao fechar o mini player, o app abre sem música nenhuma. */
+    suspend fun limparFila() = withContext(Dispatchers.IO) {
+        File(pasta, "fila.json").delete()
+        File(pasta, "fila.json.tmp").delete()
+    }
+
     suspend fun registrarTocada(m: Musica) {
         if (!m.tocavel || _recentes.value.firstOrNull()?.id == m.id) return
         _recentes.update { l -> (listOf(m.copy(letra = emptyList())) + l.filter { it.id != m.id }).take(30) }

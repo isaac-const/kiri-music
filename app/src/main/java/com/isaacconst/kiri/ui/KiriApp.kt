@@ -448,7 +448,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                                         },
                                     ),
                             ) {
-                                MiniPlayer(estado, aoAbrir = { playerAberto = true }, aoTocarPausar = vm::tocarPausar, aoProxima = vm::proxima, aoAnterior = vm::anterior, estilo = ajustes.estiloMini)
+                                MiniPlayer(estado, aoAbrir = { playerAberto = true }, aoTocarPausar = vm::tocarPausar, aoProxima = vm::proxima, aoAnterior = vm::anterior, estilo = ajustes.estiloMini, aoFechar = vm::fecharMini)
                             }
                         }
                         if (!largo && principal) NavigationBar(Modifier.align(Alignment.BottomCenter), containerColor = MaterialTheme.colorScheme.surfaceContainer) {

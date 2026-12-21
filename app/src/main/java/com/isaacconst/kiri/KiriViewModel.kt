@@ -785,6 +785,16 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Fecha o mini player: para a música, esvazia a fila e esquece a fila guardada. */
+    fun fecharMini() {
+        geracaoFila++
+        trabalhoFila?.cancel()
+        controle?.run { stop(); clearMediaItems() }
+        retomarEmMs = 0
+        _tocador.update { EstadoTocador(aleatorio = it.aleatorio, repetir = it.repetir, atrasoLetraMs = it.atrasoLetraMs) }
+        viewModelScope.launch { Armazem.limparFila() }
+    }
+
     fun tocarPausar() {
         val c = controle
         if (real && c != null) {

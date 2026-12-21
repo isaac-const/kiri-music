@@ -45,6 +45,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -85,6 +86,7 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import com.isaacconst.kiri.dados.Musica
+import kotlinx.coroutines.delay
 import coil3.compose.AsyncImage
 import androidx.compose.material.icons.rounded.MusicNote
 import kotlin.math.PI
@@ -214,16 +216,26 @@ fun BarraOndulada(
 @Composable
 fun MiniPlayer(
     estado: EstadoTocador, aoAbrir: () -> Unit, aoTocarPausar: () -> Unit, aoProxima: () -> Unit, aoAnterior: () -> Unit = {},
-    modifier: Modifier = Modifier, estilo: EstiloMini = EstiloMini.Cartao,
+    modifier: Modifier = Modifier, estilo: EstiloMini = EstiloMini.Cartao, aoFechar: () -> Unit = {},
 ) {
     val musica = estado.atual ?: return
-    // Deslizar para o lado troca de música (esquerda = próxima, direita = anterior) e para cima abre o player.
+    // Deslizar para o lado troca de música (esquerda = próxima, direita = anterior), para cima abre o
+    // player e para baixo fecha o mini player.
     var arrasto by remember { mutableStateOf(Offset.Zero) }
     var eixo by remember { mutableIntStateOf(0) }
+    var saindo by remember { mutableStateOf(false) }
+    val saida = with(LocalDensity.current) { 180.dp.toPx() }
     val deslize by animateOffsetAsState(
-        when (eixo) { 1 -> Offset(arrasto.x, 0f); 2 -> Offset(0f, (arrasto.y * .55f).coerceAtMost(0f)); else -> Offset.Zero },
-        spring(stiffness = Spring.StiffnessMedium), label = "deslize",
+        when {
+            saindo -> Offset(0f, saida)
+            eixo == 1 -> Offset(arrasto.x, 0f)
+            eixo == 2 -> Offset(0f, (arrasto.y * .55f).coerceAtMost(saida))
+            else -> Offset.Zero
+        },
+        if (saindo) tween(170, easing = LinearEasing) else spring(stiffness = Spring.StiffnessMedium), label = "deslize",
     )
+    // Depois que o mini player desceu para fora da tela, de fato fecha.
+    LaunchedEffect(saindo) { if (saindo) { delay(170); aoFechar() } }
     val limite = with(LocalDensity.current) { 72.dp.toPx() }
     val limiteAlto = with(LocalDensity.current) { 44.dp.toPx() }
     val gestos = modifier.fillMaxWidth()
@@ -233,7 +245,7 @@ fun MiniPlayer(
                 onDragEnd = {
                     when (eixo) {
                         1 -> if (arrasto.x < -limite) aoProxima() else if (arrasto.x > limite) aoAnterior()
-                        2 -> if (arrasto.y < -limiteAlto) aoAbrir()
+                        2 -> if (arrasto.y < -limiteAlto) aoAbrir() else if (arrasto.y > limiteAlto) saindo = true
                     }
                     arrasto = Offset.Zero; eixo = 0
                 },
@@ -249,6 +261,7 @@ fun MiniPlayer(
                 CustomAccessibilityAction("Próxima música") { aoProxima(); true },
                 CustomAccessibilityAction("Música anterior") { aoAnterior(); true },
                 CustomAccessibilityAction("Abrir o player") { aoAbrir(); true },
+                CustomAccessibilityAction("Fechar o mini player") { aoFechar(); true },
             )
         }
     val m = DadosMini(musica, estado.tocando, estado.carregando && estado.tocando, estado.progresso, aoAbrir, aoTocarPausar, aoProxima)
