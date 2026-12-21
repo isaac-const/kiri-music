@@ -5,4 +5,10 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+
+    <!-- Animação das janelas de diálogo: mexe e cresce, não esmaece. -->
+    <style name="AnimacaoDialogo">
+        <item name="android:windowEnterAnimation">@anim/dialogo_entra</item>
+        <item name="android:windowExitAnimation">@anim/dialogo_sai</item>
+    </style>
 </resources>

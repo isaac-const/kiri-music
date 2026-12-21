@@ -43,7 +43,7 @@ import androidx.compose.material3.OutlinedButton
 import com.isaacconst.kiri.ui.DialogoNovaPlaylist
 import com.isaacconst.kiri.ui.ListaDaTela
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material3.AlertDialog
+import com.isaacconst.kiri.ui.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.foundation.layout.Spacer

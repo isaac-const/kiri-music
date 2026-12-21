@@ -462,7 +462,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                         }
                     }
                 }
-                SnackbarHost(avisos, Modifier.align(Alignment.TopCenter).statusBarsPadding())
+                AvisoHost(avisos, Modifier.align(Alignment.TopCenter).statusBarsPadding())
                 AnimatedVisibility(
                     playerAberto,
                     enter = slideInVertically(spring(dampingRatio = .86f, stiffness = Spring.StiffnessMediumLow)) { it },
