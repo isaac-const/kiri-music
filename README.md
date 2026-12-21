@@ -99,6 +99,7 @@
 - Queue modes, as chips on top of the queue: Default (YouTube Music radio), Discover (songs not in your history or likes), Same artist, and Favorites (your likes, shuffled). The mode applies to what Kiri adds on its own; switching replaces only those songs, never the ones you picked. A default mode is also set in Settings > Playback and audio.
 - Sleep timer from 5 minutes to 1 hour and a half, or at the end of the current song. The volume fades out over the last minute.
 - Swipe the mini player sideways to change song, up to open the player, or down to close it: playback stops and the queue is cleared. Long titles scroll slowly in the player and the mini player.
+- Views and likes appear in small muted text under the artist. They are read from the public YouTube page of the video (an anonymous request with only the video ID, once per song) and the line stays empty if it fails.
 - The artist name in the player and on the lyrics screen opens that artist's page with their songs. A song with several artists asks which one; the song menu has the same choice under Open artist.
 - The mini player comes in four styles, picked in Appearance with a live preview: card (floating, with a progress ring), bar (edge to edge above the navigation, with a thin progress line), pill (round spinning cover) and expressive (song color, cookie play button and a wavy progress line).
 

@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- Player: views and likes under the artist name, in small muted text, to tell at a glance how popular a song is. They come from the public YouTube page of the video, one anonymous request per song with only the video ID, and the line stays empty if the request fails or the format changes. Not shown for the Forever Jukebox.
+
 ### Fixed
 - Stutter when the song changes: the app-wide color change recolored everything on screen on every frame for 600 ms, and ran twice because the theme first fell back to the fixed color. The theme now keeps the previous colors until the new ones are ready, the colors of the next two songs are worked out ahead, and the change happens in four steps. On the emulator, the time spent in slow frames per song change on the home screen dropped by about a third. Lyrics loading and history saving were measured and were not the cause. Not measured on a real phone.
 - Player: the wavy progress bar redrew the whole window 60 times a second, even with the music paused. It now runs at 20 frames per second and only while the music plays. On the emulator the player went from about 200 slow frames per 8 seconds to none. The rotating cover of the pill mini player got the same treatment.

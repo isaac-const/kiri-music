@@ -184,6 +184,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
     val busca by vm.busca.collectAsStateWithLifecycle()
     val aviso by vm.aviso.collectAsStateWithLifecycle()
     val infoLetra by vm.infoLetra.collectAsStateWithLifecycle()
+    val estatisticas by vm.estatisticas.collectAsStateWithLifecycle()
     val inicioYt by vm.inicio.collectAsStateWithLifecycle()
     val artistaAberto by vm.artista.collectAsStateWithLifecycle()
     val playlistsApp by vm.playlistsApp.collectAsStateWithLifecycle()
@@ -540,7 +541,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                 ) {
                     BackHandler { playerAberto = false }
                     TelaPlayer(
-                        estado, estado.atual?.id?.removePrefix(Jukebox.PREFIXO_ID) in curtidas, ajustes.formatoCapa, ajustes.velocidade, ajustes.tom, ajustes.modoFila,
+                        estado, estado.atual?.id?.removePrefix(Jukebox.PREFIXO_ID) in curtidas, ajustes.formatoCapa, ajustes.velocidade, ajustes.tom, ajustes.modoFila, estatisticas,
                         AcoesPlayer(
                             fechar = { playerAberto = false }, tocarPausar = vm::tocarPausar, proxima = vm::proxima, anterior = vm::anterior,
                             buscar = vm::buscar, aleatorio = vm::alternarAleatorio, repetir = vm::alternarRepetir, curtir = vm::curtir,

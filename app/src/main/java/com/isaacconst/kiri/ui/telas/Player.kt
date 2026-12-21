@@ -107,6 +107,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import com.isaacconst.kiri.Repetir
 import com.isaacconst.kiri.dados.FormatoCapa
+import com.isaacconst.kiri.yt.EstatVideo
 import com.isaacconst.kiri.jukebox.Jukebox
 import com.isaacconst.kiri.ui.BarraOndulada
 import com.isaacconst.kiri.ui.Capa
@@ -196,7 +197,7 @@ private fun BotaoGrupo(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, velocidade: Float, tom: Float, modoFila: ModoFila, acoes: AcoesPlayer) {
+fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, velocidade: Float, tom: Float, modoFila: ModoFila, estatisticas: Map<String, EstatVideo>, acoes: AcoesPlayer) {
     val musica = estado.atual ?: return
     val c = MaterialTheme.colorScheme
     var timer by remember { mutableStateOf(false) }
@@ -268,6 +269,10 @@ fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, ve
                     Column {
                         Text(m.titulo, Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 2_000, repeatDelayMillis = 3_000), fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         NomeDoArtista(m, acoes.verArtista, estilo = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp), cor = c.onSurfaceVariant)
+                        // Informação de apoio, sem destaque: o espaço fica reservado para a tela não pular quando ela chega.
+                        if (m.videoId != null && !m.id.startsWith(Jukebox.PREFIXO_ID)) {
+                            Text(estatisticas[m.id]?.linha().orEmpty().ifEmpty { " " }, Modifier.padding(top = 2.dp), fontSize = 13.sp, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
                 Surface(

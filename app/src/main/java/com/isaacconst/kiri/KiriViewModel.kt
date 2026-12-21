@@ -68,6 +68,8 @@ import com.isaacconst.kiri.letras.Tradutor
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
+import com.isaacconst.kiri.yt.EstatVideo
+import com.isaacconst.kiri.yt.Estatisticas
 import com.isaacconst.kiri.yt.Yt
 import com.isaacconst.kiri.ui.Paleta
 import com.materialkolor.ktx.themeColors
@@ -228,6 +230,11 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     private val achadasPorMusica = mutableMapOf<String, Map<FonteLetra, List<LinhaLetra>>>()
     private val _infoLetra = MutableStateFlow<Map<String, InfoLetra>>(emptyMap())
     val infoLetra = _infoLetra.asStateFlow()
+
+    /** Visualizações, curtidas e ano das músicas que já tocaram nesta sessão (pela música, não pelo vídeo). */
+    private val _estatisticas = MutableStateFlow<Map<String, EstatVideo>>(emptyMap())
+    val estatisticas = _estatisticas.asStateFlow()
+    private val estatTentadas = HashMap<String, Long>()
 
     private val real get() = _tocador.value.atual?.tocavel == true
 
@@ -526,7 +533,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (Jukebox.pista != null && _tocador.value.atual?.id?.startsWith(Jukebox.PREFIXO_ID) != true) Jukebox.liberar()
         _tocador.value.atual?.let { atual ->
-            calcularSemente(atual); pedirLetra(atual)
+            calcularSemente(atual); pedirLetra(atual); pedirEstatisticas(atual)
             // A cor das próximas já fica pronta: ao trocar de música o tema muda de uma vez, sem esperar a capa.
             _tocador.value.fila.let { f -> (1..2).forEach { n -> f.getOrNull(_tocador.value.indice + n)?.let(::calcularSemente) } }
             val chave = "${atual.id}:${c.playWhenReady}"
@@ -728,6 +735,16 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Busca as visualizações e curtidas da música que toca, uma vez (se falhar, tenta de novo depois de 2 minutos). */
+    private fun pedirEstatisticas(m: Musica) {
+        val v = m.videoId ?: return
+        if (m.id.startsWith(Jukebox.PREFIXO_ID) || m.id in _estatisticas.value) return
+        val agora = System.currentTimeMillis()
+        if (agora - (estatTentadas[m.id] ?: 0L) < 120_000) return
+        estatTentadas[m.id] = agora
+        viewModelScope.launch { Estatisticas.buscar(v)?.let { e -> _estatisticas.update { it + (m.id to e) } } }
+    }
+
     private fun pedirLetra(m: Musica) {
         if (m.id.startsWith(Jukebox.PREFIXO_ID)) return // a posição do Jukebox não segue a da música: a letra sairia fora de tempo
         if (m.letra.isNotEmpty() && m.videoId == null) return // exemplos já têm letra
@@ -796,6 +813,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
             } ?: run { _aviso.value = "O tocador ainda está abrindo. Tente de novo." }
             calcularSemente(alvo)
             pedirLetra(alvo)
+            pedirEstatisticas(alvo)
             // Com o aleatório ligado, a fila nova já começa misturada.
             if (!reabrir && _tocador.value.aleatorio) aplicarAleatorio(true)
         } else {
