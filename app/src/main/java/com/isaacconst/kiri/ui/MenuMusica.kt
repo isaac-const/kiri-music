@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.isaacconst.kiri.dados.ArtistaRef
 import com.isaacconst.kiri.dados.Musica
 import com.isaacconst.kiri.dados.PlaylistApp
 
@@ -109,6 +110,18 @@ fun MenuMusica(
                     else -> Opcao(Icons.Rounded.Download, "Baixar para ouvir sem internet") { acoes.baixar(listOf(m)); aoFechar() }
                 }
             }
+        }
+    }
+}
+
+/** Quando a música tem mais de um artista, escolhe qual página abrir. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EscolherArtista(artistas: List<ArtistaRef>, aoEscolher: (ArtistaRef) -> Unit, aoFechar: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = aoFechar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp).verticalScroll(rememberScrollState())) {
+            Text("Ver qual artista?", Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            artistas.forEach { a -> Opcao(Icons.Rounded.Person, a.nome) { aoFechar(); aoEscolher(a) } }
         }
     }
 }

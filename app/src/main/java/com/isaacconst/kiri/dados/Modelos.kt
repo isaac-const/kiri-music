@@ -5,6 +5,9 @@ import androidx.annotation.DrawableRes
 /** Uma linha da letra sincronizada: o texto original, a leitura em romaji e a tradução. */
 data class LinhaLetra(val inicioMs: Long, val kana: String, val romaji: String, val traducao: String)
 
+/** Um artista de uma música; o id é o da página dele no YouTube Music e pode faltar. */
+data class ArtistaRef(val nome: String, val id: String? = null)
+
 data class Musica(
     val id: String,
     val titulo: String,
@@ -21,7 +24,17 @@ data class Musica(
     val capaUrl: String? = null,
     /** Arquivo no aparelho (content:// ou caminho): música do celular ou baixada. Toca sem internet. */
     val arquivo: String? = null,
+    /** Os artistas com o id da página de cada um (vem do YouTube Music). */
+    val artistas: List<ArtistaRef> = emptyList(),
 ) {
+    /**
+     * Artistas cuja página dá para abrir: os do YouTube Music ou, sem eles (histórico antigo, fila
+     * restaurada), os nomes separados do texto, que o app procura pelo nome.
+     */
+    val artistasParaAbrir: List<ArtistaRef> get() = artistas.ifEmpty {
+        artista.split(",", "&", " e ", " x ").map { it.trim() }.filter { it.isNotEmpty() }.distinct().map { ArtistaRef(it) }
+    }
+
     /** Dá para tocar de verdade (não é exemplo). */
     val tocavel: Boolean get() = videoId != null || arquivo != null
 

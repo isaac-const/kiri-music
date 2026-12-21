@@ -5,6 +5,7 @@ import android.webkit.CookieManager
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.isaacconst.kiri.dados.ArtistaRef
 import com.isaacconst.kiri.dados.ContaYt
 import com.isaacconst.kiri.dados.LinhaLetra
 import com.isaacconst.kiri.dados.Musica
@@ -278,7 +279,8 @@ object Yt {
         val item = p.album.paraItem()!!
         // Na página do álbum, o lugar do artista traz o número de reproduções: usa o artista do álbum.
         val artistas = p.album.artists.joinToString(", ") { it.name }
-        val musicas = p.songs.map { it.paraMusica().let { m -> m.copy(capaUrl = m.capaUrl ?: capa, artista = artistas.ifBlank { m.artista }) } }
+        val refs = p.album.artists.map { ArtistaRef(it.name, it.id) }
+        val musicas = p.songs.map { it.paraMusica().let { m -> m.copy(capaUrl = m.capaUrl ?: capa, artista = artistas.ifBlank { m.artista }, artistas = refs.ifEmpty { m.artistas }) } }
         Triple(item, musicas, p.sections.mapNotNull { s -> s.items.mapNotNull { it.paraItem() }.takeIf { it.isNotEmpty() }?.let { SecaoYt(s.title.orEmpty(), it) } })
     }
 
@@ -327,6 +329,7 @@ object Yt {
         duracaoMs = (durationSeconds ?: 0) * 1000L,
         videoId = id,
         capaUrl = thumbnail?.let(::capaGrande),
+        artistas = listOfNotNull(author?.let { ArtistaRef(it.name, it.id) }),
     )
 
     private fun SongItem.paraMusica() = Musica(
@@ -337,6 +340,7 @@ object Yt {
         duracaoMs = (durationSeconds ?: 0) * 1000L,
         videoId = id,
         capaUrl = thumbnail?.let(::capaGrande),
+        artistas = artists.map { ArtistaRef(it.name, it.id) },
     )
 
     /** As miniaturas vêm pequenas (60 px); o próprio servidor entrega maior se pedir. */

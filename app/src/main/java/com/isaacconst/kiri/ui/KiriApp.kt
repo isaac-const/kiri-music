@@ -101,6 +101,7 @@ import com.isaacconst.kiri.ui.telas.haAtualizacao
 import com.isaacconst.kiri.ui.telas.resumoAtualizacao
 import com.isaacconst.kiri.ui.telas.TelaLogin
 import com.isaacconst.kiri.ui.telas.BibliotecaLocal
+import com.isaacconst.kiri.dados.ArtistaRef
 import com.isaacconst.kiri.dados.Musica
 import com.isaacconst.kiri.ui.telas.TelaAdicionarMusicas
 import com.isaacconst.kiri.ui.telas.TelaReproducao
@@ -209,6 +210,13 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
     var focarBusca by rememberSaveable { mutableStateOf(false) }
     var abaBiblioteca by rememberSaveable { mutableStateOf(0) }
     val nav = rememberNavController()
+    var escolhendoArtista by remember { mutableStateOf<List<ArtistaRef>?>(null) }
+    // Toca no nome do artista (player, letra ou menu): abre a página dele; com vários, pergunta qual.
+    val abrirArtistaDe: (Musica) -> Unit = { m ->
+        val l = m.artistasParaAbrir
+        if (l.size > 1) escolhendoArtista = l
+        else l.firstOrNull()?.let { a -> vm.verArtista(a) { playerAberto = false; letraAberta = false; nav.navigate("artista") } }
+    }
     val pilha by nav.currentBackStackEntryAsState()
     val rota = pilha?.destination?.route ?: "inicio"
     val principal = destinos.any { it.rota == rota }
@@ -481,6 +489,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                             mudarSom = { v, t -> vm.salvarAjustes { it.copy(velocidade = v, tom = t) } },
                             abrirEqualizador = { playerAberto = false; nav.navigate("equalizador") },
                             mudarModoFila = vm::mudarModoFila,
+                            verArtista = abrirArtistaDe,
                         ),
                     )
                 }
@@ -494,6 +503,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                         estado, ajustes, aoFechar = { letraAberta = false }, aoTocarPausar = vm::tocarPausar, aoBuscarMs = vm::buscarMs,
                         aoAtraso = vm::ajustarAtraso, aoMudarAjustes = { vm.salvarAjustes(it) },
                         info = estado.atual?.id?.let { infoLetra[it] }, aoTrocarFonte = vm::trocarFonteLetra,
+                        aoArtista = abrirArtistaDe,
                     )
                 }
                 if (cantarolando) FolhaVoz(
@@ -511,11 +521,14 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                             escolherPlaylist = { escolhendo = it },
                             remover = { id, ms -> vm.removerDaPlaylist(id, ms) },
                             selecionar = { selecao.comecar(it) },
-                            verArtista = { mu -> vm.verArtista(mu) { playerAberto = false; letraAberta = false; nav.navigate("artista") } },
+                            verArtista = abrirArtistaDe,
                             compartilhar = { mu -> compartilhar(contexto, mu) },
                         ),
                         aoFechar = { menuDe = null },
                     )
+                }
+                escolhendoArtista?.let { l ->
+                    EscolherArtista(l, aoEscolher = { a -> vm.verArtista(a) { playerAberto = false; letraAberta = false; nav.navigate("artista") } }, aoFechar = { escolhendoArtista = null })
                 }
                 escolhendo?.let { ms ->
                     EscolherPlaylist(

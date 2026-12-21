@@ -19,6 +19,7 @@ import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
 import com.isaacconst.kiri.dados.Ajustes
+import com.isaacconst.kiri.dados.ArtistaRef
 import com.isaacconst.kiri.dados.ModoFila
 import com.isaacconst.kiri.dados.Retro
 import com.isaacconst.kiri.dados.SecaoYt
@@ -1184,9 +1185,15 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         removerPosicoes((e.indice + 1 until e.fila.size).toList())
     }
 
-    /** Acha o artista da música pelo nome e abre a página dele. */
-    fun verArtista(m: Musica, pronto: () -> Unit) = viewModelScope.launch {
-        val nome = Lrc.primeiroArtista(m.artista)
+    /** Abre a página do artista: pelo id, quando se sabe, ou achando o nome na busca. */
+    fun verArtista(artista: ArtistaRef, pronto: () -> Unit) = viewModelScope.launch {
+        val id = artista.id
+        if (id != null) {
+            abrirArtista(ItemYt(com.isaacconst.kiri.dados.TipoItem.Artista, id, artista.nome, "", null))
+            pronto()
+            return@launch
+        }
+        val nome = artista.nome
         val a = runCatching { Yt.buscarItens(nome, SearchFilter.ARTISTS) }.getOrDefault(emptyList())
             .let { l -> l.firstOrNull { it.titulo.equals(nome, ignoreCase = true) } ?: l.firstOrNull() }
         if (a == null) { _aviso.value = "Não achei a página de $nome."; return@launch }

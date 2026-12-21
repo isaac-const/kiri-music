@@ -18,6 +18,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -270,6 +272,23 @@ fun MiniPlayer(
         EstiloMini.Barra -> MiniBarra(m, gestos)
         EstiloMini.Pilula -> MiniPilula(m, gestos)
         EstiloMini.Expressivo -> MiniExpressivo(m, gestos)
+    }
+}
+
+/** Nome do artista que abre a página dele; a setinha avisa que dá para tocar. */
+@Composable
+fun NomeDoArtista(
+    m: Musica, aoAbrir: (Musica) -> Unit, modifier: Modifier = Modifier,
+    estilo: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium, cor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    val abre = m.videoId != null && m.artista.isNotBlank()
+    if (!abre) { Text(m.artista, modifier, style = estilo, color = cor, maxLines = 1, overflow = TextOverflow.Ellipsis); return }
+    Row(
+        modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = "Ver o artista") { aoAbrir(m) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(m.artista, Modifier.weight(1f, fill = false), style = estilo, color = cor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, Modifier.size(20.dp), tint = cor)
     }
 }
 

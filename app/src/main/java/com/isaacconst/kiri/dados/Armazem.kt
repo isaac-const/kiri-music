@@ -215,11 +215,15 @@ object Armazem {
 
     private fun paraJson(m: Musica) = JSONObject().put("id", m.id).put("titulo", m.titulo).put("artista", m.artista)
         .put("duracaoMs", m.duracaoMs).put("videoId", m.videoId).put("capaUrl", m.capaUrl).put("arquivo", m.arquivo)
+        .put("artistas", JSONArray(m.artistas.map { JSONObject().put("n", it.nome).put("i", it.id) }))
 
     private fun paraMusica(o: JSONObject) = Musica(
         id = o.getString("id"), titulo = o.getString("titulo"), artista = o.optString("artista"), capa = 0,
         duracaoMs = o.optLong("duracaoMs"), videoId = o.optString("videoId").ifBlank { null }.takeIf { it != "null" },
         capaUrl = o.optString("capaUrl").ifBlank { null }.takeIf { it != "null" }, arquivo = o.optString("arquivo").ifBlank { null }.takeIf { it != "null" },
+        artistas = o.optJSONArray("artistas")?.let { a ->
+            (0 until a.length()).mapNotNull { k -> a.optJSONObject(k)?.let { x -> x.optString("n").takeIf { it.isNotBlank() }?.let { n -> ArtistaRef(n, x.optString("i").ifBlank { null }) } } }
+        }.orEmpty(),
     )
 
     private fun musicas(a: JSONArray) = (0 until a.length()).map { paraMusica(a.getJSONObject(it)) }

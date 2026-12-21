@@ -98,6 +98,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.zIndex
 import com.isaacconst.kiri.dados.Musica
+import com.isaacconst.kiri.ui.NomeDoArtista
 import com.isaacconst.kiri.ui.DialogoNovaPlaylist
 import java.util.Date
 import kotlin.math.abs
@@ -163,6 +164,7 @@ class AcoesPlayer(
     val mudarSom: (velocidade: Float, tom: Float) -> Unit = { _, _ -> },
     val abrirEqualizador: () -> Unit = {},
     val mudarModoFila: (ModoFila) -> Unit = {},
+    val verArtista: (Musica) -> Unit = {},
 )
 
 /** Fundo do player: um leve tom do container primário no topo, que some para a cor de fundo. */
@@ -264,7 +266,7 @@ fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, ve
                 AnimatedContent(musica, Modifier.weight(1f), transitionSpec = troca, contentKey = { it.id }, label = "titulo") { m ->
                     Column {
                         Text(m.titulo, Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 2_000, repeatDelayMillis = 3_000), fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        Text(m.artista, fontSize = 17.sp, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        NomeDoArtista(m, acoes.verArtista, estilo = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp), cor = c.onSurfaceVariant)
                     }
                 }
                 Surface(

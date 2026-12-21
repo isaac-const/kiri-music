@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.isaacconst.kiri.dados.LinhaLetra
 import com.isaacconst.kiri.dados.Musica
+import com.isaacconst.kiri.ui.NomeDoArtista
 import kotlinx.coroutines.launch
 import com.isaacconst.kiri.InfoLetra
 import com.isaacconst.kiri.dados.FonteLetra
@@ -150,7 +151,7 @@ private const val POSICAO_FOCO = 0.24f
 fun TelaLetras(
     estado: EstadoTocador, ajustes: Ajustes, aoFechar: () -> Unit, aoTocarPausar: () -> Unit,
     aoBuscarMs: (Long) -> Unit, aoAtraso: (Long) -> Unit, aoMudarAjustes: ((Ajustes) -> Ajustes) -> Unit,
-    info: InfoLetra? = null, aoTrocarFonte: (FonteLetra) -> Unit = {},
+    info: InfoLetra? = null, aoTrocarFonte: (FonteLetra) -> Unit = {}, aoArtista: (Musica) -> Unit = {},
 ) {
     var opcoes by remember { mutableStateOf(false) }
     val musica = estado.atual ?: return
@@ -217,7 +218,7 @@ fun TelaLetras(
                     Capa(musica, Modifier.size(44.dp), RoundedCornerShape(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(musica.titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(musica.artista, style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        NomeDoArtista(musica, aoArtista, cor = c.onSurfaceVariant)
                     }
                     FilledTonalIconButton(onClick = aoTocarPausar, Modifier.size(48.dp)) {
                         Icon(if (estado.tocando) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (estado.tocando) "Pausar" else "Tocar")
