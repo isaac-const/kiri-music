@@ -2,6 +2,9 @@ package com.isaacconst.kiri.jukebox
 
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.max
+import kotlin.math.pow
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -42,9 +45,11 @@ class Caminho(private val pista: Pista, semente: Long = System.nanoTime()) {
     private var fim = 0L
     private var contado = 0
 
-    /** Chance de saltar a cada batida: começa em [chanceMin] e sobe 0,018 por batida sem saltar, até [chanceMax]. */
+    /** Chance de saltar a cada batida com salto possível: começa em [chanceMin] e sobe 0,018 por batida sem saltar, até [chanceMax]. */
     @Volatile var chanceMin = 0.18f
     @Volatile var chanceMax = 0.5f
+    /** Depois de um salto, esse tanto de batidas toca em sequência antes de poder saltar de novo. */
+    @Volatile var minimoBatidas = 8
 
     init {
         segs += Seg(0, 0, pista.tamanho(0), false, 0, 0)
@@ -53,11 +58,11 @@ class Caminho(private val pista: Pista, semente: Long = System.nanoTime()) {
 
     private fun emendaMs(ms: Int) = pista.taxa * ms / 1000
 
+    /** Escolhe um destino: os mais parecidos e os menos visitados têm mais chance. */
     private fun escolher(arestas: List<Aresta>): Int {
-        var total = 0f
-        val pesos = FloatArray(arestas.size) { 1f / (1 + planejadas[arestas[it].para]); }
-        for (p in pesos) total += p
-        var r = rng.nextFloat() * total
+        val menor = arestas.minOf { it.custo }
+        val pesos = FloatArray(arestas.size) { exp(-2f * (arestas[it].custo - menor)) / (1f + planejadas[arestas[it].para]).pow(1.5f) }
+        var r = rng.nextFloat() * pesos.sum()
         for (i in arestas.indices) { r -= pesos[i]; if (r <= 0) return arestas[i].para }
         return arestas.last().para
     }
@@ -66,17 +71,22 @@ class Caminho(private val pista: Pista, semente: Long = System.nanoTime()) {
         val ultima = segs.last()
         val i = ultima.batida
         val n = pista.quantas
-        val arestas = pista.grafo.arestas[i]
-        val chance = min(chanceMax, chanceMin + 0.018f * desdeSalto)
+        val g = pista.grafo
+        val arestas = g.arestas[i]
+        val espera = desdeSalto - minimoBatidas
+        val chance = min(chanceMax, chanceMin + 0.018f * max(0, espera))
         var destino = i + 1
         var salto = false
         var emenda = emendaMs(20)
-        if (i + 1 >= n) {
-            // O fim da música: precisa voltar. Sem salto parecido, volta à mesma posição do compasso, com emenda mais longa.
+        if (i == g.ultima && arestas.isNotEmpty()) {
+            // A última batida que toca: daqui a música volta para trás.
+            destino = escolher(arestas); salto = true
+        } else if (i + 1 >= n) {
+            // O fim da música (só se chega aqui pulando direto para o fim): volta para onde o laço volta, com emenda mais longa.
             salto = true
-            if (arestas.isNotEmpty()) destino = escolher(arestas)
-            else { destino = n % pista.grafo.compasso; emenda = emendaMs(80) }
-        } else if (arestas.isNotEmpty() && rng.nextFloat() < chance) {
+            destino = if (g.retorno >= 0) g.retorno else n % g.compasso
+            emenda = emendaMs(80)
+        } else if (arestas.isNotEmpty() && espera >= 0 && rng.nextFloat() < chance) {
             destino = escolher(arestas); salto = true
         }
         desdeSalto = if (salto) 0 else desdeSalto + 1
@@ -162,6 +172,9 @@ class Caminho(private val pista: Pista, semente: Long = System.nanoTime()) {
         }
         return saltos
     }
+
+    /** Os trechos sorteados que começam antes de [ate] (quadros virtuais), em ordem; serve para medir a qualidade dos saltos. */
+    @Synchronized internal fun trechos(ate: Long): List<Seg> { garantirAte(ate); return segs.filter { it.inicio < ate } }
 
     /** Fim, em quadros virtuais, do que já foi sorteado. */
     @Synchronized fun comprimento(): Long = fim

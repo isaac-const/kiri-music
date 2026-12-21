@@ -33,35 +33,10 @@ object Preparo {
             val audio = withContext(Dispatchers.IO) { Decodificador.decodificar(ctx, origem) { aoEtapa("Lendo o áudio", 0.25f + it * 0.25f) } }
             temporario?.delete(); temporario = null
             coroutineContext.ensureActive()
-            aoEtapa("Procurando as batidas", 0.5f)
-            val fator = max(1, (audio.taxa / 11025.0).roundToInt())
-            val mono = FloatArray(audio.quadros / fator) { j ->
-                var s = 0
-                val base = j * fator
-                for (k in 0 until fator) s += audio.pcm[(base + k) * 2] + audio.pcm[(base + k) * 2 + 1]
-                s / (2f * fator * 32768f)
-            }
-            val analise = Analise.de(mono, audio.taxa / fator) { aoEtapa("Procurando as batidas", 0.5f + it * 0.4f) }
-                ?: throw IOException("Não achei um ritmo nessa música para usar no Jukebox.")
-            coroutineContext.ensureActive()
-            aoEtapa("Montando os saltos", 0.92f)
-            val grafo = Grafo.montar(analise)
-            if (grafo.total == 0) throw IOException("Essa música não tem trechos parecidos o bastante para saltar sem se notar.")
-            // Posições em quadros do áudio original; a última marca o fim da última batida.
-            val batidas = IntArray(analise.batidas.size) { (analise.batidas[it].toLong() * fator).coerceAtMost(audio.quadros.toLong() - 1).toInt() }
-            for (i in 1 until batidas.size) if (batidas[i] <= batidas[i - 1]) batidas[i] = batidas[i - 1] + 1
-            Pista(audio.taxa, audio.pcm, batidas, grafo, analise.bpm, tons(analise))
+            pistaDe(audio, aoEtapa)
         } finally {
             temporario?.delete()
         }
-    }
-
-    /** Matiz pelo "ângulo" dos dois primeiros números do timbre, saturação pelo terceiro: sons parecidos têm cores parecidas. */
-    private fun tons(a: Analise): Array<FloatArray> = Array(a.quantas) { i ->
-        val t = a.timbre[i]
-        val matiz = ((atan2(t[1], t[0]) / (2 * Math.PI) + 1) % 1).toFloat()
-        val sat = (0.45f + 0.35f / (1f + exp(-t[2]))).coerceIn(0.4f, 0.85f)
-        floatArrayOf(matiz, sat, 0f)
     }
 
     /** Baixa o áudio do YouTube Music para uma pasta temporária (some depois da análise). */
@@ -92,4 +67,36 @@ object Preparo {
         }
         destino
     }
+}
+
+/**
+ * Do áudio decodificado à música pronta: acha as batidas e monta o mapa de saltos. Não depende do Android, para o
+ * mesmo código rodar no aparelho e nos testes.
+ */
+internal fun pistaDe(audio: AudioDecodificado, aoEtapa: (String, Float) -> Unit = { _, _ -> }): Pista {
+    aoEtapa("Procurando as batidas", 0.5f)
+    val fator = max(1, (audio.taxa / 11025.0).roundToInt())
+    val mono = FloatArray(audio.quadros / fator) { j ->
+        var s = 0
+        val base = j * fator
+        for (k in 0 until fator) s += audio.pcm[(base + k) * 2] + audio.pcm[(base + k) * 2 + 1]
+        s / (2f * fator * 32768f)
+    }
+    val analise = Analise.de(mono, audio.taxa / fator) { aoEtapa("Procurando as batidas", 0.5f + it * 0.4f) }
+        ?: throw IOException("Não achei um ritmo nessa música para usar no Jukebox.")
+    aoEtapa("Montando os saltos", 0.92f)
+    val grafo = Grafo.montar(analise)
+    if (grafo.total == 0) throw IOException("Essa música não tem trechos parecidos o bastante para saltar sem se notar.")
+    // Posições em quadros do áudio original; a última marca o fim da última batida.
+    val batidas = IntArray(analise.batidas.size) { (analise.batidas[it].toLong() * fator).coerceAtMost(audio.quadros.toLong() - 1).toInt() }
+    for (i in 1 until batidas.size) if (batidas[i] <= batidas[i - 1]) batidas[i] = batidas[i - 1] + 1
+    return Pista(audio.taxa, audio.pcm, batidas, grafo, analise.bpm, tons(analise))
+}
+
+/** Matiz pelo "ângulo" dos dois primeiros números do timbre, saturação pelo terceiro: sons parecidos têm cores parecidas. */
+private fun tons(a: Analise): Array<FloatArray> = Array(a.quantas) { i ->
+    val t = a.timbre[i]
+    val matiz = ((atan2(t[1], t[0]) / (2 * Math.PI) + 1) % 1).toFloat()
+    val sat = (0.45f + 0.35f / (1f + exp(-t[2]))).coerceIn(0.4f, 0.85f)
+    floatArrayOf(matiz, sat, 0f)
 }

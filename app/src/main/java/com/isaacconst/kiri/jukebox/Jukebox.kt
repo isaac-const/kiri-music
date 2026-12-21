@@ -73,9 +73,9 @@ object Jukebox {
 
     private fun aplicar(c: Caminho, nivel: Int) {
         when (nivel) {
-            0 -> { c.chanceMin = 0.08f; c.chanceMax = 0.25f }
-            2 -> { c.chanceMin = 0.35f; c.chanceMax = 0.75f }
-            else -> { c.chanceMin = 0.18f; c.chanceMax = 0.5f }
+            0 -> { c.chanceMin = 0.08f; c.chanceMax = 0.25f; c.minimoBatidas = 16 }
+            2 -> { c.chanceMin = 0.35f; c.chanceMax = 0.75f; c.minimoBatidas = 4 }
+            else -> { c.chanceMin = 0.18f; c.chanceMax = 0.5f; c.minimoBatidas = 8 }
         }
     }
 
@@ -105,7 +105,7 @@ object Jukebox {
         val p = pista ?: return null
         val c = caminho ?: return null
         val atual = c.batidaEm(ms * p.taxa / 1000).first
-        val destinos = p.grafo.arestas[atual]
+        val destinos = p.grafo.arestas[atual].ifEmpty { p.grafo.melhores[atual] }
         return destinos.randomOrNull()?.para
     }
 
