@@ -107,7 +107,7 @@ fun TelaInicio(
         item {
             Row(Modifier.statusBarsPadding().padding(start = 16.dp, end = 6.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 // O mascote sem fundo, com contorno lilás que aparece no tema claro e no escuro.
-                Image(painterResource(R.drawable.ic_mascote), null, Modifier.size(width = 44.dp, height = 38.dp))
+                Image(painterResource(R.drawable.ic_mascote), null, Modifier.size(width = 33.dp, height = 28.5.dp))
                 Text("Kiri Music", Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 IconButton(onClick = aoHistorico) { Icon(Icons.Rounded.History, "Histórico") }
                 IconButton(onClick = aoBuscar) { Icon(Icons.Rounded.Search, "Buscar") }
