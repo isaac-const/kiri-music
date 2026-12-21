@@ -73,7 +73,7 @@
 - YouTube Music and YouTube links (songs, playlists, albums and channels) open in Kiri, also when shared from another app. A song link starts its radio.
 
 ### Adaptive color
-- The whole app takes its colors from the cover of the song that is playing, and shifts smoothly when the song changes. The main color and an accent of another hue come from the cover itself; backgrounds, cards and buttons share its tone.
+- The whole app takes its colors from the cover of the song that is playing, and changes in a few quick steps when the song changes. The main color and an accent of another hue come from the cover itself; backgrounds, cards and buttons share its tone. The colors of the next two songs in the queue are worked out ahead, and the app keeps the current colors until the new ones are ready.
 - Turn it off to use a fixed color instead: blue (default), peach, green or amber.
 - Four styles: Faithful (the cover's own color with matching backgrounds, the default), Soft, Vibrant and Expressive. Light, dark or system theme, and a pure black mode.
 
@@ -143,6 +143,9 @@
 ### Performance
 - Covers in lists are requested at the size they are shown, not full size.
 - Only the playing song's colors are computed at start, and the Japanese dictionary loads in the background a few seconds after launch.
+- Changing songs used to stutter. I measured it on the emulator by switching off one suspect at a time: the app-wide color change was the cost (with it off, the time spent in slow frames per song change dropped by about 85%), while loading lyrics, saving the history and the queue made no difference. The color change recolored everything on screen on every frame for 600 ms, and ran twice because the theme first fell back to the fixed color. Now it keeps the previous colors until the new ones are ready and changes in four steps, which cut that time by about a third in the same build.
+- Anything that animates redraws the whole window on every frame, so the player's wavy progress bar and the rotating cover of the pill mini player were a constant load, even with the music paused. They now run at 20 frames per second and only while the music plays: the player went from about 60 frames per second to 22 while playing and none paused, and from about 200 slow frames per 8 seconds to none on the emulator.
+- The emulator draws with software rendering, so absolute times are worse than on a phone; only the comparisons are meaningful. Not measured on a real phone.
 
 ### Voice search
 - The microphone in Explore's search field turns a few sung or spoken words into a search, using Android's own speech recognition. Pick the language (automatic, Portuguese, English, Japanese or Spanish). The audio goes to the phone's speech recognizer (Google's, on most phones); Kiri itself stores no audio. The app's own music pauses while listening and comes back afterwards.

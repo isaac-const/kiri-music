@@ -6,7 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Fixed
+- Stutter when the song changes: the app-wide color change recolored everything on screen on every frame for 600 ms, and ran twice because the theme first fell back to the fixed color. The theme now keeps the previous colors until the new ones are ready, the colors of the next two songs are worked out ahead, and the change happens in four steps. On the emulator, the time spent in slow frames per song change on the home screen dropped by about a third. Lyrics loading and history saving were measured and were not the cause. Not measured on a real phone.
+- Player: the wavy progress bar redrew the whole window 60 times a second, even with the music paused. It now runs at 20 frames per second and only while the music plays. On the emulator the player went from about 200 slow frames per 8 seconds to none. The rotating cover of the pill mini player got the same treatment.
 - Retrospective: the selected period button (Year, Month, All) had a label almost the same color as the button in the light theme. The label now takes the page color and the contrast is at least 4.5:1 in both themes.
+
+### Changed
+- The background shapes of the Retrospective turn in 20 steps per second instead of 60 frames per second (they move 9 degrees per second).
 
 ### Removed
 - The Shazam "Listen to the music" mode of the microphone. Only the lyrics voice search stays. No service I could test recognizes a hummed melody without a paid key.
