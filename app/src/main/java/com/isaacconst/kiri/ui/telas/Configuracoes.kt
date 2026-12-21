@@ -71,19 +71,18 @@ fun CabecalhoVoltar(aoVoltar: () -> Unit, titulo: String? = null) {
 }
 
 @Composable
-fun TelaConfiguracoes(conta: ContaYt?, rodape: PaddingValues, aoVoltar: (() -> Unit)?, aoAbrirAparencia: () -> Unit, aoConectar: () -> Unit, aoSair: () -> Unit, aoAbrirLetras: () -> Unit = {}, aoAbrirReproducao: () -> Unit = {}, aoAbrirEqualizador: () -> Unit = {}, aoAbrirArmazenamento: () -> Unit = {}, aoAbrirPrivacidade: () -> Unit = {}, aoAbrirBackup: () -> Unit = {}, atualizacao: String = "", haAtualizacao: Boolean = false, aoAbrirAtualizacao: () -> Unit = {}) {
+fun TelaConfiguracoes(conta: ContaYt?, rodape: PaddingValues, aoVoltar: (() -> Unit)?, aoAbrirAparencia: () -> Unit, aoConectar: () -> Unit, aoAbrirConta: () -> Unit, aoAbrirLetras: () -> Unit = {}, aoAbrirReproducao: () -> Unit = {}, aoAbrirEqualizador: () -> Unit = {}, aoAbrirArmazenamento: () -> Unit = {}, aoAbrirPrivacidade: () -> Unit = {}, aoAbrirBackup: () -> Unit = {}, atualizacao: String = "", haAtualizacao: Boolean = false, aoAbrirAtualizacao: () -> Unit = {}) {
     var sobre by remember { mutableStateOf(false) }
     val versao = LocalContext.current.let { c -> runCatching { c.packageManager.getPackageInfo(c.packageName, 0).versionName }.getOrNull() ?: "" }
-    var confirmarSaida by remember { mutableStateOf(false) }
     val grupos = listOf(
         listOf(
             ItemAjuste(Icons.Rounded.Palette, "Aparência", "Cores, tema e mini player", true, aoAbrirAparencia),
-            ItemAjuste(Icons.Rounded.GraphicEq, "Reprodução e áudio", "Qualidade, volume, rádio sem fim, timer", true, aoAbrirReproducao),
+            ItemAjuste(Icons.Rounded.GraphicEq, "Reprodução e áudio", "Qualidade, volume, fila e timer", true, aoAbrirReproducao),
             ItemAjuste(Icons.Rounded.Equalizer, "Equalizador", "Graves, agudos e predefinições", true, aoAbrirEqualizador),
             ItemAjuste(Icons.Rounded.Lyrics, "Letras e romaji", "Fonte da letra, romaji e tradução", true, aoAbrirLetras),
         ),
         listOf(
-            ItemAjuste(Icons.Rounded.Sync, "Contas e sincronização", if (conta == null) "Conectar o YouTube Music" else "YouTube Music conectado", true) { if (conta == null) aoConectar() else confirmarSaida = true },
+            ItemAjuste(Icons.Rounded.Sync, "Conta e sincronização", if (conta == null) "Entrar no YouTube Music" else "Conectado como ${conta.nome}", true, aoAbrirConta),
             ItemAjuste(Icons.Rounded.Download, "Armazenamento", "Áudio guardado, letras e downloads", true, aoAbrirArmazenamento),
         ),
         listOf(
@@ -97,7 +96,7 @@ fun TelaConfiguracoes(conta: ContaYt?, rodape: PaddingValues, aoVoltar: (() -> U
         if (aoVoltar != null) CabecalhoVoltar(aoVoltar) else Spacer(Modifier.statusBarsPadding().height(8.dp))
         Text("Configurações", Modifier.padding(start = 20.dp, top = 12.dp, bottom = 18.dp), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold)
         Surface(
-            onClick = { if (conta == null) aoConectar() else confirmarSaida = true },
+            onClick = { if (conta == null) aoConectar() else aoAbrirConta() },
             shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
         ) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -165,12 +164,5 @@ fun TelaConfiguracoes(conta: ContaYt?, rodape: PaddingValues, aoVoltar: (() -> U
                 textAlign = TextAlign.Center,
             )
         },
-    )
-    if (confirmarSaida) AlertDialog(
-        onDismissRequest = { confirmarSaida = false },
-        confirmButton = { TextButton(onClick = { confirmarSaida = false; aoSair() }) { Text("Sair") } },
-        dismissButton = { TextButton(onClick = { confirmarSaida = false }) { Text("Cancelar") } },
-        title = { Text("Sair do YouTube Music?") },
-        text = { Text("Suas curtidas e playlists somem do app até você entrar de novo. Nada é apagado na sua conta.") },
     )
 }

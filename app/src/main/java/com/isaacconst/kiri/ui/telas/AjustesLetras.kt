@@ -63,7 +63,7 @@ fun TelaAjustesLetras(ajustes: Ajustes, aoVoltar: () -> Unit, aoMudar: ((Ajustes
     }
 }
 
-/** Reprodução e áudio: qualidade, volume, silêncio, rádio sem fim e o que fazer ao fechar. */
+/** Reprodução e áudio: qualidade, volume, silêncio, o que toca quando a fila acaba e o que fazer ao fechar. */
 @Composable
 fun TelaReproducao(ajustes: Ajustes, aoVoltar: () -> Unit, aoMudar: ((Ajustes) -> Ajustes) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
@@ -73,19 +73,17 @@ fun TelaReproducao(ajustes: Ajustes, aoVoltar: () -> Unit, aoMudar: ((Ajustes) -
             Qualidade.entries.forEach { q -> Opcao(q.rotulo, q.detalhe, ajustes.qualidade == q) { aoMudar { it.copy(qualidade = q) } } }
         }
         Grupo("Tocador") {
-            Interruptor("Igualar o volume", "", ajustes.normalizarVolume) { v -> aoMudar { it.copy(normalizarVolume = v) } }
-            Interruptor("Pular silêncio", "", ajustes.pularSilencio) { v -> aoMudar { it.copy(pularSilencio = v) } }
-            Interruptor("Continuar de onde parou", "", ajustes.retomarFila) { v -> aoMudar { it.copy(retomarFila = v) } }
+            Interruptor("Igualar o volume", "Músicas baixas e altas tocam no mesmo nível", ajustes.normalizarVolume) { v -> aoMudar { it.copy(normalizarVolume = v) } }
+            Interruptor("Pular silêncio", "Corta as pausas longas dentro da música", ajustes.pularSilencio) { v -> aoMudar { it.copy(pularSilencio = v) } }
+            Interruptor("Continuar de onde parou", "Ao abrir o app, volta para a fila e a posição de antes", ajustes.retomarFila) { v -> aoMudar { it.copy(retomarFila = v) } }
+            Interruptor("Pular música com erro", "Se uma música não tocar, vai para a próxima", ajustes.pularErro) { v -> aoMudar { it.copy(pularErro = v) } }
         }
-        Grupo("Músicas que entram na fila") {
-            com.isaacconst.kiri.dados.ModoFila.entries.forEach { m -> Opcao(m.rotulo, m.detalhe, ajustes.modoFila == m) { aoMudar { it.copy(modoFila = m) } } }
-        }
-        Grupo("Fila") {
-            Interruptor("Rádio sem fim", "Junta músicas parecidas quando a fila acaba", ajustes.radioInfinito) { v -> aoMudar { it.copy(radioInfinito = v) } }
-            Interruptor("Pular música com erro", "", ajustes.pularErro) { v -> aoMudar { it.copy(pularErro = v) } }
+        Grupo("Quando a fila acabar") {
+            Interruptor("Continuar tocando", "Entram músicas novas para o som não parar", ajustes.radioInfinito) { v -> aoMudar { it.copy(radioInfinito = v) } }
+            if (ajustes.radioInfinito) com.isaacconst.kiri.dados.ModoFila.entries.forEach { m -> Opcao(m.rotulo, m.detalhe, ajustes.modoFila == m) { aoMudar { it.copy(modoFila = m) } } }
         }
         Grupo("Timer e saída") {
-            Interruptor("Baixar o volume no fim do timer", "", ajustes.timerSuave) { v -> aoMudar { it.copy(timerSuave = v) } }
+            Interruptor("Baixar o volume no fim do timer", "O som diminui aos poucos antes de parar", ajustes.timerSuave) { v -> aoMudar { it.copy(timerSuave = v) } }
             Interruptor("Parar ao fechar o app", "Ao tirar o Kiri dos apps recentes", ajustes.pararAoFechar) { v -> aoMudar { it.copy(pararAoFechar = v) } }
         }
     }

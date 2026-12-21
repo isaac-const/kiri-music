@@ -339,9 +339,9 @@ fun TelaPrivacidade(
         CabecalhoVoltar(aoVoltar)
         Titulo("Histórico e privacidade")
         Grupo("Histórico") {
-            Interruptor("Pausar o histórico", "", ajustes.historicoPausado) { v -> aoMudar { it.copy(historicoPausado = v) } }
+            Interruptor("Pausar o histórico", "Não guarda o que você ouvir. Estatísticas e Descobrir param de aprender", ajustes.historicoPausado) { v -> aoMudar { it.copy(historicoPausado = v) } }
             LinhaAcao("Ver o histórico", if (audicoes == 1) "1 música ouvida" else "$audicoes músicas ouvidas", "Abrir", true, aoVerHistorico)
-            LinhaAcao("Estatísticas", "", "Abrir", true, aoVerEstatisticas)
+            LinhaAcao("Estatísticas", "Mais ouvidas e retrospectiva", "Abrir", true, aoVerEstatisticas)
             LinhaAcao("Apagar o histórico", "", "Apagar", audicoes > 0) { confirmar = true }
         }
         Grupo("Busca") {

@@ -81,6 +81,7 @@ import com.isaacconst.kiri.ui.telas.TelaAparencia
 import com.isaacconst.kiri.ui.telas.TelaAjustesLetras
 import com.isaacconst.kiri.ui.telas.TelaBiblioteca
 import com.isaacconst.kiri.ui.telas.TelaConfiguracoes
+import com.isaacconst.kiri.ui.telas.TelaConta
 import com.isaacconst.kiri.ui.telas.TelaExplorar
 import com.isaacconst.kiri.ui.telas.TelaInicio
 import com.isaacconst.kiri.ui.telas.TelaLetras
@@ -432,10 +433,16 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                             tela("artista") { TelaArtista(artistaAberto, rodape, aoVoltar = { nav.popBackStack() }, aoAbrir = ::abrirItem) }
                             tela("login") { TelaLogin(aoVoltar = { nav.popBackStack() }, aoEntrar = vm::entrar) }
                             tela("configuracoes") {
-                                TelaConfiguracoes(conta, rodape, aoVoltar = null, aoAbrirAparencia = { nav.navigate("aparencia") }, aoConectar = { nav.navigate("login") }, aoSair = { vm.sair() }, aoAbrirLetras = { nav.navigate("letras-ajustes") }, aoAbrirReproducao = { nav.navigate("reproducao") },
+                                TelaConfiguracoes(conta, rodape, aoVoltar = null, aoAbrirAparencia = { nav.navigate("aparencia") }, aoConectar = { nav.navigate("login") }, aoAbrirConta = { nav.navigate("conta") }, aoAbrirLetras = { nav.navigate("letras-ajustes") }, aoAbrirReproducao = { nav.navigate("reproducao") },
                                     aoAbrirEqualizador = { nav.navigate("equalizador") }, aoAbrirArmazenamento = { nav.navigate("armazenamento") },
                                     aoAbrirPrivacidade = { nav.navigate("privacidade") }, aoAbrirBackup = { nav.navigate("backup") },
                                     atualizacao = resumoAtualizacao(atualizacao, Atualizador.versaoInstalada(contexto)), haAtualizacao = ha, aoAbrirAtualizacao = { nav.navigate("atualizacao") })
+                            }
+                            tela("conta") {
+                                TelaConta(
+                                    conta, bibliotecaYt, ajustes, aoVoltar = { nav.popBackStack() }, aoMudar = { vm.salvarAjustes(it) },
+                                    aoEntrar = { nav.navigate("login") }, aoAtualizar = vm::carregarBiblioteca, aoSair = vm::sair,
+                                )
                             }
                             tela("atualizacao") {
                                 TelaAtualizacao(
