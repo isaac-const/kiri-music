@@ -122,7 +122,7 @@ fun TelaBiblioteca(
     val pedir = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> podeLer = ok; if (ok) local.aoCarregarAparelho() }
     LaunchedEffect(aba, podeLer) { if (aba == 2 && podeLer && local.aparelho == null) local.aoCarregarAparelho() }
     val playlistsApp: LazyGridScope.() -> Unit = {
-        item { BlocoNova(Modifier.animateItem()) { criando = true } }
+        item { BlocoNova(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) { criando = true } }
         items(local.playlists, key = { it.id }) { p ->
             BlocoPlaylist(Playlist(p.nome, qtd(p.musicas.size), 0, p.origem, p.musicas.size, id = p.id, capaUrl = p.musicas.firstOrNull { it.capaUrl != null }?.capaUrl)) { local.aoAbrirPlaylistApp(p) }
         }
@@ -242,9 +242,9 @@ private fun LazyGridScope.listaMusicas(ms: List<Musica>, nome: String, local: Bi
         }
     }
     if (local.grade) itemsIndexed(ms, key = { _, m -> nome + m.id }) { i, m ->
-        BlocoMusica(m, m.id == local.tocandoId, { local.aoSegurar(m) }, Modifier.animateItem()) { local.aoTocar(ms, i, nome) }
+        BlocoMusica(m, m.id == local.tocandoId, { local.aoSegurar(m) }, Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) { local.aoTocar(ms, i, nome) }
     } else itemsIndexed(ms, key = { _, m -> nome + m.id }, span = { _, _ -> GridItemSpan(maxLineSpan) }) { i, m ->
-        Box(Modifier.animateItem()) { LinhaMusica(m, tocandoAgora = m.id == local.tocandoId, aoSegurar = { local.aoSegurar(m) }) { local.aoTocar(ms, i, nome) } }
+        Box(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) { LinhaMusica(m, tocandoAgora = m.id == local.tocandoId, aoSegurar = { local.aoSegurar(m) }) { local.aoTocar(ms, i, nome) } }
     }
 }
 

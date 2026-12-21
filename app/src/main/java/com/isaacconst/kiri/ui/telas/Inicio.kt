@@ -114,7 +114,7 @@ fun TelaInicio(
             }
         }
         val pagina = yt.pagina
-        if (!logado) item(key = "conectar") { CartaoConectar(aoConectar, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).animateItem()) }
+        if (!logado) item(key = "conectar") { CartaoConectar(aoConectar, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).animateItem(fadeInSpec = null, fadeOutSpec = null)) }
         if (pagina != null && pagina.secoes.isNotEmpty()) {
             if (pagina.chips.isNotEmpty()) item(key = "chips") {
                 LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp)) {
@@ -124,18 +124,18 @@ fun TelaInicio(
                             onClick = { aoChip(if (sel) null else c) }, shape = RoundedCornerShape(10.dp),
                             color = if (sel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                             contentColor = if (sel) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.heightIn(min = 40.dp).animateItem(),
+                            modifier = Modifier.heightIn(min = 40.dp).animateItem(fadeInSpec = null, fadeOutSpec = null),
                         ) { Text(c.titulo, Modifier.padding(horizontal = 16.dp, vertical = 10.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false) }
                     }
                 }
             }
             if (yt.carregando) item(key = "carregando") { LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) }
-            if (aoRetro != null && yt.chip == null) item(key = "retro") { CartaoRetro(aoRetro, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).animateItem()) }
-            if (recentes.isNotEmpty() && yt.chip == null) item(key = "recentes") { Column(Modifier.animateItem()) { SecaoYtView(secaoRecentes, aoAbrirItem) } }
+            if (aoRetro != null && yt.chip == null) item(key = "retro") { CartaoRetro(aoRetro, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).animateItem(fadeInSpec = null, fadeOutSpec = null)) }
+            if (recentes.isNotEmpty() && yt.chip == null) item(key = "recentes") { Column(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) { SecaoYtView(secaoRecentes, aoAbrirItem) } }
             // A primeira seção de álbuns ou playlists vira o carrossel grande, como o "Feito para você".
             val destaque = pagina.secoes.indexOfFirst { s -> s.itens.none { it.tipo == TipoItem.Musica } && s.itens.none { it.tipo == TipoItem.Artista } }
             pagina.secoes.forEachIndexed { n, secao ->
-                item(key = "secao-$n-${secao.titulo}") { Column(Modifier.animateItem()) { SecaoYtView(secao, aoAbrirItem, destaque = n == destaque) } }
+                item(key = "secao-$n-${secao.titulo}") { Column(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) { SecaoYtView(secao, aoAbrirItem, destaque = n == destaque) } }
             }
             item { Spacer(Modifier.height(16.dp)) }
         } else {
