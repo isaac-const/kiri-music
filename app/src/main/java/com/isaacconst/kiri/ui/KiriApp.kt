@@ -90,6 +90,7 @@ import com.isaacconst.kiri.ui.telas.TelaPlaylist
 import com.isaacconst.kiri.ui.telas.TelaArtista
 import com.isaacconst.kiri.ui.telas.TelaCategoria
 import com.isaacconst.kiri.ui.telas.TelaRetro
+import com.isaacconst.kiri.dados.naJanelaDaRetro
 import com.isaacconst.kiri.ui.telas.TelaDescobrir
 import com.isaacconst.kiri.ui.telas.FolhaVoz
 import com.isaacconst.kiri.ui.telas.TelaAmigo
@@ -305,8 +306,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                                     rodape, aoBuscar = { focarBusca = true; irPara("explorar") }, aoAbrirAjustes = { irPara("configuracoes") },
                                     yt = inicioYt, fotoConta = conta?.foto, aoAbrirItem = ::abrirItem, aoChip = { vm.carregarInicio(it) },
                                     recentes = recentes, aoHistorico = { nav.navigate("historico") },
-                                    aoRetro = if (historico.size >= 10) ({ nav.navigate("retro") }) else null,
-                                    aoDescobrir = { nav.navigate("descobrir") },
+                                    aoRetro = if (historico.size >= 10 && naJanelaDaRetro()) ({ nav.navigate("retro") }) else null,
                                     logado = conta != null, aoConectar = { nav.navigate("login") }, aoRecarregar = { vm.carregarInicio() },
                                 )
                             }
@@ -435,7 +435,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                             tela("configuracoes") {
                                 TelaConfiguracoes(conta, rodape, aoVoltar = null, aoAbrirAparencia = { nav.navigate("aparencia") }, aoConectar = { nav.navigate("login") }, aoAbrirConta = { nav.navigate("conta") }, aoAbrirLetras = { nav.navigate("letras-ajustes") }, aoAbrirReproducao = { nav.navigate("reproducao") },
                                     aoAbrirEqualizador = { nav.navigate("equalizador") }, aoAbrirArmazenamento = { nav.navigate("armazenamento") },
-                                    aoAbrirPrivacidade = { nav.navigate("privacidade") }, aoAbrirBackup = { nav.navigate("backup") },
+                                    aoAbrirPrivacidade = { nav.navigate("privacidade") }, aoAbrirBackup = { nav.navigate("backup") }, aoAbrirRetro = { nav.navigate("retro") },
                                     atualizacao = resumoAtualizacao(atualizacao, Atualizador.versaoInstalada(contexto)), haAtualizacao = ha, aoAbrirAtualizacao = { nav.navigate("atualizacao") })
                             }
                             tela("conta") {

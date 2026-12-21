@@ -10,6 +10,15 @@ import java.util.zip.Deflater
 import java.util.zip.Inflater
 import kotlin.math.sqrt
 
+/**
+ * O cartão da retrospectiva no Início só aparece nos últimos 10 dias de cada mês e em todo o mês de
+ * dezembro. A tela continua aberta o ano todo, em Configurações e nas Estatísticas.
+ */
+fun naJanelaDaRetro(hoje: Calendar = Calendar.getInstance()): Boolean {
+    if (hoje.get(Calendar.MONTH) == Calendar.DECEMBER) return true
+    return hoje.get(Calendar.DAY_OF_MONTH) > hoje.getActualMaximum(Calendar.DAY_OF_MONTH) - 10
+}
+
 data class MusicaRetro(val titulo: String, val artista: String, val videoId: String?, val capaUrl: String?, val vezes: Int) {
     fun paraMusica() = Musica(id = videoId ?: "$titulo|$artista", titulo = titulo, artista = artista, capa = 0, duracaoMs = 0, videoId = videoId, capaUrl = capaUrl)
 }

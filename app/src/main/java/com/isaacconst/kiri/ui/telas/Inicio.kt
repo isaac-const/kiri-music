@@ -96,7 +96,6 @@ fun TelaInicio(
     recentes: List<Musica> = emptyList(),
     aoHistorico: () -> Unit = {},
     aoRetro: (() -> Unit)? = null,
-    aoDescobrir: (() -> Unit)? = null,
     logado: Boolean = false,
     aoConectar: () -> Unit = {},
     aoRecarregar: () -> Unit = {},
@@ -132,7 +131,6 @@ fun TelaInicio(
             }
             if (yt.carregando) item(key = "carregando") { LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) }
             if (aoRetro != null && yt.chip == null) item(key = "retro") { CartaoRetro(aoRetro, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).animateItem(fadeInSpec = null, fadeOutSpec = null)) }
-            if (aoDescobrir != null && yt.chip == null) item(key = "descobrir") { CartaoDescobrir(aoDescobrir, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).animateItem(fadeInSpec = null, fadeOutSpec = null)) }
             if (recentes.isNotEmpty() && yt.chip == null) item(key = "recentes") { Column(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) { SecaoYtView(secaoRecentes, aoAbrirItem) } }
             // A primeira seção de álbuns ou playlists vira o carrossel grande, como o "Feito para você".
             val destaque = pagina.secoes.indexOfFirst { s -> s.itens.none { it.tipo == TipoItem.Musica } && s.itens.none { it.tipo == TipoItem.Artista } }
@@ -141,7 +139,6 @@ fun TelaInicio(
             }
             item { Spacer(Modifier.height(16.dp)) }
         } else {
-            if (aoDescobrir != null) item(key = "descobrir") { CartaoDescobrir(aoDescobrir, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) }
             if (recentes.isNotEmpty()) item(key = "recentes") { SecaoYtView(secaoRecentes, aoAbrirItem) }
             when {
                 yt.carregando -> item(key = "carregando") { LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp)) }

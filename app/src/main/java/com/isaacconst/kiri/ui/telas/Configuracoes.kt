@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -71,7 +72,7 @@ fun CabecalhoVoltar(aoVoltar: () -> Unit, titulo: String? = null) {
 }
 
 @Composable
-fun TelaConfiguracoes(conta: ContaYt?, rodape: PaddingValues, aoVoltar: (() -> Unit)?, aoAbrirAparencia: () -> Unit, aoConectar: () -> Unit, aoAbrirConta: () -> Unit, aoAbrirLetras: () -> Unit = {}, aoAbrirReproducao: () -> Unit = {}, aoAbrirEqualizador: () -> Unit = {}, aoAbrirArmazenamento: () -> Unit = {}, aoAbrirPrivacidade: () -> Unit = {}, aoAbrirBackup: () -> Unit = {}, atualizacao: String = "", haAtualizacao: Boolean = false, aoAbrirAtualizacao: () -> Unit = {}) {
+fun TelaConfiguracoes(conta: ContaYt?, rodape: PaddingValues, aoVoltar: (() -> Unit)?, aoAbrirAparencia: () -> Unit, aoConectar: () -> Unit, aoAbrirConta: () -> Unit, aoAbrirLetras: () -> Unit = {}, aoAbrirReproducao: () -> Unit = {}, aoAbrirEqualizador: () -> Unit = {}, aoAbrirArmazenamento: () -> Unit = {}, aoAbrirPrivacidade: () -> Unit = {}, aoAbrirBackup: () -> Unit = {}, aoAbrirRetro: () -> Unit = {}, atualizacao: String = "", haAtualizacao: Boolean = false, aoAbrirAtualizacao: () -> Unit = {}) {
     var sobre by remember { mutableStateOf(false) }
     val versao = LocalContext.current.let { c -> runCatching { c.packageManager.getPackageInfo(c.packageName, 0).versionName }.getOrNull() ?: "" }
     val grupos = listOf(
@@ -87,6 +88,7 @@ fun TelaConfiguracoes(conta: ContaYt?, rodape: PaddingValues, aoVoltar: (() -> U
         ),
         listOf(
             ItemAjuste(Icons.Rounded.Shield, "Histórico e privacidade", "Histórico, estatísticas e buscas", true, aoAbrirPrivacidade),
+            ItemAjuste(Icons.Rounded.AutoStories, "Retrospectiva", "Seu ano ou mês em páginas, quando quiser", true, aoAbrirRetro),
             ItemAjuste(Icons.Rounded.SettingsBackupRestore, "Backup e restauração", "Salvar e restaurar de um arquivo", true, aoAbrirBackup),
             ItemAjuste(Icons.Rounded.SystemUpdate, "Atualizações", atualizacao.ifEmpty { "Versão $versao" }, true, aoAbrirAtualizacao),
             ItemAjuste(Icons.Rounded.Info, "Sobre", "Versão $versao", true) { sobre = true },
