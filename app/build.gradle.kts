@@ -72,6 +72,8 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.11.1")
     implementation("androidx.media3:media3-session:1.11.1")
     // Capas vindas da internet
+    // Código QR para compartilhar playlists (só gera, não lê)
+    implementation("com.google.zxing:core:3.5.3")
     implementation("io.coil-kt.coil3:coil-compose:3.7.0")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.7.0")
     testImplementation("junit:junit:4.13.2")

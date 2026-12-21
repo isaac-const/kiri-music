@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material3.OutlinedButton
 import com.isaacconst.kiri.ui.DialogoNovaPlaylist
 import com.isaacconst.kiri.ui.ListaDaTela
@@ -77,6 +78,8 @@ fun TelaPlaylist(
     aoSelecionar: () -> Unit = {},
     aoRenomear: ((String) -> Unit)? = null,
     aoAdicionarMusicas: (() -> Unit)? = null,
+    /** Link para compartilhar por código QR e o texto que explica o que ele abre; nulo quando não dá para compartilhar. */
+    qr: Pair<String, String>? = null,
     aoTocar: (List<Musica>, Int, Boolean) -> Unit,
 ) {
     if (p == null) return
@@ -99,6 +102,8 @@ fun TelaPlaylist(
     if (renomeando && aoRenomear != null) DialogoNovaPlaylist(aoFechar = { renomeando = false }, titulo = "Renomear playlist", inicial = p.nome, confirmar = "Salvar", escolherDestino = false) { nome, _ ->
         renomeando = false; aoRenomear(nome)
     }
+    var mostrandoQr by remember { mutableStateOf(false) }
+    if (mostrandoQr && qr != null) com.isaacconst.kiri.ui.DialogoQr(p.nome, qr.first, qr.second) { mostrandoQr = false }
     var confirmar by remember { mutableStateOf(false) }
     if (confirmar && aoApagar != null) AlertDialog(
         onDismissRequest = { confirmar = false },
@@ -113,6 +118,7 @@ fun TelaPlaylist(
                 IconButton(onClick = aoVoltar) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Voltar") }
                 Spacer(Modifier.weight(1f))
                 if (p.musicas.isNotEmpty()) IconButton(onClick = aoSelecionar) { Icon(Icons.Rounded.Checklist, "Selecionar músicas") }
+                if (qr != null && p.musicas.isNotEmpty()) IconButton(onClick = { mostrandoQr = true }) { Icon(Icons.Rounded.QrCode2, "Código QR para compartilhar a playlist") }
                 if (aoRenomear != null) IconButton(onClick = { renomeando = true }) { Icon(Icons.Rounded.Edit, "Renomear a playlist") }
                 if (aoBaixarTudo != null && p.musicas.any { it.videoId != null }) IconButton(onClick = aoBaixarTudo) { Icon(Icons.Rounded.Download, "Baixar todas") }
                 if (aoApagar != null) IconButton(onClick = { confirmar = true }) { Icon(Icons.Rounded.Delete, "Apagar a playlist") }

@@ -1099,6 +1099,22 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         return true
     }
 
+    /** Link `watch_videos?video_ids=...`, o mesmo que o código QR de uma playlist do app abre. */
+    private fun abrirMusicasCompartilhadas(ids: List<String>) {
+        if (ids.isEmpty()) { _aviso.value = "Esse link não tem músicas."; return }
+        val id = "compartilhada"
+        _playlist.value = PlaylistAberta(id, "Playlist compartilhada", null, "Link do YouTube")
+        _navegar.value = "playlist"
+        viewModelScope.launch {
+            val achadas = ids.take(50).chunked(8).flatMap { grupo ->
+                coroutineScope { grupo.map { v -> async { runCatching { Yt.radio(v).firstOrNull { it.videoId == v } }.getOrNull() } }.awaitAll().filterNotNull() }
+            }
+            _playlist.update { a ->
+                a?.takeIf { it.id == id }?.copy(musicas = achadas, carregando = false, erro = if (achadas.isEmpty()) "Não deu para abrir essas músicas." else null) ?: a
+            }
+        }
+    }
+
     fun abrirLink(texto: String) {
         if (Retro.PREFIXO in texto) { if (!abrirCodigoAmigo(texto)) _aviso.value = "Esse código de retrospectiva não abriu."; return }
         val url = Regex("https?://\\S+").find(texto)?.value ?: return
@@ -1112,6 +1128,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         val lista = u.getQueryParameter("list")
         when {
             !host.contains("youtube.com") && host != "youtu.be" -> _aviso.value = "Este link não é do YouTube."
+            u.path == "/watch_videos" -> abrirMusicasCompartilhadas(u.getQueryParameter("video_ids").orEmpty().split(',').filter { it.length == 11 }.distinct())
             video != null -> viewModelScope.launch {
                 val fila = runCatching { Yt.radio(video) }.getOrDefault(emptyList())
                 // Com o app abrindo pelo link, o tocador pode ainda não ter conectado.

@@ -77,6 +77,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.isaacconst.kiri.KiriViewModel
+import com.isaacconst.kiri.PlaylistAberta
 import com.isaacconst.kiri.ui.telas.AcoesPlayer
 import com.isaacconst.kiri.ui.telas.TelaAparencia
 import com.isaacconst.kiri.ui.telas.TelaAjustesLetras
@@ -374,6 +375,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                                         else -> null
                                     },
                                     aoAdicionarMusicas = if (doApp) { { nav.navigate("adicionar") } } else null,
+                                    qr = qrDaPlaylist(p),
                                 ) { fila, i, misturar ->
                                     vm.tocar(fila, i, playlistAberta?.nome.orEmpty())
                                     if (misturar != estado.aleatorio) vm.alternarAleatorio()
@@ -590,6 +592,25 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
             }
         }
     } }
+}
+
+/**
+ * Link e explicação do código QR de uma playlist aberta. Playlist do app vira uma lista temporária do
+ * YouTube com até 40 músicas (mais que isso não cabe num código); as do YouTube Music e os álbuns usam o link deles.
+ */
+private fun qrDaPlaylist(p: PlaylistAberta?): Pair<String, String>? {
+    if (p == null || p.id.isBlank() || p.ehPodcast) return null
+    if (p.id.startsWith("app:")) {
+        val ids = p.musicas.mapNotNull { it.videoId }.distinct()
+        if (ids.isEmpty()) return null
+        val usadas = ids.take(40)
+        val quantas = if (ids.size > 40) "as primeiras 40 músicas" else if (usadas.size == 1) "a música" else "as ${usadas.size} músicas"
+        return "https://www.youtube.com/watch_videos?video_ids=${usadas.joinToString(",")}" to
+            "Abre $quantas do YouTube Music desta playlist, numa lista temporária. O Kiri abre esse link também. Músicas só do aparelho ficam de fora."
+    }
+    if (p.id == "LM" || p.id.startsWith("descobrir:") || p.id == "compartilhada") return null
+    if (p.ehAlbum) return "https://music.youtube.com/browse/${p.id}" to "Abre o álbum no YouTube Music."
+    return "https://music.youtube.com/playlist?list=${p.id}" to "Abre a playlist no YouTube Music. Playlists privadas só abrem para quem é dono."
 }
 
 /** Abre o compartilhar do Android com o link da música no YouTube Music. */
