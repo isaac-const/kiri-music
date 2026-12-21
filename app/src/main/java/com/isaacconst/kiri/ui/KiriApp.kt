@@ -185,6 +185,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
     val aviso by vm.aviso.collectAsStateWithLifecycle()
     val infoLetra by vm.infoLetra.collectAsStateWithLifecycle()
     val estatisticas by vm.estatisticas.collectAsStateWithLifecycle()
+    val clipe by vm.clipe.collectAsStateWithLifecycle()
     val inicioYt by vm.inicio.collectAsStateWithLifecycle()
     val artistaAberto by vm.artista.collectAsStateWithLifecycle()
     val playlistsApp by vm.playlistsApp.collectAsStateWithLifecycle()
@@ -227,6 +228,12 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
     SideEffect { if (paletaAlvo != null) ultimaPaleta[0] = paletaAlvo }
 
     var playerAberto by rememberSaveable { mutableStateOf(false) }
+    // O vídeo do clipe só vive com o player aberto e a tela à vista; o som segue como está (girar a tela não conta).
+    LaunchedEffect(playerAberto) { if (!playerAberto) vm.desligarClipe() }
+    val atividade = LocalContext.current as? android.app.Activity
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+        if (atividade?.isChangingConfigurations != true) vm.desligarClipe()
+    }
     var letraAberta by rememberSaveable { mutableStateOf(false) }
     var focarBusca by rememberSaveable { mutableStateOf(false) }
     var abaBiblioteca by rememberSaveable { mutableStateOf(0) }
@@ -541,7 +548,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                 ) {
                     BackHandler { playerAberto = false }
                     TelaPlayer(
-                        estado, estado.atual?.id?.removePrefix(Jukebox.PREFIXO_ID) in curtidas, ajustes.formatoCapa, ajustes.velocidade, ajustes.tom, ajustes.modoFila, estatisticas,
+                        estado, estado.atual?.id?.removePrefix(Jukebox.PREFIXO_ID) in curtidas, ajustes.formatoCapa, ajustes.velocidade, ajustes.tom, ajustes.modoFila, estatisticas, clipe,
                         AcoesPlayer(
                             fechar = { playerAberto = false }, tocarPausar = vm::tocarPausar, proxima = vm::proxima, anterior = vm::anterior,
                             buscar = vm::buscar, aleatorio = vm::alternarAleatorio, repetir = vm::alternarRepetir, curtir = vm::curtir,
@@ -553,6 +560,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                             abrirEqualizador = { playerAberto = false; nav.navigate("equalizador") },
                             mudarModoFila = vm::mudarModoFila,
                             verArtista = abrirArtistaDe,
+                            alternarClipe = vm::alternarClipe,
                         ),
                     )
                 }

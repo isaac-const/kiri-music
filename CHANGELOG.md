@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- Player: music video in place of the cover. Tap the cover or the "Watch the video" button to see the official video of the song and tap the video to go back. Kiri finds it on YouTube Music only when title, artist and length match, and says so when there is no video. The sound switches to the video's own so picture and sound stay together. 720p on Wi-Fi, 360p on mobile data. Not tested on a real phone, on mobile data, with screen rotation or in long sessions.
 - Player: views and likes under the artist name, in small muted text, to tell at a glance how popular a song is. They come from the public YouTube page of the video, one anonymous request per song with only the video ID, and the line stays empty if the request fails or the format changes. Not shown for the Forever Jukebox.
 
 ### Fixed

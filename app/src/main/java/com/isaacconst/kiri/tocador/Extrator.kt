@@ -10,6 +10,7 @@ import com.metrolist.innertubex.extraction.ExtractedStream
 import com.metrolist.innertubex.extraction.InnerTubeExtractor
 import com.metrolist.innertubex.extraction.StreamResolveException
 import com.metrolist.innertubex.extraction.YtConfigParserImpl
+import com.metrolist.innertubex.sabr.SabrBootstrap
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.ExperimentalTime
 
@@ -70,5 +71,62 @@ object Extrator {
 
     fun esquecer(videoId: String) {
         guardados.remove(videoId)
+        guardadosVideo.remove(videoId)
+    }
+
+    // ---------- Vídeo (clipe) ----------
+
+    private val guardadosVideo = ConcurrentHashMap<String, ExtractedStream>()
+
+    /** Altura máxima do clipe: o app baixa para 360 quando está em dados móveis. */
+    @Volatile var alturaVideo = 720
+
+    /**
+     * O YouTube só entrega vídeo pelo SABR (o protocolo novo dele, por pedaços de cerca de 5 segundos) quando não há
+     * login nem PO token: os endereços diretos de vídeo exigem um dos dois. O áudio segue pelo endereço direto.
+     */
+    private fun dicasVideo(variante: Int): ContentHints {
+        val h = ContentHints(wantVideo = true, maxVideoHeight = alturaVideo)
+        return if (variante == 0) h.withStreamCapabilities(allowHls = false, allowSabr = true, allowBoundedRange = true, allowProgressive = false, allowWebmVideo = true)
+        else h.withStreamCapabilities(allowHls = true, allowSabr = true, allowBoundedRange = true, allowProgressive = true, allowWebmVideo = true)
+    }
+
+    /** O fluxo SABR de vídeo do clipe [videoId]; o som vem do áudio do mesmo vídeo, que o tocador já toca. */
+    @OptIn(ExperimentalTime::class)
+    suspend fun resolverVideo(videoId: String): ExtractedStream {
+        guardadosVideo[videoId]?.let { s ->
+            val vence = s.expiresAt?.toEpochMilliseconds() ?: Long.MAX_VALUE
+            if (vence - System.currentTimeMillis() > 5 * 60_000) return s
+        }
+        var ultimo: Exception? = null
+        for (variante in 0..1) {
+            try {
+                val s = extrator.extract(videoId, dicasVideo(variante), audioQuality = qualidade)
+                if (s?.sabrVideoBootstrap != null) { guardadosVideo[videoId] = s; return s }
+            } catch (e: StreamResolveException) {
+                ultimo = e
+            }
+        }
+        throw ultimo ?: IllegalStateException("Este clipe não tem um vídeo que o app toque")
+    }
+
+    /**
+     * O vídeo da maior altura que cabe em [alturaVideo] (ou a menor, se nenhuma couber). Nessa altura, MP4 com H.264 de
+     * preferência, porque quase todo aparelho decodifica por hardware; senão o que houver (WebM com VP9, por exemplo).
+     */
+    fun escolherQualidade(b: SabrBootstrap): SabrBootstrap {
+        val cabem = b.videoVariants.filter { it.height <= alturaVideo }.ifEmpty { listOfNotNull(b.videoVariants.minByOrNull { it.height }) }
+        val altura = cabem.maxOfOrNull { it.height } ?: return b
+        val daAltura = cabem.filter { it.height == altura }
+        val v = daAltura.firstOrNull { it.mimeType.contains("avc1", ignoreCase = true) }
+            ?: daAltura.firstOrNull { it.mimeType.contains("mp4", ignoreCase = true) && !it.mimeType.contains("av01", ignoreCase = true) }
+            ?: daAltura.first()
+        return b.withVideoVariant(v)
+    }
+
+    /** O vídeo escolhido para [videoId] vem em MP4 (senão, em WebM)? Só vale depois de [resolverVideo]. */
+    fun videoEmMp4(videoId: String): Boolean {
+        val b = guardadosVideo[videoId]?.sabrVideoBootstrap ?: return false
+        return escolherQualidade(b).selectedVideoMimeType?.contains("mp4", ignoreCase = true) == true
     }
 }

@@ -58,6 +58,9 @@ import com.metrolist.innertubex.pages.SearchFilter
 import com.metrolist.innertubex.pages.PageContinuation
 import kotlinx.coroutines.coroutineScope
 import com.isaacconst.kiri.dados.RepositorioAjustes
+import com.isaacconst.kiri.tocador.EstadoClipe
+import com.isaacconst.kiri.tocador.Extrator
+import com.isaacconst.kiri.tocador.ReprodutorClipe
 import com.isaacconst.kiri.tocador.FonteYt
 import com.isaacconst.kiri.tocador.ServicoTocador
 import com.isaacconst.kiri.dados.FonteLetra
@@ -68,12 +71,14 @@ import com.isaacconst.kiri.letras.Tradutor
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
+import com.isaacconst.kiri.yt.Clipes
 import com.isaacconst.kiri.yt.EstatVideo
 import com.isaacconst.kiri.yt.Estatisticas
 import com.isaacconst.kiri.yt.Yt
 import com.isaacconst.kiri.ui.Paleta
 import com.materialkolor.ktx.themeColors
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -495,6 +500,13 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
                     sincronizar()
                 }
                 override fun onPlayerError(error: PlaybackException) {
+                    // O áudio do clipe falhou: volta para o áudio da música e segue de onde estava.
+                    if (trocaAudio != null) {
+                        desligarClipe(restaurar = true)
+                        c.prepare()
+                        _aviso.value = "O clipe não tocou. Voltei para a música."
+                        return
+                    }
                     val nome = _tocador.value.atual?.titulo?.let { "\"$it\"" } ?: "esta música"
                     _aviso.value = if (ajustes.value.pularErro && c.hasNextMediaItem()) "Não deu para tocar $nome. Fui para a próxima."
                     else "Não deu para tocar $nome."
@@ -532,6 +544,12 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
         if (Jukebox.pista != null && _tocador.value.atual?.id?.startsWith(Jukebox.PREFIXO_ID) != true) Jukebox.liberar()
+        // O clipe vale só para a música em que foi ligado: ao trocar de música, ele sai e o áudio original volta ao item dela.
+        _tocador.value.atual?.id.let { id ->
+            val dono = when (val cl = _clipe.value) { is EstadoClipe.Ligado -> cl.musicaId; is EstadoClipe.Procurando -> cl.musicaId; else -> null }
+            if (dono != null && dono != id) desligarClipe(restaurar = true)
+            else if (trocaAudio != null && trocaAudio?.musica?.id != id) restaurarAudio()
+        }
         _tocador.value.atual?.let { atual ->
             calcularSemente(atual); pedirLetra(atual); pedirEstatisticas(atual)
             // A cor das próximas já fica pronta: ao trocar de música o tema muda de uma vez, sem esperar a capa.
@@ -827,11 +845,103 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     fun fecharMini() {
         geracaoFila++
         trabalhoFila?.cancel()
+        desligarClipe()
+        trocaAudio = null
         controle?.run { stop(); clearMediaItems() }
         Jukebox.liberar()
         retomarEmMs = 0
         _tocador.update { EstadoTocador(aleatorio = it.aleatorio, repetir = it.repetir, atrasoLetraMs = it.atrasoLetraMs) }
         viewModelScope.launch { Armazem.limparFila() }
+    }
+
+    // ---------- Clipe ----------
+
+    private val _clipe = MutableStateFlow<EstadoClipe>(EstadoClipe.Desligado)
+    val clipe = _clipe.asStateFlow()
+    private var trabalhoClipe: Job? = null
+    private var sincClipe: Job? = null
+    private var reprodutorClipe: ReprodutorClipe? = null
+
+    /** O item de [musica] passou a tocar o áudio do clipe [videoId] (para imagem e som serem do mesmo vídeo). */
+    private class TrocaAudio(val musica: Musica, val videoId: String)
+    private var trocaAudio: TrocaAudio? = null
+
+    /** Liga o clipe da música que toca, ou desliga se já estiver ligado (ou sendo procurado). */
+    fun alternarClipe() {
+        if (_clipe.value != EstadoClipe.Desligado) { desligarClipe(restaurar = true); return }
+        val c = controle ?: return
+        val m = _tocador.value.atual ?: return
+        if (m.videoId == null || m.id.startsWith(Jukebox.PREFIXO_ID)) return
+        _clipe.value = EstadoClipe.Procurando(m.id)
+        trabalhoClipe = viewModelScope.launch {
+            try {
+                val clipeId = Clipes.achar(m)
+                if (clipeId == null) { _aviso.value = "Não achei o clipe desta música."; return@launch }
+                Extrator.alturaVideo = if (emRedeSemCobranca()) 720 else 360
+                withContext(Dispatchers.IO) { Extrator.resolverVideo(clipeId) }
+                if (_tocador.value.atual?.id != m.id || c.currentMediaItem?.mediaId != m.id) return@launch
+                val ms = c.currentPosition
+                val tocando = c.playWhenReady
+                // O áudio passa a ser o do clipe, a não ser que a própria música já seja o clipe.
+                val item = c.currentMediaItem
+                if (item?.localConfiguration?.uri != FonteYt.uri(clipeId) && clipeId != m.videoId) {
+                    val i = c.currentMediaItemIndex
+                    c.replaceMediaItem(i, m.paraItem().buildUpon().setUri(FonteYt.uri(clipeId)).build())
+                    c.seekTo(i, ms)
+                    trocaAudio = TrocaAudio(m, clipeId)
+                }
+                val r = ReprodutorClipe(getApplication(), clipeId, Extrator.videoEmMp4(clipeId))
+                reprodutorClipe = r
+                r.player.addListener(object : Player.Listener {
+                    override fun onPlayerError(error: PlaybackException) {
+                        android.util.Log.w("KiriClipe", "O vídeo do clipe parou: ${error.errorCodeName}", error)
+                        if (reprodutorClipe === r) { desligarClipe(restaurar = true); _aviso.value = "O vídeo do clipe parou. Voltei para a música." }
+                    }
+                })
+                // O áudio demora um instante a voltar depois da troca; o vídeo entra um pouco à frente e espera parado no primeiro quadro.
+                r.abrir(ms + if (tocando) 1_500 else 0)
+                _clipe.value = EstadoClipe.Ligado(m.id, r.player, r.sincronizado)
+                sincClipe = viewModelScope.launch {
+                    while (isActive) { r.ajustar(c.currentPosition, c.isPlaying, c.playbackParameters.speed); delay(250) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("KiriClipe", "Clipe de ${m.id} falhou", e)
+                _aviso.value = "Não deu para abrir o clipe agora."
+            } finally {
+                if (_clipe.value is EstadoClipe.Procurando) _clipe.value = EstadoClipe.Desligado
+            }
+        }
+    }
+
+    /**
+     * Fecha o vídeo. Com [restaurar], o áudio da música volta ao item dela (ao desligar de propósito e ao trocar de
+     * música). Sem ele, o som segue como está: foi só a tela que saiu (outro app, tela apagada, player fechado).
+     */
+    fun desligarClipe(restaurar: Boolean = false) {
+        trabalhoClipe?.cancel(); trabalhoClipe = null
+        sincClipe?.cancel(); sincClipe = null
+        val r = reprodutorClipe
+        reprodutorClipe = null
+        _clipe.value = EstadoClipe.Desligado
+        r?.liberar()
+        if (restaurar) restaurarAudio()
+    }
+
+    /** Devolve ao item da música o áudio de antes; se ela ainda toca, continua da posição em que estava. */
+    private fun restaurarAudio() {
+        val t = trocaAudio ?: return
+        trocaAudio = null
+        val c = controle ?: return
+        val i = (0 until c.mediaItemCount).firstOrNull {
+            val item = c.getMediaItemAt(it)
+            item.mediaId == t.musica.id && item.localConfiguration?.uri == FonteYt.uri(t.videoId)
+        } ?: return
+        val ms = c.currentPosition
+        val atual = i == c.currentMediaItemIndex
+        c.replaceMediaItem(i, t.musica.paraItem())
+        if (atual) c.seekTo(i, ms)
     }
 
     // ---------- Jukebox infinito ----------
@@ -1478,6 +1588,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
+        desligarClipe()
         fecharAudicao()
         controle?.release()
         super.onCleared()
