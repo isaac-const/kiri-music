@@ -86,6 +86,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import com.isaacconst.kiri.ui.TituloSecao
 import com.isaacconst.kiri.ui.tempo
+import com.isaacconst.kiri.ui.clicavelAnimado
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.ChevronRight
 
 @Composable
 fun TelaExplorar(
@@ -94,6 +97,7 @@ fun TelaExplorar(
     online: Busca,
     aoDigitar: (String) -> Unit,
     aoTocarMusica: (Musica, List<Musica>) -> Unit,
+    aoTocarFila: (Musica, List<Musica>) -> Unit = aoTocarMusica,
     aoFiltrar: (FiltroBusca) -> Unit = {},
     aoMais: () -> Unit = {},
     aoTocarDepois: (Musica) -> Unit = {},
@@ -105,10 +109,7 @@ fun TelaExplorar(
     aoVoz: () -> Unit = {},
 ) {
     val busca = online.termo
-    val musicasDaVez = when (online.filtro) {
-        FiltroBusca.Videos -> online.videos
-        else -> online.resultados
-    }
+    val musicasDaVez = online.musicas(if (online.filtro == FiltroBusca.Tudo) FiltroBusca.Musicas else online.filtro)
     ListaDaTela(if (busca.isNotBlank()) musicasDaVez else emptyList())
     val foco = remember { FocusRequester() }
     val teclado = LocalSoftwareKeyboardController.current
@@ -164,38 +165,48 @@ fun TelaExplorar(
                     }
                 }
             }
-            val vazio = online.resultados.isEmpty() && online.videos.isEmpty() && online.artistas.isEmpty() && online.albuns.isEmpty() && online.playlists.isEmpty()
+            val filtro = online.filtro
             when {
-                online.buscando && vazio -> item { Carregando() }
-                online.erro != null -> item { Aviso(online.erro) }
-                vazio && !online.buscando -> item { Aviso("Nada encontrado.") }
-                else -> when (online.filtro) {
-                    FiltroBusca.Tudo -> {
-                        if (online.resultados.isNotEmpty()) {
-                            item { TituloSecao("Músicas", acao = { TextButton(onClick = { aoFiltrar(FiltroBusca.Musicas) }) { Text("Ver todas") } }) }
-                            items(online.resultados.take(4), key = { "m-" + it.id }) { m -> LinhaMusica(m, aoSegurar = { aoTocarDepois(m) }) { aoTocarMusica(m, online.resultados) } }
+                online.buscando && online.vazio -> item { Carregando() }
+                online.erro != null && online.vazio -> item { Aviso(online.erro) }
+                filtro == FiltroBusca.Tudo -> {
+                    if (online.vazio) { if (!online.buscando) item { Aviso("Nada encontrado.") } }
+                    else {
+                        online.melhor?.let { melhor ->
+                            item(key = "melhor") { TituloSecao("Melhor resultado") }
+                            item(key = "melhor-cartao") { CartaoMelhorResultado(melhor) { aoAbrirItem(melhor) } }
+                            items(online.melhorMusicas.take(3), key = { "mm-" + it.id }) { m -> LinhaMusica(m, aoSegurar = { aoTocarDepois(m) }) { aoTocarMusica(m, online.melhorMusicas) } }
                         }
-                        if (online.artistas.isNotEmpty()) item { SecaoYtView(SecaoYt("Artistas", online.artistas.take(10)), aoAbrirItem) }
-                        if (online.albuns.isNotEmpty()) item { SecaoYtView(SecaoYt("Álbuns", online.albuns.take(10)), aoAbrirItem) }
-                        if (online.playlists.isNotEmpty()) item { SecaoYtView(SecaoYt("Playlists", online.playlists.take(10)), aoAbrirItem) }
-                        if (online.videos.isNotEmpty()) {
-                            item { TituloSecao("Vídeos", acao = { TextButton(onClick = { aoFiltrar(FiltroBusca.Videos) }) { Text("Ver todos") } }) }
-                            items(online.videos.take(3), key = { "v-" + it.id }) { m -> LinhaMusica(m, aoSegurar = { aoTocarDepois(m) }) { aoTocarMusica(m, online.videos) } }
+                        val musicas = online.musicas(FiltroBusca.Musicas)
+                        if (musicas.isNotEmpty()) {
+                            item(key = "t-musicas") { TituloSecao("Músicas", acao = { TextButton(onClick = { aoFiltrar(FiltroBusca.Musicas) }) { Text("Ver todas") } }) }
+                            items(musicas.take(5), key = { "m-" + it.id }) { m -> LinhaMusica(m, aoSegurar = { aoTocarDepois(m) }) { aoTocarMusica(m, musicas) } }
+                        }
+                        val videos = online.musicas(FiltroBusca.Videos)
+                        if (videos.isNotEmpty()) {
+                            item(key = "t-videos") { TituloSecao("Vídeos", acao = { TextButton(onClick = { aoFiltrar(FiltroBusca.Videos) }) { Text("Ver todos") } }) }
+                            items(videos.take(4), key = { "v-" + it.id }) { m -> LinhaMusica(m, aoSegurar = { aoTocarDepois(m) }) { aoTocarMusica(m, videos) } }
+                        }
+                        // Carrosséis na ordem do YouTube Music; "Ver todos" abre o filtro daquele tipo.
+                        listOf(FiltroBusca.Albuns, FiltroBusca.Destaque, FiltroBusca.Artistas, FiltroBusca.Comunidade).forEach { f ->
+                            val lista = online.itens(f)
+                            if (lista.isNotEmpty()) item(key = "c-" + f.name) { SecaoYtView(SecaoYt(f.rotulo, lista.take(12)), aoAbrirItem, acao = { aoFiltrar(f) }) }
                         }
                     }
-                    FiltroBusca.Musicas, FiltroBusca.Videos -> {
-                        if (musicasDaVez.isEmpty()) item { Aviso("Nada encontrado.") }
-                        items(musicasDaVez, key = { "f-" + it.id }) { m -> LinhaMusica(m, aoSegurar = { aoTocarDepois(m) }) { aoTocarMusica(m, musicasDaVez) } }
+                }
+                filtro == FiltroBusca.Musicas || filtro == FiltroBusca.Videos || filtro == FiltroBusca.Episodios -> {
+                    if (musicasDaVez.isEmpty() && filtro in online.carregados) item { Aviso("Nada encontrado.") }
+                    else if (musicasDaVez.isEmpty()) item { Carregando() }
+                    items(online.itens(), key = { "f-" + it.id }) { i ->
+                        val m = i.musica
+                        if (m != null) LinhaMusica(m, aoSegurar = { aoTocarDepois(m) }) { if (filtro == FiltroBusca.Episodios) aoTocarFila(m, musicasDaVez) else aoTocarMusica(m, musicasDaVez) }
                     }
-                    else -> {
-                        val itens = when (online.filtro) {
-                            FiltroBusca.Artistas -> online.artistas
-                            FiltroBusca.Albuns -> online.albuns
-                            else -> online.playlists
-                        }
-                        if (itens.isEmpty()) item { Aviso("Nada encontrado.") }
-                        items(itens, key = { "i-" + it.tipo.name + it.id }) { i -> LinhaItem(i) { aoAbrirItem(i) } }
-                    }
+                }
+                else -> {
+                    val itens = online.itens()
+                    if (itens.isEmpty() && filtro in online.carregados) item { Aviso("Nada encontrado.") }
+                    else if (itens.isEmpty()) item { Carregando() }
+                    items(itens, key = { "i-" + it.tipo.name + it.id }) { i -> LinhaItem(i) { aoAbrirItem(i) } }
                 }
             }
             if (online.carregandoMais) item { Carregando() }
@@ -219,6 +230,29 @@ fun TelaExplorar(
             climas.forEachIndexed { n, g ->
                 item(key = "cg-$n") { GradeClimas(g, aoAbrirClima) }
             }
+        }
+    }
+}
+
+/** Cartão grande do topo da busca: artista, álbum, música ou playlist que mais combina. */
+@Composable
+private fun CartaoMelhorResultado(i: ItemYt, aoAbrir: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    val tipo = when (i.tipo) { TipoItem.Artista -> "Artista"; TipoItem.Album -> "Álbum"; TipoItem.Playlist -> "Playlist"; TipoItem.Podcast -> "Podcast"; TipoItem.Musica -> "Música" }
+    Surface(
+        shape = RoundedCornerShape(28.dp), color = c.secondaryContainer, contentColor = c.onSecondaryContainer,
+        modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().clicavelAnimado(RoundedCornerShape(28.dp)) { aoAbrir() },
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Capa(miniatura(i.capaUrl, 288), 0, Modifier.size(96.dp), if (i.tipo == TipoItem.Artista) CircleShape else RoundedCornerShape(22.dp))
+            Column(Modifier.weight(1f)) {
+                Text(tipo, style = MaterialTheme.typography.labelLarge, color = c.primary)
+                Text(i.titulo, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                // O YouTube Music repete o tipo no começo do subtítulo ("Artista • 34 mi ouvintes"): o rótulo de cima já diz isso.
+                val detalhe = i.subtitulo.removePrefix("$tipo • ").removePrefix("$tipo · ")
+                if (detalhe.isNotBlank()) Text(detalhe, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            Icon(if (i.tipo == TipoItem.Musica) Icons.Rounded.PlayArrow else Icons.Rounded.ChevronRight, if (i.tipo == TipoItem.Musica) "Tocar" else "Abrir", Modifier.size(28.dp))
         }
     }
 }

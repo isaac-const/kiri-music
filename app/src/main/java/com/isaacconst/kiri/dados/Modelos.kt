@@ -52,7 +52,7 @@ data class ContaYt(val nome: String, val email: String?, val foto: String?)
 
 data class Atalho(val nome: String, @param:DrawableRes val capa: Int?)
 
-enum class TipoItem { Musica, Album, Playlist, Artista }
+enum class TipoItem { Musica, Album, Playlist, Artista, Podcast }
 
 /** Um cartão vindo do YouTube Music: música, álbum, playlist ou artista. */
 data class ItemYt(

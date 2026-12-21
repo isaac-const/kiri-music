@@ -234,6 +234,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
         TipoItem.Album -> { vm.abrirAlbum(i); nav.navigate("playlist") }
         TipoItem.Playlist -> { vm.abrirPlaylist(Playlist(i.titulo, i.subtitulo, 0, Origem.YtMusic, 0, id = i.id, capaUrl = i.capaUrl)); nav.navigate("playlist") }
         TipoItem.Artista -> { vm.abrirArtista(i); nav.navigate("artista") }
+        TipoItem.Podcast -> { vm.abrirPodcast(i); nav.navigate("playlist") }
     }
 
     val vista = LocalView.current
@@ -298,6 +299,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                                 TelaExplorar(
                                     rodape, focarBusca, busca, vm::buscarOnline,
                                     aoTocarMusica = { m, fila -> if (m.videoId != null) vm.tocarRadio(m) else vm.tocar(fila, fila.indexOf(m), "Busca") },
+                                    aoTocarFila = { m, fila -> vm.tocar(fila, fila.indexOf(m).coerceAtLeast(0), "Episódios") },
                                     aoFiltrar = vm::filtrarBusca, aoMais = vm::buscarMais,
                                     aoTocarDepois = { menuDe = it }, aoAbrirItem = ::abrirItem,
                                     recentes = buscasRecentes, aoEsquecerBusca = { vm.esquecerBusca(it) },

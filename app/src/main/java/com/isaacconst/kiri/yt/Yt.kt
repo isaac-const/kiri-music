@@ -35,6 +35,9 @@ import com.metrolist.innertubex.pages.moreSearchResults
 import com.isaacconst.kiri.dados.Clima
 import com.isaacconst.kiri.dados.GrupoClimas
 import com.metrolist.innertubex.pages.SongItem
+import com.metrolist.innertubex.pages.EpisodeItem
+import com.metrolist.innertubex.pages.PodcastItem
+import com.metrolist.innertubex.pages.podcastPage
 import com.metrolist.innertubex.pages.browsePage
 import com.metrolist.innertubex.pages.moreItems
 import com.metrolist.innertubex.pages.playlistPage
@@ -182,6 +185,29 @@ object Yt {
         p.items.mapNotNull { it.paraItem() } to p.continuation
     }
 
+    /**
+     * O "melhor resultado" da busca, como no YouTube Music: o cartão do topo (artista, álbum, música ou playlist)
+     * e as músicas que vêm dentro dele.
+     */
+    suspend fun melhorResultado(termo: String): Pair<ItemYt, List<Musica>>? = withContext(Dispatchers.IO) {
+        val topo = innerTube.searchPage(termo).sections.firstOrNull() ?: return@withContext null
+        val itens = topo.items.mapNotNull { it.paraItem() }
+        // O cartão do topo tem o nome do resultado como título da seção; as outras seções são listas soltas.
+        val cartao = itens.firstOrNull()?.takeIf { it.titulo == topo.title } ?: return@withContext null
+        // As músicas dentro do cartão de um artista não trazem o nome dele (só o texto "Música • 4:22").
+        val musicas = itens.drop(1).mapNotNull { it.musica }.map { m -> if (m.artista.isBlank() && cartao.tipo == TipoItem.Artista) m.copy(artista = cartao.titulo) else m }
+        cartao to musicas
+    }
+
+    /** Episódios de um podcast. */
+    suspend fun podcast(browseId: String): Pair<ItemYt, List<Musica>>? = withContext(Dispatchers.IO) {
+        val p = innerTube.podcastPage(browseId) ?: return@withContext null
+        val capa = p.podcast.thumbnail?.let(::capaGrande)
+        val autor = p.podcast.author?.name.orEmpty()
+        ItemYt(TipoItem.Podcast, p.podcast.id, p.podcast.title, autor, capa) to
+            p.episodes.items.map { e -> e.paraMusica().let { m -> m.copy(capaUrl = m.capaUrl ?: capa, artista = m.artista.ifBlank { autor }) } }
+    }
+
     suspend fun mais(c: PageContinuation): Pair<List<ItemYt>, PageContinuation?> = withContext(Dispatchers.IO) {
         val p = innerTube.moreSearchResults(c)
         p.items.mapNotNull { it.paraItem() } to p.continuation
@@ -287,8 +313,21 @@ object Yt {
         is AlbumItem -> ItemYt(TipoItem.Album, id, title, listOfNotNull(artists.joinToString(", ") { it.name }.ifBlank { null }, year?.toString()).joinToString(" · "), thumbnail?.let(::capaGrande))
         is PlaylistItem -> ItemYt(TipoItem.Playlist, playlistId, title, subtitle ?: author?.name.orEmpty(), thumbnail?.let(::capaGrande))
         is ArtistItem -> ItemYt(TipoItem.Artista, id, title, subtitle.orEmpty(), thumbnail?.let(::capaGrande))
+        is PodcastItem -> ItemYt(TipoItem.Podcast, id, title, author?.name.orEmpty(), thumbnail?.let(::capaGrande))
+        // Episódio toca como uma música: o "artista" é o podcast e o subtítulo traz a data.
+        is EpisodeItem -> paraMusica().let { m -> ItemYt(TipoItem.Musica, id, title, listOfNotNull(m.artista.ifBlank { null }, subtitle).joinToString(" · "), thumbnail?.let(::capaGrande), m) }
         else -> null
     }
+
+    private fun EpisodeItem.paraMusica() = Musica(
+        id = id,
+        titulo = title,
+        artista = author?.name.orEmpty(),
+        capa = 0,
+        duracaoMs = (durationSeconds ?: 0) * 1000L,
+        videoId = id,
+        capaUrl = thumbnail?.let(::capaGrande),
+    )
 
     private fun SongItem.paraMusica() = Musica(
         id = id,

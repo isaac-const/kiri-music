@@ -120,6 +120,7 @@ data class PlaylistAberta(
     val capaUrl: String?,
     val subtitulo: String = "",
     val ehAlbum: Boolean = false,
+    val ehPodcast: Boolean = false,
     val musicas: List<Musica> = emptyList(),
     val carregando: Boolean = true,
     val erro: String? = null,
@@ -134,22 +135,38 @@ data class InfoLetra(
 
 data class EstadoCategoria(val clima: Clima, val secoes: List<SecaoYt> = emptyList(), val carregando: Boolean = true, val erro: String? = null)
 
-enum class FiltroBusca(val rotulo: String) { Tudo("Tudo"), Musicas("Músicas"), Videos("Vídeos"), Artistas("Artistas"), Albuns("Álbuns"), Playlists("Playlists") }
+/** Filtros da busca, na ordem do YouTube Music. [filtro] é o que o servidor entende; "Tudo" não tem. */
+enum class FiltroBusca(val rotulo: String, val filtro: SearchFilter?) {
+    Tudo("Tudo", null),
+    Musicas("Músicas", SearchFilter.SONGS),
+    Videos("Vídeos", SearchFilter.VIDEOS),
+    Albuns("Álbuns", SearchFilter.ALBUMS),
+    Artistas("Artistas", SearchFilter.ARTISTS),
+    Destaque("Playlists em destaque", SearchFilter.FEATURED_PLAYLISTS),
+    Comunidade("Playlists da comunidade", SearchFilter.COMMUNITY_PLAYLISTS),
+    Podcasts("Podcasts", SearchFilter.PODCASTS),
+    Episodios("Episódios", SearchFilter.EPISODES),
+}
 
 data class Busca(
     val termo: String = "",
     val filtro: FiltroBusca = FiltroBusca.Tudo,
-    val resultados: List<Musica> = emptyList(),
-    val videos: List<Musica> = emptyList(),
-    val artistas: List<ItemYt> = emptyList(),
-    val albuns: List<ItemYt> = emptyList(),
-    val playlists: List<ItemYt> = emptyList(),
+    /** Cartão "Melhor resultado" e as músicas que vêm dentro dele. */
+    val melhor: ItemYt? = null,
+    val melhorMusicas: List<Musica> = emptyList(),
+    /** Resultados de cada filtro; um filtro só é buscado quando a pessoa o escolhe (ou na aba Tudo). */
+    val listas: Map<FiltroBusca, List<ItemYt>> = emptyMap(),
+    val carregados: Set<FiltroBusca> = emptySet(),
     val sugestoes: List<String> = emptyList(),
     val buscando: Boolean = false,
     val carregandoMais: Boolean = false,
     val temMais: Boolean = false,
     val erro: String? = null,
-)
+) {
+    fun itens(f: FiltroBusca = filtro): List<ItemYt> = listas[f].orEmpty()
+    fun musicas(f: FiltroBusca = filtro): List<Musica> = itens(f).mapNotNull { it.musica }
+    val vazio: Boolean get() = melhor == null && listas.values.all { it.isEmpty() }
+}
 
 /**
  * Estado do app. Músicas do YouTube Music tocam de verdade pelo [ServicoTocador] (Media3);
@@ -349,34 +366,32 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         }
         buscaJob = viewModelScope.launch {
             delay(400) // espera parar de digitar
-            _busca.update { it.copy(buscando = true, erro = null) }
+            _busca.update { it.copy(buscando = true, erro = null, melhor = null, melhorMusicas = emptyList(), listas = emptyMap(), carregados = emptySet(), temMais = false) }
             continuacoes.clear()
             runCatching {
                 coroutineScope {
-                    fun pedir(f: SearchFilter) = async { runCatching { Yt.buscarPagina(termo, f) }.getOrNull() }
-                    val m = pedir(SearchFilter.SONGS); val v = pedir(SearchFilter.VIDEOS)
-                    val ar = pedir(SearchFilter.ARTISTS); val al = pedir(SearchFilter.ALBUMS)
-                    val pd = pedir(SearchFilter.FEATURED_PLAYLISTS); val pc = pedir(SearchFilter.COMMUNITY_PLAYLISTS)
-                    val r = listOf(m, v, ar, al, pd, pc).awaitAll()
-                    if (r.all { it == null }) error("sem conexão")
-                    r
+                    // A aba Tudo junta o melhor resultado e as primeiras páginas de cada tipo, como o YouTube Music.
+                    val topo = async { runCatching { Yt.melhorResultado(termo) }.getOrNull() }
+                    val tipos = FiltroBusca.entries.filter { it.filtro != null && it !in setOf(FiltroBusca.Podcasts, FiltroBusca.Episodios) }
+                    val paginas = tipos.map { t -> t to async { runCatching { Yt.buscarPagina(termo, t.filtro!!) }.getOrNull() } }
+                    val achadas = paginas.map { (t, d) -> t to d.await() }
+                    if (achadas.all { it.second == null }) error("sem conexão")
+                    topo.await() to achadas
                 }
             }
-                .onSuccess { r ->
-                    fun musicas(i: Int) = r[i]?.first.orEmpty().mapNotNull { it.musica }
-                    continuacoes[FiltroBusca.Musicas] = r[0]?.second
-                    continuacoes[FiltroBusca.Videos] = r[1]?.second
-                    continuacoes[FiltroBusca.Artistas] = r[2]?.second
-                    continuacoes[FiltroBusca.Albuns] = r[3]?.second
-                    continuacoes[FiltroBusca.Playlists] = r[5]?.second ?: r[4]?.second
-                    val pls = (r[4]?.first.orEmpty() + r[5]?.first.orEmpty()).distinctBy { it.id }
+                .onSuccess { (topo, achadas) ->
+                    achadas.forEach { (t, r) -> continuacoes[t] = r?.second }
+                    val listas = achadas.associate { (t, r) -> t to r?.first.orEmpty() }
                     _busca.update {
                         it.copy(
-                            resultados = musicas(0), videos = musicas(1), artistas = r[2]?.first.orEmpty(), albuns = r[3]?.first.orEmpty(),
-                            playlists = pls, buscando = false, temMais = continuacoes[it.filtro] != null,
+                            melhor = topo?.first, melhorMusicas = topo?.second.orEmpty(), listas = listas,
+                            carregados = achadas.filter { (_, r) -> r != null }.map { (t, _) -> t }.toSet() + FiltroBusca.Tudo,
+                            buscando = false, temMais = continuacoes[it.filtro] != null,
                         )
                     }
-                    if (r.any { !it?.first.isNullOrEmpty() }) Armazem.registrarBusca(termo)
+                    if (topo != null || listas.values.any { l -> l.isNotEmpty() }) Armazem.registrarBusca(termo)
+                    // Se a pessoa já escolheu um filtro que a aba Tudo não busca (podcasts), busca agora.
+                    _busca.value.filtro.takeIf { f -> f !in _busca.value.carregados }?.let { f -> filtrarBusca(f) }
                 }
                 .onFailure { e -> if (e !is kotlinx.coroutines.CancellationException) _busca.update { it.copy(buscando = false, erro = "Sem conexão com o YouTube Music.") } }
         }
@@ -404,6 +419,24 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     fun filtrarBusca(f: FiltroBusca) {
         maisJob?.cancel()
         _busca.update { it.copy(filtro = f, carregandoMais = false, temMais = continuacoes[f] != null) }
+        val b = _busca.value
+        // Filtros que ainda não foram buscados (podcasts, episódios) carregam ao serem escolhidos.
+        val filtro = f.filtro
+        if (filtro == null || f in b.carregados || b.termo.isBlank() || b.buscando) return
+        val termo = b.termo
+        maisJob = viewModelScope.launch {
+            _busca.update { it.copy(carregandoMais = true) }
+            val r = runCatching { Yt.buscarPagina(termo, filtro) }.getOrNull()
+            if (_busca.value.termo != termo) return@launch
+            continuacoes[f] = r?.second
+            _busca.update {
+                it.copy(
+                    listas = it.listas + (f to r?.first.orEmpty()), carregados = if (r != null) it.carregados + f else it.carregados,
+                    carregandoMais = false, temMais = it.filtro == f && r?.second != null,
+                    erro = if (r == null && it.filtro == f) "Sem conexão com o YouTube Music." else it.erro,
+                )
+            }
+        }
     }
 
     /** Próxima página do filtro atual, quando a lista chega ao fim. */
@@ -411,21 +444,16 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         val f = _busca.value.filtro
         val c = continuacoes[f] ?: return
         if (f == FiltroBusca.Tudo || maisJob?.isActive == true) return
+        val termo = _busca.value.termo
         maisJob = viewModelScope.launch {
             _busca.update { it.copy(carregandoMais = true) }
             val r = runCatching { Yt.mais(c) }.getOrNull()
+            if (_busca.value.termo != termo) return@launch
             continuacoes[f] = r?.second
             val novos = r?.first.orEmpty()
             _busca.update {
-                val b = when (f) {
-                    FiltroBusca.Musicas -> it.copy(resultados = (it.resultados + novos.mapNotNull { n -> n.musica }).distinctBy { m -> m.id })
-                    FiltroBusca.Videos -> it.copy(videos = (it.videos + novos.mapNotNull { n -> n.musica }).distinctBy { m -> m.id })
-                    FiltroBusca.Artistas -> it.copy(artistas = (it.artistas + novos).distinctBy { n -> n.id })
-                    FiltroBusca.Albuns -> it.copy(albuns = (it.albuns + novos).distinctBy { n -> n.id })
-                    FiltroBusca.Playlists -> it.copy(playlists = (it.playlists + novos).distinctBy { n -> n.id })
-                    FiltroBusca.Tudo -> it
-                }
-                b.copy(carregandoMais = false, temMais = r?.second != null && novos.isNotEmpty())
+                val juntos = (it.itens(f) + novos).distinctBy { n -> n.tipo.name + n.id }
+                it.copy(listas = it.listas + (f to juntos), carregandoMais = false, temMais = r?.second != null && novos.isNotEmpty())
             }
         }
     }
@@ -1056,6 +1084,22 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
                 .onFailure { _playlist.update { a -> a?.takeIf { it.id == item.id }?.copy(carregando = false, erro = "Não deu para abrir o álbum.") ?: a } }
+        }
+    }
+
+    /** Abre um podcast como uma lista de episódios. */
+    fun abrirPodcast(item: ItemYt) {
+        _playlist.value = PlaylistAberta(item.id, item.titulo, item.capaUrl, item.subtitulo, ehPodcast = true)
+        viewModelScope.launch {
+            runCatching { Yt.podcast(item.id) }
+                .onSuccess { r ->
+                    _playlist.update { a ->
+                        if (a?.id != item.id) a
+                        else if (r == null) a.copy(carregando = false, erro = "Não deu para abrir o podcast.")
+                        else a.copy(nome = r.first.titulo, subtitulo = r.first.subtitulo, capaUrl = r.first.capaUrl ?: a.capaUrl, musicas = r.second, carregando = false)
+                    }
+                }
+                .onFailure { _playlist.update { a -> a?.takeIf { it.id == item.id }?.copy(carregando = false, erro = "Não deu para abrir o podcast.") ?: a } }
         }
     }
 

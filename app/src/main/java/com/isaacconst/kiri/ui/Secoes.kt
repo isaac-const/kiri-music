@@ -47,8 +47,8 @@ import com.isaacconst.kiri.dados.TipoItem
  * artistas em círculos e o resto em cartões. [destaque] usa o carrossel grande.
  */
 @Composable
-fun SecaoYtView(secao: SecaoYt, aoAbrir: (ItemYt) -> Unit, destaque: Boolean = false) {
-    if (secao.titulo.isNotBlank()) TituloSecao(secao.titulo)
+fun SecaoYtView(secao: SecaoYt, aoAbrir: (ItemYt) -> Unit, destaque: Boolean = false, acao: (() -> Unit)? = null) {
+    if (secao.titulo.isNotBlank()) TituloSecao(secao.titulo, acao = acao?.let { { androidx.compose.material3.TextButton(onClick = it) { Text("Ver todos") } } })
     when {
         secao.itens.all { it.tipo == TipoItem.Musica } -> GradeMusicas(secao.itens, aoAbrir)
         destaque -> CarrosselItens(secao.itens, aoAbrir)

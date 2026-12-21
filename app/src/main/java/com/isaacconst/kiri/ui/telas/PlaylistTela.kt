@@ -130,7 +130,7 @@ fun TelaPlaylist(
                 Text(p.nome, Modifier.padding(top = 16.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 if (p.subtitulo.isNotBlank()) Text(p.subtitulo, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                 if (!p.carregando) Text(
-                    if (p.musicas.size == 1) "1 música" else "${p.musicas.size} músicas", Modifier.padding(top = 4.dp),
+                    if (p.ehPodcast) (if (p.musicas.size == 1) "1 episódio" else "${p.musicas.size} episódios") else if (p.musicas.size == 1) "1 música" else "${p.musicas.size} músicas", Modifier.padding(top = 4.dp),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(Modifier.padding(top = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
