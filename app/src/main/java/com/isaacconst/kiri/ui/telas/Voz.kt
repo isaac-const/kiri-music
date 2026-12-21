@@ -21,6 +21,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -39,6 +40,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -46,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,33 +66,69 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.isaacconst.kiri.R
+import com.isaacconst.kiri.reconhecer.Escuta
+import com.isaacconst.kiri.reconhecer.FaixaReconhecida
+import com.isaacconst.kiri.reconhecer.RespostaShazam
+import com.isaacconst.kiri.ui.Capa
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 private enum class Fase { Ouvindo, Pensando, Parado }
+
+private enum class Modo(val rotulo: String) { Ouvir("Ouvir a música"), Cantar("Cantar a letra") }
 
 /** Idiomas que o reconhecimento de voz aceita para o que a pessoa canta. */
 private val idiomas = listOf("Automático" to null, "Português" to "pt-BR", "English" to "en-US", "日本語" to "ja-JP", "Español" to "es-ES")
 
 /**
- * Achar música pela voz: a pessoa canta um trecho da letra (ou diz o nome) e o texto reconhecido vira a busca.
- * O reconhecimento é o do próprio Android; o Kiri não grava nem guarda o áudio.
+ * Achar música de dois jeitos. "Ouvir a música": escuta o que está tocando e pergunta ao Shazam, enviando só a
+ * impressão digital do som (as frequências mais fortes), nunca a gravação. "Cantar a letra": o reconhecimento de fala
+ * do próprio Android transforma o que a pessoa canta em texto, que vira a busca. Cantarolar só a melodia não dá.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FolhaVoz(aoTexto: (String) -> Unit, aoFechar: () -> Unit) {
+fun FolhaVoz(aoTexto: (String) -> Unit, aoTocar: (FaixaReconhecida) -> Unit, aoFechar: () -> Unit) {
     val ctx = LocalContext.current
     val c = MaterialTheme.colorScheme
+    val escopo = rememberCoroutineScope()
+    var modo by rememberSaveable { mutableStateOf(Modo.Ouvir) }
     var fase by remember { mutableStateOf(Fase.Parado) }
     var parcial by remember { mutableStateOf("") }
     var aviso by remember { mutableStateOf<String?>(null) }
+    var achada by remember { mutableStateOf<FaixaReconhecida?>(null) }
+    var segundos by remember { mutableStateOf(0) }
     var idioma by rememberSaveable { mutableStateOf<String?>(null) }
     var nivelBruto by remember { mutableFloatStateOf(0f) }
     val disponivel = remember { SpeechRecognizer.isRecognitionAvailable(ctx) }
     val reconhecedor = remember { if (disponivel) SpeechRecognizer.createSpeechRecognizer(ctx) else null }
-    DisposableEffect(Unit) { onDispose { reconhecedor?.destroy() } }
+    var escuta by remember { mutableStateOf<Job?>(null) }
+    DisposableEffect(Unit) { onDispose { reconhecedor?.destroy(); escuta?.cancel() } }
 
-    fun comecar() {
+    fun parar() {
+        escuta?.cancel(); escuta = null
+        reconhecedor?.cancel()
+        nivelBruto = 0f; fase = Fase.Parado
+    }
+
+    fun comecarOuvir() {
+        parar()
+        aviso = null; achada = null; parcial = ""; segundos = 0; fase = Fase.Ouvindo
+        escuta = escopo.launch {
+            val r = Escuta.reconhecer(aoNivel = { nivelBruto = it }, aoSegundos = { segundos = it }, aoProcurando = { fase = Fase.Pensando })
+            fase = Fase.Parado
+            when (r) {
+                is RespostaShazam.Achou -> achada = r.faixa
+                RespostaShazam.NaoAchou -> aviso = "Não reconheci essa música. Chegue mais perto da caixa de som e tente de novo."
+                is RespostaShazam.Falhou -> aviso = r.mensagem
+            }
+        }
+    }
+
+    fun comecarCantar() {
         val r = reconhecedor ?: return
-        aviso = null; parcial = ""; fase = Fase.Ouvindo
+        parar()
+        aviso = null; achada = null; parcial = ""; fase = Fase.Ouvindo
         r.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(p: Bundle?) {}
             override fun onBeginningOfSpeech() {}
@@ -119,56 +162,99 @@ fun FolhaVoz(aoTexto: (String) -> Unit, aoFechar: () -> Unit) {
         r.startListening(pedido)
     }
 
+    fun comecar() { if (modo == Modo.Ouvir) comecarOuvir() else comecarCantar() }
+
     val permissao = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) comecar() else aviso = "Permita o microfone para achar músicas pela voz."
     }
     fun iniciar() {
         if (ContextCompatPermitido(ctx)) comecar() else permissao.launch(Manifest.permission.RECORD_AUDIO)
     }
-    LaunchedEffect(Unit) { if (disponivel) iniciar() }
+    LaunchedEffect(Unit) { if (modo == Modo.Ouvir || disponivel) iniciar() }
 
-    // O círculo respira enquanto ouve e incha com o volume da voz.
+    // O círculo respira enquanto ouve e incha com o volume.
     val nivel by animateFloatAsState(nivelBruto, tween(120), label = "nivel")
     val respiro by rememberInfiniteTransition(label = "respiro").animateFloat(
         1f, 1.1f, infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "r",
     )
     val ouvindo = fase == Fase.Ouvindo
+    val semServico = modo == Modo.Cantar && !disponivel
 
-    ModalBottomSheet(onDismissRequest = { reconhecedor?.cancel(); aoFechar() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    ModalBottomSheet(onDismissRequest = { parar(); aoFechar() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Achar pela voz", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Box(Modifier.size(200.dp), contentAlignment = Alignment.Center) {
+            Text("Achar música", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                Modo.entries.forEachIndexed { i, m ->
+                    SegmentedButton(
+                        selected = modo == m,
+                        onClick = { if (modo != m) { parar(); modo = m; aviso = null; achada = null; parcial = ""; if (m == Modo.Ouvir || disponivel) iniciar() } },
+                        shape = SegmentedButtonDefaults.itemShape(i, Modo.entries.size),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text(m.rotulo, maxLines = 1) }
+                }
+            }
+            if (achada == null) Box(Modifier.size(200.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(200.dp).graphicsLayer { val k = if (ouvindo) respiro + nivel * .35f else 1f; scaleX = k * .86f; scaleY = k * .86f; alpha = if (ouvindo) .16f else .08f }.clip(CircleShape).background(c.primary))
                 Box(Modifier.size(150.dp).graphicsLayer { val k = if (ouvindo) respiro + nivel * .22f else 1f; scaleX = k; scaleY = k; alpha = if (ouvindo) .28f else .12f }.clip(CircleShape).background(c.primary))
                 FilledIconButton(
-                    onClick = { if (ouvindo) { reconhecedor?.stopListening(); fase = Fase.Pensando } else if (fase == Fase.Parado) iniciar() },
+                    onClick = {
+                        when {
+                            ouvindo && modo == Modo.Ouvir -> parar()
+                            ouvindo -> { reconhecedor?.stopListening(); fase = Fase.Pensando }
+                            fase == Fase.Parado && !semServico -> iniciar()
+                        }
+                    },
                     Modifier.size(96.dp), colors = IconButtonDefaults.filledIconButtonColors(containerColor = c.primary, contentColor = c.onPrimary),
                 ) { Icon(if (ouvindo) Icons.Rounded.Stop else Icons.Rounded.Mic, if (ouvindo) "Parar de ouvir" else "Começar a ouvir", Modifier.size(40.dp)) }
             }
-            Text(
-                when {
-                    !disponivel -> "Este aparelho não tem reconhecimento de voz instalado."
-                    aviso != null -> aviso!!
-                    fase == Fase.Pensando -> "Procurando"
-                    parcial.isNotBlank() -> parcial
-                    ouvindo -> "Cante um trecho da letra ou diga o nome da música"
-                    else -> "Toque no microfone para começar"
-                },
-                Modifier.heightIn(min = 48.dp), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
-                color = if (aviso != null || !disponivel) c.onSurfaceVariant else c.onSurface,
-            )
-            if (aviso != null && disponivel) TextButton(onClick = { iniciar() }, Modifier.heightIn(min = 48.dp)) { Text("Tentar de novo") }
-            Column(Modifier.horizontalScroll(rememberScrollState())) {
-                androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    idiomas.forEach { (nome, tag) ->
-                        FilterChip(
-                            selected = idioma == tag, onClick = { if (idioma != tag) { idioma = tag; reconhecedor?.cancel(); fase = Fase.Parado } },
-                            label = { Text(nome, maxLines = 1, softWrap = false) }, modifier = Modifier.heightIn(min = 48.dp),
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = c.secondaryContainer, selectedLabelColor = c.onSecondaryContainer),
-                        )
+            val a = achada
+            if (a != null) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Capa(a.capaUrl, R.drawable.ic_mascote, Modifier.size(84.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Parece ser", style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant)
+                        Text(a.titulo, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(a.artista, style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(onClick = { aoTocar(a); aoFechar() }, Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Tocar") }
+                    OutlinedButton(onClick = { aoTexto("${a.titulo} ${a.artista}"); aoFechar() }, Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Ver resultados") }
+                }
+                TextButton(onClick = { iniciar() }, Modifier.heightIn(min = 48.dp)) { Text("Ouvir de novo") }
+            } else {
+                Text(
+                    when {
+                        semServico -> "Este aparelho não tem reconhecimento de voz instalado."
+                        aviso != null -> aviso!!
+                        fase == Fase.Pensando && modo == Modo.Ouvir -> "Procurando a música"
+                        fase == Fase.Pensando -> "Procurando"
+                        parcial.isNotBlank() -> parcial
+                        ouvindo && modo == Modo.Ouvir -> if (segundos < 3) "Deixe a música tocar perto do microfone" else "Ouvindo a música"
+                        ouvindo -> "Cante um trecho da letra ou diga o nome da música"
+                        modo == Modo.Ouvir -> "Toque no microfone para ouvir a música"
+                        else -> "Toque no microfone para começar"
+                    },
+                    Modifier.heightIn(min = 48.dp), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
+                    color = if (aviso != null || semServico) c.onSurfaceVariant else c.onSurface,
+                )
+                if (aviso != null && !semServico) TextButton(onClick = { iniciar() }, Modifier.heightIn(min = 48.dp)) { Text("Tentar de novo") }
+                if (modo == Modo.Ouvir) Text(
+                    "Só a impressão digital do som vai para o Shazam, não a gravação.",
+                    style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, textAlign = TextAlign.Center,
+                )
+                if (modo == Modo.Cantar) Column(Modifier.horizontalScroll(rememberScrollState())) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        idiomas.forEach { (nome, tag) ->
+                            FilterChip(
+                                selected = idioma == tag, onClick = { if (idioma != tag) { idioma = tag; parar() } },
+                                label = { Text(nome, maxLines = 1, softWrap = false) }, modifier = Modifier.heightIn(min = 48.dp),
+                                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = c.secondaryContainer, selectedLabelColor = c.onSecondaryContainer),
+                            )
+                        }
                     }
                 }
             }

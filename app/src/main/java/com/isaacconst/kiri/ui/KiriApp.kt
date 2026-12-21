@@ -496,7 +496,11 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                         info = estado.atual?.id?.let { infoLetra[it] }, aoTrocarFonte = vm::trocarFonteLetra,
                     )
                 }
-                if (cantarolando) FolhaVoz(aoTexto = { vm.buscarOnline(it); irPara("explorar") }, aoFechar = { cantarolando = false })
+                if (cantarolando) FolhaVoz(
+                    aoTexto = { vm.buscarOnline(it); irPara("explorar") },
+                    aoTocar = { vm.tocarReconhecida(it.titulo, it.artista) },
+                    aoFechar = { cantarolando = false },
+                )
                 menuDe?.let { m ->
                     MenuMusica(
                         m, baixada = baixadas.any { it.videoId != null && it.videoId == m.videoId }, progresso = m.videoId?.let { progresso[it] },

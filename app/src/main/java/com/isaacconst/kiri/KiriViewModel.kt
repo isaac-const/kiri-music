@@ -1123,6 +1123,14 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Toca a música que o Shazam reconheceu: procura no YouTube Music por "título artista" e usa a primeira. */
+    fun tocarReconhecida(titulo: String, artista: String, aoFalhar: () -> Unit = {}) {
+        viewModelScope.launch {
+            val achada = runCatching { Yt.buscar("$titulo $artista").firstOrNull { it.tocavel } }.getOrNull()
+            if (achada != null) tocarRadio(achada) else { _aviso.value = "Não achei \"$titulo\" no YouTube Music."; aoFalhar() }
+        }
+    }
+
     /** Coloca músicas para tocar logo depois da atual (ou começa a tocar, se nada toca). */
     fun tocarDepois(ms: List<Musica>) {
         val novas = ms.filter { it.tocavel }.distinctBy { it.id }
