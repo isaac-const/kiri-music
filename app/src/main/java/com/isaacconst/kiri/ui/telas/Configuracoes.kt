@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -70,7 +71,7 @@ fun CabecalhoVoltar(aoVoltar: () -> Unit, titulo: String? = null) {
 }
 
 @Composable
-fun TelaConfiguracoes(conta: ContaYt?, aoVoltar: (() -> Unit)?, aoAbrirAparencia: () -> Unit, aoConectar: () -> Unit, aoSair: () -> Unit, aoAbrirLetras: () -> Unit = {}, aoAbrirReproducao: () -> Unit = {}, aoAbrirEqualizador: () -> Unit = {}, aoAbrirArmazenamento: () -> Unit = {}, aoAbrirPrivacidade: () -> Unit = {}, aoAbrirBackup: () -> Unit = {}, atualizacao: String = "", haAtualizacao: Boolean = false, aoAbrirAtualizacao: () -> Unit = {}) {
+fun TelaConfiguracoes(conta: ContaYt?, rodape: PaddingValues, aoVoltar: (() -> Unit)?, aoAbrirAparencia: () -> Unit, aoConectar: () -> Unit, aoSair: () -> Unit, aoAbrirLetras: () -> Unit = {}, aoAbrirReproducao: () -> Unit = {}, aoAbrirEqualizador: () -> Unit = {}, aoAbrirArmazenamento: () -> Unit = {}, aoAbrirPrivacidade: () -> Unit = {}, aoAbrirBackup: () -> Unit = {}, atualizacao: String = "", haAtualizacao: Boolean = false, aoAbrirAtualizacao: () -> Unit = {}) {
     var sobre by remember { mutableStateOf(false) }
     val versao = LocalContext.current.let { c -> runCatching { c.packageManager.getPackageInfo(c.packageName, 0).versionName }.getOrNull() ?: "" }
     var confirmarSaida by remember { mutableStateOf(false) }
@@ -92,7 +93,7 @@ fun TelaConfiguracoes(conta: ContaYt?, aoVoltar: (() -> Unit)?, aoAbrirAparencia
             ItemAjuste(Icons.Rounded.Info, "Sobre", "Versão $versao", true) { sobre = true },
         ),
     )
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = rodape.calculateBottomPadding())) {
         if (aoVoltar != null) CabecalhoVoltar(aoVoltar) else Spacer(Modifier.statusBarsPadding().height(8.dp))
         Text("Configurações", Modifier.padding(start = 20.dp, top = 12.dp, bottom = 18.dp), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold)
         Surface(
