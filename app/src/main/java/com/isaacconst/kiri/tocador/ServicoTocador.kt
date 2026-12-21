@@ -44,17 +44,26 @@ class ServicoTocador : MediaSessionService() {
     }
 
     private var sessao: MediaSession? = null
+    private lateinit var player: ExoPlayer
+    private var ouvinte: Player.Listener? = null
+    private var analitico: AnalyticsListener? = null
     private val escopo = MainScope()
     private var ajustes = Ajustes()
     /** Abaixa o volume no último minuto do timer. */
     private var fatorTimer = 1f
     private var errosSeguidos = 0
+    private var mistura: Mistura? = null
 
     /** Abaixa as músicas gravadas mais altas para todas soarem parecido (nunca aumenta, para não distorcer). */
+    private fun volumeBase(id: String?): Float {
+        val db = id?.let { Extrator.volumes[it] ?: CacheAudio.volume(it) }
+        return if (ajustes.normalizarVolume && db != null && db > 0) Math.pow(10.0, -db / 20).toFloat().coerceIn(0.2f, 1f) else 1f
+    }
+
     private fun aplicarVolume(p: Player) {
-        val db = p.currentMediaItem?.mediaId?.let { Extrator.volumes[it] ?: CacheAudio.volume(it) }
-        val base = if (ajustes.normalizarVolume && db != null && db > 0) Math.pow(10.0, -db / 20).toFloat().coerceIn(0.2f, 1f) else 1f
-        p.volume = base * fatorTimer
+        // Durante o crossfade o volume é controlado pela mistura.
+        if (mistura?.misturando == true) return
+        p.volume = volumeBase(p.currentMediaItem?.mediaId) * fatorTimer
     }
 
     private fun botaoCurtir(p: Player): CommandButton {
@@ -82,18 +91,42 @@ class ServicoTocador : MediaSessionService() {
         Equalizador.aplicar(ajustes.eqLigado, bandas, ajustes.eqGrave)
     }
 
+    private val atributos = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
+
+    /** Um tocador igual ao principal. [foco]: só um tocador por vez cuida do foco de áudio. */
+    private fun criarTocador(foco: Boolean): ExoPlayer = ExoPlayer.Builder(this)
+        // Arquivos (content:// e file://) pelo DefaultDataSource; o resto (kiri-yt://) passa pelo cache e pela FonteYt.
+        .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, CacheAudio.fabrica(this))))
+        .setAudioAttributes(atributos, foco)
+        .setHandleAudioBecomingNoisy(true)
+        .setWakeMode(C.WAKE_MODE_NETWORK)
+        .build()
+
+    private fun configurar(p: ExoPlayer) {
+        p.skipSilenceEnabled = ajustes.pularSilencio
+        p.playbackParameters = PlaybackParameters(ajustes.velocidade.coerceIn(0.5f, 2f), ajustes.tom.coerceIn(0.5f, 2f))
+    }
+
+    /** Crossfade: o tocador novo passa a ser o da sessão; devolve o antigo, que a mistura solta no fim. */
+    private fun trocarTocador(novo: ExoPlayer): ExoPlayer {
+        val velho = player
+        ouvinte?.let { velho.removeListener(it); novo.addListener(it) }
+        analitico?.let { velho.removeAnalyticsListener(it); novo.addAnalyticsListener(it) }
+        player = novo
+        sessao?.setPlayer(novo)
+        aplicarEq(novo)
+        atualizarBotoes()
+        return velho
+    }
+
     override fun onCreate() {
         super.onCreate()
-        val player = ExoPlayer.Builder(this)
-            // Arquivos (content:// e file://) pelo DefaultDataSource; o resto (kiri-yt://) passa pelo cache e pela FonteYt.
-            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, CacheAudio.fabrica(this))))
-            .setAudioAttributes(
-                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
-                /* handleAudioFocus = */ true,
-            )
-            .setHandleAudioBecomingNoisy(true)
-            .setWakeMode(C.WAKE_MODE_NETWORK)
-            .build()
+        player = criarTocador(foco = true)
+        mistura = Mistura(
+            principal = { player }, criarTocador = { criarTocador(foco = false).also(::configurar) },
+            trocar = ::trocarTocador, devolverFoco = { it.setAudioAttributes(atributos, true) },
+            escopo = escopo, volumeBase = ::volumeBase, fatorTimer = { fatorTimer },
+        ).also { it.iniciar() }
         val abrirApp = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -117,7 +150,15 @@ class ServicoTocador : MediaSessionService() {
                 }
             })
             .build()
-        player.addListener(object : Player.Listener {
+        val ouvinteNovo = object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) { mistura?.aoMudarMusica(reason) }
+
+            override fun onPositionDiscontinuity(
+                oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int,
+            ) {
+                if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT || reason == Player.DISCONTINUITY_REASON_SKIP) mistura?.aoBuscar()
+            }
+
             override fun onEvents(p: Player, events: Player.Events) {
                 if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_PLAYBACK_STATE_CHANGED)) aplicarVolume(p)
                 if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) atualizarBotoes()
@@ -125,31 +166,38 @@ class ServicoTocador : MediaSessionService() {
             }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                mistura?.aoPausar(playWhenReady)
                 // Timer "fim da música": o tocador pausou no fim, então o timer acabou.
                 if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) Ponte.timer.value = null
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                mistura?.cancelar("erro no tocador")
                 // Pula a música que falhou, mas para depois de 3 seguidas (provavelmente sem internet).
                 if (!ajustes.pularErro || ++errosSeguidos > 3 || !player.hasNextMediaItem()) return
                 player.seekToNextMediaItem()
                 player.prepare()
                 player.play()
             }
-        })
-        player.addAnalyticsListener(object : AnalyticsListener {
+        }
+        ouvinte = ouvinteNovo
+        player.addListener(ouvinteNovo)
+        val analiticoNovo = object : AnalyticsListener {
             override fun onAudioSessionIdChanged(eventTime: AnalyticsListener.EventTime, audioSessionId: Int) = aplicarEq(player)
-        })
+        }
+        analitico = analiticoNovo
+        player.addAnalyticsListener(analiticoNovo)
         // Os ajustes de Reprodução valem aqui, no próprio tocador.
         escopo.launch {
             RepositorioAjustes(this@ServicoTocador).ajustes.collect { a ->
                 ajustes = a
-                player.skipSilenceEnabled = a.pularSilencio
-                player.playbackParameters = PlaybackParameters(a.velocidade.coerceIn(0.5f, 2f), a.tom.coerceIn(0.5f, 2f))
+                configurar(player)
                 aplicarVolume(player)
                 aplicarEq(player)
                 Extrator.qualidade = if (a.qualidade == Qualidade.Alta) AudioQuality.HIGH else AudioQuality.LOW
                 CacheAudio.limiteMb = a.limiteCacheMb
+                mistura?.duracaoMs = a.crossfadeSegundos * 1_000L
+                mistura?.ligada = a.crossfade
             }
         }
         escopo.launch { Ponte.curtidas.collect { atualizarBotoes() } }
@@ -185,6 +233,7 @@ class ServicoTocador : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        mistura?.soltar()
         escopo.cancel()
         Equalizador.soltar()
         sessao?.run {

@@ -91,6 +91,10 @@ data class Ajustes(
     val baixarSoWifi: Boolean = false,
     /** Não mostra músicas marcadas como explícitas vindas do YouTube Music. Começa desligado. */
     val esconderExplicitas: Boolean = false,
+    /** A próxima música entra enquanto a atual termina. Começa desligado. */
+    val crossfade: Boolean = false,
+    /** Duração da mistura, em segundos. */
+    val crossfadeSegundos: Int = 5,
     /** Fila automática: de onde vêm as músicas que entram quando a fila acaba. */
     val modoFila: ModoFila = ModoFila.Padrao,
 )
@@ -130,6 +134,8 @@ class RepositorioAjustes(private val contexto: Context) {
         val playlistNoYt = booleanPreferencesKey("playlist_no_yt")
         val baixarSoWifi = booleanPreferencesKey("baixar_so_wifi")
         val esconderExplicitas = booleanPreferencesKey("esconder_explicitas")
+        val crossfade = booleanPreferencesKey("crossfade")
+        val crossfadeSegundos = intPreferencesKey("crossfade_s")
         val modoFila = stringPreferencesKey("modo_fila")
     }
 
@@ -170,6 +176,8 @@ class RepositorioAjustes(private val contexto: Context) {
             playlistNoYt = p[K.playlistNoYt] ?: d.playlistNoYt,
             baixarSoWifi = p[K.baixarSoWifi] ?: d.baixarSoWifi,
             esconderExplicitas = p[K.esconderExplicitas] ?: d.esconderExplicitas,
+            crossfade = p[K.crossfade] ?: d.crossfade,
+            crossfadeSegundos = (p[K.crossfadeSegundos] ?: d.crossfadeSegundos).coerceIn(2, 12),
             modoFila = p.enum(K.modoFila, d.modoFila),
         )
     }
@@ -205,6 +213,8 @@ class RepositorioAjustes(private val contexto: Context) {
             p[K.playlistNoYt] = novo.playlistNoYt
             p[K.baixarSoWifi] = novo.baixarSoWifi
             p[K.esconderExplicitas] = novo.esconderExplicitas
+            p[K.crossfade] = novo.crossfade
+            p[K.crossfadeSegundos] = novo.crossfadeSegundos.coerceIn(2, 12)
             p[K.modoFila] = novo.modoFila.name
             p[K.fonteLetra] = novo.fonteLetra.name
             p[K.origemRomaji] = novo.origemRomaji.name

@@ -82,6 +82,10 @@ fun TelaReproducao(ajustes: Ajustes, aoVoltar: () -> Unit, aoMudar: ((Ajustes) -
             Interruptor("Continuar tocando", "Entram músicas novas para o som não parar", ajustes.radioInfinito) { v -> aoMudar { it.copy(radioInfinito = v) } }
             if (ajustes.radioInfinito) com.isaacconst.kiri.dados.ModoFila.entries.forEach { m -> Opcao(m.rotulo, m.detalhe, ajustes.modoFila == m) { aoMudar { it.copy(modoFila = m) } } }
         }
+        Grupo("Entre as músicas") {
+            Interruptor("Crossfade", "A próxima música entra enquanto a atual termina", ajustes.crossfade) { v -> aoMudar { it.copy(crossfade = v) } }
+            if (ajustes.crossfade) listOf(3, 5, 8, 12).forEach { sg -> Opcao("$sg segundos", "", ajustes.crossfadeSegundos == sg) { aoMudar { it.copy(crossfadeSegundos = sg) } } }
+        }
         Grupo("Conteúdo") {
             Interruptor("Esconder músicas explícitas", "Some da busca, do Início, das rádios, dos álbuns e das playlists do YouTube Music. O que você já salvou ou baixou continua", ajustes.esconderExplicitas) { v -> aoMudar { it.copy(esconderExplicitas = v) } }
         }
