@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.ui
 
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
@@ -14,6 +15,7 @@ import com.materialkolor.DynamicMaterialExpressiveTheme
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamicColorScheme
 import com.materialkolor.dynamiccolor.ColorSpec
+import kotlin.math.floor
 
 fun Intensidade.estilo(): PaletteStyle = when (this) {
     Intensidade.Fiel -> PaletteStyle.Content
@@ -21,6 +23,12 @@ fun Intensidade.estilo(): PaletteStyle = when (this) {
     Intensidade.Vibrante -> PaletteStyle.Vibrant
     Intensidade.Expressiva -> PaletteStyle.Expressive
 }
+
+/**
+ * A cor do app muda em poucos degraus, não a cada quadro: cada degrau refaz as cores de tudo o que está na tela,
+ * e fazer isso uns 36 vezes (600 ms a 60 quadros por segundo) a cada troca de música travava a interface.
+ */
+private val EtapasDeCor = Easing { f -> floor(f * 4f) / 4f }
 
 /**
  * As cores que a capa dá ao app: a principal e um acento de outro matiz (o que dá o toque diferente,
@@ -85,7 +93,7 @@ fun KiriTema(ajustes: Ajustes, paleta: Paleta, conteudo: @Composable () -> Unit)
         style = ajustes.intensidade.estilo(),
         specVersion = ColorSpec.SpecVersion.SPEC_2021,
         animate = true,
-        animationSpec = tween(600),
+        animationSpec = tween(280, easing = EtapasDeCor),
         content = conteudo,
     )
 }

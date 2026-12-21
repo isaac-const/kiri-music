@@ -213,7 +213,17 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
     val contexto = LocalContext.current
     val avisos = remember { SnackbarHostState() }
     LaunchedEffect(aviso) { aviso?.let { avisos.showSnackbar(it); vm.avisoVisto() } }
-    val paleta = if (ajustes.corDaMusica) estado.atual?.chaveCapa?.let { sementes[it] } ?: Paleta(ajustes.corFixa.semente) else Paleta(ajustes.corFixa.semente)
+    // Enquanto a cor da música nova não fica pronta, o tema fica com a anterior: cair para a cor fixa e depois
+    // ir para a da capa seriam duas animações do app inteiro a cada troca.
+    val paletaFixa = Paleta(ajustes.corFixa.semente)
+    val ultimaPaleta = remember { arrayOfNulls<Paleta>(1) }
+    val atual = estado.atual
+    val paletaAlvo = when {
+        !ajustes.corDaMusica || atual == null || (atual.capaUrl == null && atual.capa == 0) -> paletaFixa
+        else -> sementes[atual.chaveCapa]
+    }
+    val paleta = paletaAlvo ?: ultimaPaleta[0] ?: paletaFixa
+    SideEffect { if (paletaAlvo != null) ultimaPaleta[0] = paletaAlvo }
 
     var playerAberto by rememberSaveable { mutableStateOf(false) }
     var letraAberta by rememberSaveable { mutableStateOf(false) }

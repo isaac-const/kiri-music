@@ -527,6 +527,8 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         if (Jukebox.pista != null && _tocador.value.atual?.id?.startsWith(Jukebox.PREFIXO_ID) != true) Jukebox.liberar()
         _tocador.value.atual?.let { atual ->
             calcularSemente(atual); pedirLetra(atual)
+            // A cor das próximas já fica pronta: ao trocar de música o tema muda de uma vez, sem esperar a capa.
+            _tocador.value.fila.let { f -> (1..2).forEach { n -> f.getOrNull(_tocador.value.indice + n)?.let(::calcularSemente) } }
             val chave = "${atual.id}:${c.playWhenReady}"
             if (chave != ultimaSalva) {
                 ultimaSalva = chave
