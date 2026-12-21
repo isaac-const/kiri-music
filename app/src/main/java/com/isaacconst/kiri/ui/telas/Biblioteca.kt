@@ -350,8 +350,8 @@ private fun BlocoPlaylist(p: Playlist, aoClicar: () -> Unit) {
 fun Vazio(titulo: String, texto: String) {
     Column(Modifier.fillMaxWidth().padding(vertical = 48.dp, horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         androidx.compose.foundation.Image(
-            androidx.compose.ui.res.painterResource(com.isaacconst.kiri.R.drawable.ic_launcher_foreground), null,
-            Modifier.size(120.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+            androidx.compose.ui.res.painterResource(com.isaacconst.kiri.R.drawable.ic_mascote), null,
+            Modifier.size(width = 120.dp, height = 105.dp),
         )
         Text(titulo, Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Text(texto, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)

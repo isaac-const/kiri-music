@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mascote do Kiri Music sem fundo: contorno lilás médio (contraste de 3,9:1 no claro e 4,5:1 no escuro) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="78dp" android:height="68dp" android:viewportWidth="78" android:viewportHeight="68">
+  <group android:translateX="-15" android:translateY="-18">
+    <path android:fillColor="#FF7279B0" android:pathData="M20.5,62 a17.5,17.5 0 1,0 35.0,0 a17.5,17.5 0 1,0 -35.0,0 Z"/>
+    <path android:fillColor="#FF7279B0" android:pathData="M31.5,52 a22.5,22.5 0 1,0 45.0,0 a22.5,22.5 0 1,0 -45.0,0 Z"/>
+    <path android:fillColor="#FF7279B0" android:pathData="M52.5,62 a17.5,17.5 0 1,0 35.0,0 a17.5,17.5 0 1,0 -35.0,0 Z"/>
+    <path android:fillColor="#FF7279B0" android:pathData="M38.0,56.5 H70.0 A13.5,13.5 0 0 1 83.5,70.0 V70.0 A13.5,13.5 0 0 1 70.0,83.5 H38.0 A13.5,13.5 0 0 1 24.5,70.0 V70.0 A13.5,13.5 0 0 1 38.0,56.5 Z"/>
+    <path android:fillColor="#FFF3F3FF" android:pathData="M24,62 a14,14 0 1,0 28,0 a14,14 0 1,0 -28,0 Z"/>
+    <path android:fillColor="#FFF3F3FF" android:pathData="M35,52 a19,19 0 1,0 38,0 a19,19 0 1,0 -38,0 Z"/>
+    <path android:fillColor="#FFF3F3FF" android:pathData="M56,62 a14,14 0 1,0 28,0 a14,14 0 1,0 -28,0 Z"/>
+    <path android:fillColor="#FFF3F3FF" android:pathData="M38,60 H70 A10,10 0 0 1 80,70 V70 A10,10 0 0 1 70,80 H38 A10,10 0 0 1 28,70 V70 A10,10 0 0 1 38,60 Z"/>
+    <path android:strokeColor="#FF7279B0" android:strokeWidth="9" android:strokeLineCap="round" android:pathData="M24,64 C24,12 84,12 84,64"/>
+    <path android:strokeColor="#FFBEC4EE" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M24,64 C24,12 84,12 84,64"/>
+    <path android:fillColor="#FF7279B0" android:pathData="M24.5,53.25 H24.5 A7.25,7.25 0 0 1 31.75,60.5 V68.5 A7.25,7.25 0 0 1 24.5,75.75 H24.5 A7.25,7.25 0 0 1 17.25,68.5 V60.5 A7.25,7.25 0 0 1 24.5,53.25 Z"/>
+    <path android:fillColor="#FFBEC4EE" android:pathData="M24.5,56.75 H24.5 A3.75,3.75 0 0 1 28.25,60.5 V68.5 A3.75,3.75 0 0 1 24.5,72.25 H24.5 A3.75,3.75 0 0 1 20.75,68.5 V60.5 A3.75,3.75 0 0 1 24.5,56.75 Z"/>
+    <path android:fillColor="#FF7279B0" android:pathData="M83.5,53.25 H83.5 A7.25,7.25 0 0 1 90.75,60.5 V68.5 A7.25,7.25 0 0 1 83.5,75.75 H83.5 A7.25,7.25 0 0 1 76.25,68.5 V60.5 A7.25,7.25 0 0 1 83.5,53.25 Z"/>
+    <path android:fillColor="#FFBEC4EE" android:pathData="M83.5,56.75 H83.5 A3.75,3.75 0 0 1 87.25,60.5 V68.5 A3.75,3.75 0 0 1 83.5,72.25 H83.5 A3.75,3.75 0 0 1 79.75,68.5 V60.5 A3.75,3.75 0 0 1 83.5,56.75 Z"/>
+    <path android:strokeColor="#FF1C1F3A" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M43.5,65.5 Q47,61 50.5,65.5"/>
+    <path android:strokeColor="#FF1C1F3A" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M57.5,65.5 Q61,61 64.5,65.5"/>
+    <path android:fillColor="#FFE7C6F4" android:pathData="M37.2,70 a3.8,2.3 0 1,0 7.6,0 a3.8,2.3 0 1,0 -7.6,0 Z"/>
+    <path android:fillColor="#FFE7C6F4" android:pathData="M63.2,70 a3.8,2.3 0 1,0 7.6,0 a3.8,2.3 0 1,0 -7.6,0 Z"/>
+    <path android:strokeColor="#FF1C1F3A" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M51,70 Q54,73 57,70"/>
+  </group>
+</vector>

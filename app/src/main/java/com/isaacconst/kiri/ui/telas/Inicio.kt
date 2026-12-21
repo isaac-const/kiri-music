@@ -106,11 +106,8 @@ fun TelaInicio(
     LazyColumn(Modifier.fillMaxSize(), contentPadding = rodape) {
         item {
             Row(Modifier.statusBarsPadding().padding(start = 16.dp, end = 6.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                // Logo oficial: o mascote sobre o azul do ícone do app.
-                Image(
-                    painterResource(R.drawable.ic_launcher_foreground), null,
-                    Modifier.size(36.dp).clip(CircleShape).background(colorResource(R.color.icone_fundo)),
-                )
+                // O mascote sem fundo, com contorno lilás que aparece no tema claro e no escuro.
+                Image(painterResource(R.drawable.ic_mascote), null, Modifier.size(width = 44.dp, height = 38.dp))
                 Text("Kiri Music", Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 IconButton(onClick = aoHistorico) { Icon(Icons.Rounded.History, "Histórico") }
                 IconButton(onClick = aoBuscar) { Icon(Icons.Rounded.Search, "Buscar") }

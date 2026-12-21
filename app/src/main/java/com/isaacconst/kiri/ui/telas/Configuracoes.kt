@@ -157,7 +157,7 @@ fun TelaConfiguracoes(conta: ContaYt?, rodape: PaddingValues, aoVoltar: (() -> U
     if (sobre) AlertDialog(
         onDismissRequest = { sobre = false },
         confirmButton = { TextButton(onClick = { sobre = false }) { Text("Fechar") } },
-        icon = { Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(96.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer)) },
+        icon = { Image(painterResource(R.drawable.ic_mascote), null, Modifier.size(width = 96.dp, height = 84.dp)) },
         title = { Text("Kiri Music $versao") },
         text = {
             Text(
