@@ -133,7 +133,7 @@ fun TelaAtualizacao(
         Grupo("Avisos") {
             Interruptor("Avisar de versão nova", "Procura ao abrir o app, no máximo a cada 6 horas", avisar, aoMudarAvisar)
         }
-        Grupo("Acesso ao repositório privado") {
+        Grupo("Token do GitHub (opcional)") {
             if (comToken) {
                 LinhaAcao("Token salvo", "Guardado cifrado neste aparelho", "Remover", true, aoRemoverToken)
             } else {
@@ -149,8 +149,8 @@ fun TelaAtualizacao(
             }
         }
         Nota(
-            "O repositório do Kiri é privado, então o app precisa de um token só de leitura para ver os releases. No GitHub: Settings, Developer settings, " +
-                "Fine-grained tokens, escolha só o repositório kiri-music e a permissão Contents: Read-only. O token fica cifrado aqui e nunca entra no backup.",
+            "Com o repositório público não precisa de token. Se ele voltar a ser privado, crie no GitHub um token só de leitura: Settings, Developer settings, " +
+                "Fine-grained tokens, só o repositório kiri-music e a permissão Contents: Read-only. O token fica cifrado aqui e nunca entra no backup.",
         )
     }
 }
