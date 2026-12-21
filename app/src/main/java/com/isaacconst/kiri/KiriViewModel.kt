@@ -19,6 +19,9 @@ import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
 import com.isaacconst.kiri.dados.Ajustes
+import com.isaacconst.kiri.descobrir.Descobrir
+import com.isaacconst.kiri.descobrir.Gosto
+import com.isaacconst.kiri.descobrir.ModoDescobrir
 import com.isaacconst.kiri.dados.ArtistaRef
 import com.isaacconst.kiri.dados.ModoFila
 import com.isaacconst.kiri.dados.Retro
@@ -1202,6 +1205,50 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     fun limparProximas() {
         val e = _tocador.value
         removerPosicoes((e.indice + 1 until e.fila.size).toList())
+    }
+
+    // ---------- Descobrir ----------
+
+    private val _sorteando = MutableStateFlow(false)
+    val sorteando = _sorteando.asStateFlow()
+
+    /** O gosto de agora: o histórico e as curtidas (as do YouTube Music e as marcadas no app). */
+    private fun gostoAtual(): Gosto {
+        val historico = Armazem.historico.value
+        val marcadas = historico.map { it.musica }.filter { it.id in _curtidas.value }
+        return Gosto(historico, (_biblioteca.value.curtidas + marcadas).distinctBy { it.id })
+    }
+
+    /** Monta uma lista de descoberta e a abre como uma playlist (com tocar tudo, misturar e filtrar). */
+    fun descobrir(modo: ModoDescobrir) {
+        val id = "descobrir:${modo.name}"
+        _playlist.value = PlaylistAberta(id, modo.titulo, null, modo.descricao)
+        viewModelScope.launch {
+            val r = runCatching { Descobrir.gerar(modo, gostoAtual()) }
+            _playlist.update { a ->
+                if (a?.id != id) a
+                else r.fold(
+                    { mix -> a.copy(subtitulo = mix.resumo.ifBlank { modo.descricao }, capaUrl = mix.musicas.firstOrNull()?.capaUrl, musicas = mix.musicas, carregando = false, erro = mix.aviso) },
+                    { a.copy(carregando = false, erro = "Não deu para montar a lista agora. Confira a conexão e tente de novo.") },
+                )
+            }
+        }
+    }
+
+    /** Escolhe um jeito de descobrir ao acaso, monta a lista e já começa a tocar. */
+    fun sortearEDescobrir() {
+        if (_sorteando.value) return
+        _sorteando.value = true
+        viewModelScope.launch {
+            val modo = listOf(ModoDescobrir.Surpreenda, ModoDescobrir.Surpreenda, ModoDescobrir.Parecidas, ModoDescobrir.ArtistasNovos, ModoDescobrir.PoucoConhecidos).random()
+            val mix = runCatching { Descobrir.gerar(modo, gostoAtual()) }.getOrNull()
+            _sorteando.value = false
+            when {
+                mix == null -> _aviso.value = "Não deu para montar a lista agora. Confira a conexão."
+                mix.musicas.isEmpty() -> _aviso.value = mix.aviso ?: "Não achei nada novo agora. Tente de novo."
+                else -> { tocar(mix.musicas, 0, "Descobrir: ${modo.titulo}"); _aviso.value = "Tocando: ${modo.titulo}" }
+            }
+        }
     }
 
     /** Abre a página do artista: pelo id, quando se sabe, ou achando o nome na busca. */

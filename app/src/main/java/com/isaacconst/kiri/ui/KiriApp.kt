@@ -89,6 +89,7 @@ import com.isaacconst.kiri.ui.telas.TelaPlaylist
 import com.isaacconst.kiri.ui.telas.TelaArtista
 import com.isaacconst.kiri.ui.telas.TelaCategoria
 import com.isaacconst.kiri.ui.telas.TelaRetro
+import com.isaacconst.kiri.ui.telas.TelaDescobrir
 import com.isaacconst.kiri.ui.telas.FolhaVoz
 import com.isaacconst.kiri.ui.telas.TelaAmigo
 import com.isaacconst.kiri.dados.ItemYt
@@ -190,6 +191,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
     val sessaoAudio by Ponte.sessaoAudio.collectAsStateWithLifecycle()
     val navegar by vm.navegar.collectAsStateWithLifecycle()
     val climas by vm.climas.collectAsStateWithLifecycle()
+    val sorteando by vm.sorteando.collectAsStateWithLifecycle()
     val amigo by vm.amigo.collectAsStateWithLifecycle()
     val categoria by vm.categoria.collectAsStateWithLifecycle()
     val atualizacao by vm.atualizacao.collectAsStateWithLifecycle()
@@ -257,7 +259,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val largo = maxWidth >= 600.dp
-                val comBarra = principal || rota == "playlist" || rota == "artista" || rota == "categoria" || rota == "amigo" || rota == "historico" || rota == "estatisticas"
+                val comBarra = principal || rota == "playlist" || rota == "artista" || rota == "categoria" || rota == "amigo" || rota == "historico" || rota == "estatisticas" || rota == "descobrir"
                 val selecionando = selecao.ativa && comBarra
                 val temMini = estado.atual != null && comBarra && !selecionando
                 val baixo = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -300,7 +302,17 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                                     yt = inicioYt, fotoConta = conta?.foto, aoAbrirItem = ::abrirItem, aoChip = { vm.carregarInicio(it) },
                                     recentes = recentes, aoHistorico = { nav.navigate("historico") },
                                     aoRetro = if (historico.size >= 10) ({ nav.navigate("retro") }) else null,
+                                    aoDescobrir = { nav.navigate("descobrir") },
                                     logado = conta != null, aoConectar = { nav.navigate("login") }, aoRecarregar = { vm.carregarInicio() },
+                                )
+                            }
+                            tela("descobrir") {
+                                LaunchedEffect(Unit) { vm.carregarClimas() }
+                                TelaDescobrir(
+                                    rodape, sorteando, aoVoltar = { nav.popBackStack() },
+                                    aoModo = { vm.descobrir(it); nav.navigate("playlist") },
+                                    aoClima = { climas.flatMap { it.itens }.randomOrNull()?.let { c -> vm.abrirCategoria(c); nav.navigate("categoria") } },
+                                    aoSortear = vm::sortearEDescobrir,
                                 )
                             }
                             tela("explorar") {
@@ -313,6 +325,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                                     aoTocarDepois = { menuDe = it }, aoAbrirItem = ::abrirItem,
                                     recentes = buscasRecentes, aoEsquecerBusca = { vm.esquecerBusca(it) },
                                     climas = climas, aoAbrirClima = { vm.abrirCategoria(it); nav.navigate("categoria") },
+                                    aoDescobrir = { nav.navigate("descobrir") },
                                     aoVoz = { cantarolando = true },
                                 )
                             }

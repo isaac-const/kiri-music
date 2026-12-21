@@ -107,6 +107,7 @@ fun TelaExplorar(
     climas: List<GrupoClimas> = emptyList(),
     aoAbrirClima: (Clima) -> Unit = {},
     aoVoz: () -> Unit = {},
+    aoDescobrir: (() -> Unit)? = null,
 ) {
     val busca = online.termo
     val musicasDaVez = online.musicas(if (online.filtro == FiltroBusca.Tudo) FiltroBusca.Musicas else online.filtro)
@@ -211,6 +212,7 @@ fun TelaExplorar(
             }
             if (online.carregandoMais) item { Carregando() }
         } else {
+            if (aoDescobrir != null) item(key = "descobrir") { CartaoDescobrir(aoDescobrir, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) }
             if (recentes.isNotEmpty()) {
                 item { TituloSecao("Buscas recentes") }
                 items(recentes, key = { "r-$it" }) { q ->
