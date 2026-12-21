@@ -69,6 +69,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -113,6 +114,8 @@ fun TelaExplorar(
     val musicasDaVez = online.musicas(if (online.filtro == FiltroBusca.Tudo) FiltroBusca.Musicas else online.filtro)
     ListaDaTela(if (busca.isNotBlank()) musicasDaVez else emptyList())
     val foco = remember { FocusRequester() }
+    // As buscas recentes só aparecem com o campo em foco, para a tela ficar mais limpa.
+    var campoEmFoco by remember { mutableStateOf(false) }
     val teclado = LocalSoftwareKeyboardController.current
     LaunchedEffect(focarBusca) { if (focarBusca) foco.requestFocus() }
     val lista = rememberLazyListState()
@@ -134,7 +137,7 @@ fun TelaExplorar(
                             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = { teclado?.hide() }),
-                            modifier = Modifier.fillMaxWidth().focusRequester(foco),
+                            modifier = Modifier.fillMaxWidth().focusRequester(foco).onFocusChanged { campoEmFoco = it.isFocused },
                         )
                     }
                     if (busca.isNotEmpty()) IconButton(onClick = { aoDigitar("") }) { Icon(Icons.Rounded.Close, "Limpar busca") }
@@ -213,7 +216,7 @@ fun TelaExplorar(
             if (online.carregandoMais) item { Carregando() }
         } else {
             if (aoDescobrir != null) item(key = "descobrir") { CartaoDescobrir(aoDescobrir, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) }
-            if (recentes.isNotEmpty()) {
+            if (recentes.isNotEmpty() && campoEmFoco) {
                 item { TituloSecao("Buscas recentes") }
                 items(recentes, key = { "r-$it" }) { q ->
                     ListItem(
