@@ -59,6 +59,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -85,7 +86,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -99,6 +99,23 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.isaacconst.kiri.EstadoTocador
+import androidx.compose.animation.core.EaseOutCubic
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.roundToInt
 import com.isaacconst.kiri.dados.Ajustes
 import com.isaacconst.kiri.dados.ModoLetra
 import com.isaacconst.kiri.ui.Capa
@@ -124,6 +141,10 @@ private fun linhaAtual(estado: EstadoTocador): Int {
     return letra.indexOfLast { it.inicioMs <= pos }
 }
 
+/** Quanto a linha cantada cresce (por escala, sem refazer o layout) e onde ela para na tela. */
+private const val ESCALA_FOCO = 0.26f
+private const val POSICAO_FOCO = 0.24f
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TelaLetras(
@@ -138,22 +159,74 @@ fun TelaLetras(
     val escala = listOf(0.85f, 1f, 1.2f)[tamanho]
     val atual = linhaAtual(estado)
     val lista = rememberLazyListState()
-    val alturaTela = with(LocalDensity.current) { 220.dp.roundToPx() }
     // Segurar uma linha começa a escolher trechos para compartilhar como imagem (até 4 linhas).
     val escolhidas = remember(musica.id) { mutableStateListOf<Int>() }
     var cartao by remember { mutableStateOf(false) }
-    LaunchedEffect(atual, musica.id) { if (atual >= 0 && escolhidas.isEmpty()) lista.animateScrollToItem(atual, -alturaTela) }
+    val atualAgora by rememberUpdatedState(atual)
+    val escolhendo by rememberUpdatedState(escolhidas.isNotEmpty())
+    val temLetra = musica.letra.isNotEmpty()
+
+    // A rolagem não pula de linha em linha: a cada quadro a lista anda uma fração do que falta até a
+    // linha cantada ficar na posição de foco, então o movimento é contínuo e desacelera sozinho.
+    // Mexer na lista com o dedo pausa o acompanhamento por alguns segundos.
+    LaunchedEffect(musica.id, temLetra) {
+        if (!temLetra) return@LaunchedEffect
+        var anterior = withFrameNanos { it }
+        var pausaAte = 0L
+        while (true) {
+            val t = withFrameNanos { it }
+            val dt = ((t - anterior) / 1_000_000_000f).coerceIn(0f, 0.1f)
+            anterior = t
+            if (lista.isScrollInProgress) { pausaAte = t + 3_500_000_000L; continue }
+            if (t < pausaAte || escolhendo || atualAgora < 0) continue
+            val dados = lista.layoutInfo
+            val altura = dados.viewportSize.height
+            if (altura <= 0) continue
+            val alvo = altura * POSICAO_FOCO
+            val item = dados.visibleItemsInfo.firstOrNull { it.index == atualAgora }
+            if (item == null || abs(item.offset - alvo) > altura) {
+                lista.scrollToItem(atualAgora, -alvo.roundToInt())
+                continue
+            }
+            val falta = item.offset - alvo
+            if (abs(falta) < 0.6f) continue
+            lista.scrollBy(falta * (1f - exp(-dt / 0.22f)))
+        }
+    }
 
     Box(Modifier.fillMaxSize().background(c.surface)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().align(Alignment.TopCenter).widthIn(max = 640.dp)) {
-            Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Capa(musica, Modifier.size(44.dp), CircleShape)
-                Column(Modifier.weight(1f)) {
-                    Text(musica.titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(musica.artista, style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+            // Arrastar o cabeçalho para baixo também fecha a letra.
+            var puxado by remember { mutableFloatStateOf(0f) }
+            Column(
+                Modifier.pointerInput(Unit) {
+                    detectVerticalDragGestures(onDragEnd = { if (puxado > 56.dp.toPx()) aoFechar(); puxado = 0f }, onDragCancel = { puxado = 0f }) { m, d -> m.consume(); puxado += d }
+                },
+            ) {
+                Row(Modifier.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = aoFechar) { Icon(Icons.Rounded.KeyboardArrowDown, "Voltar para a música") }
+                    Spacer(Modifier.weight(1f))
+                    SingleChoiceSegmentedButtonRow(Modifier.width(220.dp)) {
+                        SegmentedButton(false, aoFechar, SegmentedButtonDefaults.itemShape(0, 2), icon = {}, label = { Text("Música") })
+                        SegmentedButton(true, {}, SegmentedButtonDefaults.itemShape(1, 2), icon = {}, label = { Text("Letra") })
+                    }
+                    Spacer(Modifier.weight(1f))
+                    IconButton(onClick = { opcoes = true }) { Icon(Icons.Rounded.Tune, "Opções da letra") }
                 }
-                IconButton(onClick = { opcoes = true }) { Icon(Icons.Rounded.Tune, "Opções da letra") }
-                IconButton(onClick = aoFechar) { Icon(Icons.Rounded.KeyboardArrowDown, "Fechar a letra") }
+                Row(Modifier.padding(start = 20.dp, end = 12.dp, top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Capa(musica, Modifier.size(44.dp), RoundedCornerShape(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(musica.titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(musica.artista, style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    FilledTonalIconButton(onClick = aoTocarPausar, Modifier.size(48.dp)) {
+                        Icon(if (estado.tocando) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (estado.tocando) "Pausar" else "Tocar")
+                    }
+                }
+                LinearProgressIndicator(
+                    progress = { estado.progresso }, Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(3.dp).clip(CircleShape),
+                    color = c.primary, trackColor = c.surfaceContainerHighest, gapSize = 0.dp, drawStopIndicator = {},
+                )
             }
             if (escolhidas.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (escolhidas.size == 1) "1 linha" else "${escolhidas.size} linhas", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
@@ -169,56 +242,65 @@ fun TelaLetras(
                 }
             } else if (musica.letra.isEmpty()) {
                 Vazio("Sem letra sincronizada", "Nenhuma letra sincronizada encontrada para esta música.")
-            } else LazyColumn(
-                state = lista, modifier = Modifier.fillMaxWidth().weight(1f),
-                contentPadding = PaddingValues(start = 26.dp, end = 26.dp, top = 18.dp, bottom = 200.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                itemsIndexed(musica.letra) { i, l ->
-                    val agora = i == atual
-                    val passou = i < atual
-                    val alfa by animateFloatAsState(if (passou) .78f else 1f, label = "alfa")
-                    val corPrincipal by animateColorAsState(if (agora) c.onSurface else c.onSurfaceVariant, label = "cor")
-                    val corApoio by animateColorAsState(if (agora) c.primary else c.onSurfaceVariant, label = "apoio")
-                    val romajiGrande = ajustes.modoLetra == ModoLetra.RomajiGrande
-                    // Sem romaji (letras de fora ainda não convertidas), o texto original vira a linha grande.
-                    val grande = if (romajiGrande) l.romaji.ifBlank { l.kana } else l.kana
-                    val pequeno = when {
-                        l.romaji.isBlank() -> ""
-                        romajiGrande -> l.kana
-                        else -> l.romaji
-                    }
-                    // A linha atual cresce com mola; as outras voltam ao tamanho normal.
-                    val foco by animateFloatAsState(if (agora) 1f else 0f, spring(dampingRatio = .82f, stiffness = Spring.StiffnessMediumLow), label = "foco")
-                    val marcada = i in escolhidas
-                    Column(
-                        Modifier.fillMaxWidth().alpha(alfa)
-                            .then(if (marcada) Modifier.clip(RoundedCornerShape(16.dp)).background(c.secondaryContainer) else Modifier)
-                            .combinedClickable(
-                                interactionSource = null, indication = null,
-                                onLongClick = { if (marcada) escolhidas.remove(i) else if (escolhidas.size < 4) escolhidas.add(i) },
-                                onLongClickLabel = "Escolher para compartilhar",
-                            ) {
-                                when {
-                                    escolhidas.isEmpty() -> aoBuscarMs(l.inicioMs)
-                                    marcada -> escolhidas.remove(i)
-                                    escolhidas.size < 4 -> escolhidas.add(i)
+            } else BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                val folgaInferior = maxHeight * 0.62f
+                LazyColumn(
+                    state = lista, modifier = Modifier.fillMaxSize(),
+                    // A direita fica livre para a linha cantada crescer sem passar da borda.
+                    contentPadding = PaddingValues(start = 26.dp, end = 26.dp, top = 18.dp, bottom = folgaInferior),
+                    verticalArrangement = Arrangement.spacedBy(22.dp),
+                ) {
+                    itemsIndexed(musica.letra, key = { i, _ -> i }) { i, l ->
+                        val agora = i == atual
+                        val passou = i < atual
+                        // Um só valor guia tamanho e cor, então só a linha que muda de estado é redesenhada.
+                        val foco by animateFloatAsState(if (agora) 1f else 0f, tween(320, easing = EaseOutCubic), label = "foco")
+                        val romajiGrande = ajustes.modoLetra == ModoLetra.RomajiGrande
+                        // Sem romaji (letras de fora ainda não convertidas), o texto original vira a linha grande.
+                        val grande = if (romajiGrande) l.romaji.ifBlank { l.kana } else l.kana
+                        val pequeno = when {
+                            l.romaji.isBlank() -> ""
+                            romajiGrande -> l.kana
+                            else -> l.romaji
+                        }
+                        val marcada = i in escolhidas
+                        val apagada = if (passou) 0.72f else 1f
+                        val corPrincipal = lerp(c.onSurfaceVariant, c.onSurface, foco).copy(alpha = apagada + (1f - apagada) * foco)
+                        val corApoio = lerp(c.onSurfaceVariant, c.primary, foco).copy(alpha = apagada + (1f - apagada) * foco)
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .padding(end = (maxWidth - 52.dp) * (ESCALA_FOCO / (1f + ESCALA_FOCO)))
+                                .graphicsLayer {
+                                    val k = 1f + ESCALA_FOCO * foco
+                                    scaleX = k; scaleY = k; transformOrigin = TransformOrigin(0f, 0.5f)
                                 }
-                            }
-                            .padding(horizontal = if (marcada) 10.dp else 0.dp, vertical = if (marcada) 6.dp else 0.dp),
-                    ) {
-                        if (pequeno.isNotEmpty()) Text(pequeno, fontSize = (14 + 2 * foco).sp * escala, color = corApoio, fontWeight = if (agora) FontWeight.SemiBold else FontWeight.Medium)
-                        Text(
-                            grande, fontSize = (24 + 10 * foco).sp * escala, lineHeight = (29 + 11 * foco).sp * escala,
-                            fontWeight = if (agora) FontWeight.ExtraBold else FontWeight.Bold, color = corPrincipal, letterSpacing = (-0.3).sp,
-                            // Japonês não tem espaço: quebra por frase para não partir palavras no meio.
-                            style = LocalTextStyle.current.copy(lineBreak = LineBreak(LineBreak.Strategy.Balanced, LineBreak.Strictness.Strict, LineBreak.WordBreak.Phrase)),
-                            modifier = Modifier.padding(top = 2.dp),
-                        )
-                        if (ajustes.traducao && l.traducao.isNotBlank()) Text(l.traducao, Modifier.padding(top = 6.dp), fontSize = 15.sp * escala, color = c.onSurfaceVariant)
+                                .then(if (marcada) Modifier.clip(RoundedCornerShape(16.dp)).background(c.secondaryContainer) else Modifier)
+                                .combinedClickable(
+                                    interactionSource = null, indication = null,
+                                    onLongClick = { if (marcada) escolhidas.remove(i) else if (escolhidas.size < 4) escolhidas.add(i) },
+                                    onLongClickLabel = "Escolher para compartilhar",
+                                ) {
+                                    when {
+                                        escolhidas.isEmpty() -> aoBuscarMs(l.inicioMs)
+                                        marcada -> escolhidas.remove(i)
+                                        escolhidas.size < 4 -> escolhidas.add(i)
+                                    }
+                                }
+                                .padding(horizontal = if (marcada) 10.dp else 0.dp, vertical = if (marcada) 6.dp else 0.dp),
+                        ) {
+                            if (pequeno.isNotEmpty()) Text(pequeno, fontSize = 14.sp * escala, color = corApoio, fontWeight = FontWeight.Medium)
+                            Text(
+                                grande, fontSize = 25.sp * escala, lineHeight = 30.sp * escala,
+                                fontWeight = FontWeight.Bold, color = corPrincipal, letterSpacing = (-0.3).sp,
+                                // Japonês não tem espaço: quebra por frase para não partir palavras no meio.
+                                style = LocalTextStyle.current.copy(lineBreak = LineBreak(LineBreak.Strategy.Balanced, LineBreak.Strictness.Strict, LineBreak.WordBreak.Phrase)),
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                            if (ajustes.traducao && l.traducao.isNotBlank()) Text(l.traducao, Modifier.padding(top = 6.dp), fontSize = 14.sp * escala, color = c.onSurfaceVariant)
+                        }
                     }
+                    item { Text(musica.fonteLetra, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp)) }
                 }
-                item { Text(musica.fonteLetra, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp)) }
             }
         }
         if (opcoes) OpcoesLetra(
@@ -226,19 +308,6 @@ fun TelaLetras(
             aoTamanho = { tamanho = it }, aoMudarAjustes = aoMudarAjustes, aoTrocarFonte = aoTrocarFonte, aoAtraso = aoAtraso, aoFechar = { opcoes = false },
         )
         if (cartao) FolhaCartaoLetra(musica, escolhidas.sorted().mapNotNull { musica.letra.getOrNull(it) }, ajustes, aoFechar = { cartao = false; escolhidas.clear() })
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(150.dp).background(Brush.verticalGradient(0f to Color.Transparent, 0.6f to c.surface)))
-        Surface(
-            shape = RoundedCornerShape(32.dp), color = c.surfaceContainerHigh, shadowElevation = 6.dp,
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp).widthIn(max = 560.dp).fillMaxWidth(),
-        ) {
-            Row(Modifier.padding(start = 18.dp, end = 10.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(tempo(estado.posicaoMs), fontSize = 13.sp, color = c.onSurfaceVariant)
-                LinearWavyProgressIndicator(progress = { estado.progresso }, modifier = Modifier.weight(1f).height(16.dp))
-                Surface(onClick = aoTocarPausar, shape = RoundedCornerShape(26.dp), color = c.primary, contentColor = c.onPrimary, modifier = Modifier.size(64.dp, 52.dp)) {
-                    Box(contentAlignment = Alignment.Center) { Icon(if (estado.tocando) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (estado.tocando) "Pausar" else "Tocar", Modifier.size(30.dp)) }
-                }
-            }
-        }
     }
 }
 
