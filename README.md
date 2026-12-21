@@ -1,0 +1,168 @@
+<p align="center"><img src="docs/logo.png" width="128" alt="Kiri Music logo: a smiling cloud wearing headphones"></p>
+
+<h1 align="center">Kiri Music</h1>
+
+<p align="center">A Material 3 Expressive music player for Android, made for listening to Japanese music with romaji lyrics.</p>
+
+> **Status: preview.** Plays YouTube Music, downloaded songs and files on the phone, with synced lyrics, automatic romaji and translation.
+
+## Screenshots
+
+| Home | Player | Lyrics |
+| --- | --- | --- |
+| <img src="docs/capturas/inicio.png" width="240"> | <img src="docs/capturas/player.png" width="240"> | <img src="docs/capturas/letras.png" width="240"> |
+
+| Library | Explore | Queue |
+| --- | --- | --- |
+| <img src="docs/capturas/biblioteca.png" width="240"> | <img src="docs/capturas/explorar.png" width="240"> | <img src="docs/capturas/fila.png" width="240"> |
+
+| Appearance | Song menu | Settings |
+| --- | --- | --- |
+| <img src="docs/capturas/aparencia.png" width="240"> | <img src="docs/capturas/menu.png" width="240"> | <img src="docs/capturas/ajustes.png" width="240"> |
+
+## Features
+
+### YouTube Music
+- Sign in with your Google account on Google's own page inside the app. Kiri never sees your password; it keeps only the session cookie, encrypted with a key from the Android Keystore.
+- Home has the Kiri logo and name at the top, with small search and account buttons. It shows YouTube Music's own sections and mood chips, with the first album row as a carousel, and a Recently played row.
+- Explore searches YouTube Music with filters for everything, songs, videos, artists, albums and playlists. Suggestions appear while you type, and each filtered list loads more results as you scroll. The last ten searches stay to repeat or delete.
+- Without a search, Explore shows YouTube Music's moods and genres, each opening a page with its playlists, songs and artists.
+- Albums, artists and playlists open in their own screens.
+- Tapping a search result starts that song's radio, so the queue keeps going with similar songs.
+- Library shows your liked songs, playlists, saved albums and followed artists. Liking a song in Kiri also likes it on YouTube Music.
+- Songs stream through [InnerTubeX](https://github.com/MetrolistGroup/innertubex), the same InnerTube client used by Muzza and Metrolist.
+
+### Downloads and local files
+- Download a song, or a whole playlist or album, to listen without internet. Downloads keep their cover and show in Library > Downloads with the space they use.
+- A download is saved only after its size is checked, and broken or leftover files are cleaned when the app starts.
+- Library > On this device plays the music files already on the phone, after you allow access.
+
+### Playlists
+- Create playlists inside the app and add any song to them: YouTube Music, downloaded or local.
+- Search inside a playlist and sort it by title, artist or length.
+- Hold a song anywhere, or use the menu in the player, to play it next, start its radio, add it to a playlist, open its artist, share its link, download it or remove it.
+- Select several songs at once: choose Select from the song menu or the playlist header, then add them to a playlist, play them next, download them or remove them together. Select all is one tap.
+- App playlists have an Add songs screen that searches YouTube Music and lists your recently played, liked, downloaded and local songs, hiding the ones already in the playlist.
+- Rename app playlists.
+
+### Playback
+- Plays in the background with Media3, with a media notification and lock screen, headset and Bluetooth controls.
+- Audio is fetched in bounded byte ranges so streams do not stall.
+- Settings > Playback and audio: high quality or data saver, even volume between songs (from YouTube's loudness data), skip silence, and resume where you stopped.
+- The queue and position are saved, so reopening the app brings back the same song at the same second.
+- Endless radio: when a queue is about to end, similar songs are added so the music does not stop. A song that fails to load is skipped.
+- Songs you play are kept on the phone (up to a limit you choose, 1 GB by default). Playing them again uses no data, and a fully kept song plays offline.
+- Playback speed (0.5x to 2x) and pitch in semitones.
+- Equalizer with presets (flat, bass, treble, vocal, pop, rock, electronic, acoustic, night) and bass boost, applied only to Kiri. The bands are a curve with a point per band: drag a point up or down, and a label shows the dB. Points snap to zero, the curve animates between presets, and a fine-tune list with sliders is one tap away. The system equalizer can also be opened.
+- The notification has a like button next to the playback controls.
+- Optional: stop playback when Kiri is swiped away from recent apps.
+
+### Open with Kiri
+- YouTube Music and YouTube links (songs, playlists, albums and channels) open in Kiri, also when shared from another app. A song link starts its radio.
+
+### Adaptive color
+- The whole app takes its colors from the cover of the song that is playing, and fades smoothly when the song changes.
+- Turn it off to use a fixed color instead: blue (default), peach, green or amber.
+- Three intensities (soft, vibrant, expressive), light, dark or system theme, and a pure black mode.
+
+### Lyrics
+- Synced lyrics from four sources, searched at the same time: [LrcLib](https://lrclib.net), NetEase Cloud Music, KuGou and YouTube Music. Kiri picks one automatically, and you can switch source from the lyrics screen or set a preferred one in Settings.
+- Automatic romaji for Japanese lyrics, made on the phone with the Kuromoji dictionary (Hepburn, with particles read as wa, e and o). NetEase and KuGou often ship their own romaji; Kiri uses it when its own reading is unsure, or always if you choose so.
+- Optional translation into Portuguese under each line.
+- Romaji and the original text appear only for Japanese lyrics (detected from the kana in the lines; lyrics with only kanji are treated as Chinese and get no romaji). Other songs show just the lyrics.
+- Large romaji with the kana above it, or large original text with romaji below. Japanese lines wrap by phrase, so words are not split.
+- The line being sung grows and brightens with a spring; there is no per-word coloring, because the timing is per line.
+- Tap a line to jump to it. One options sheet (the sliders icon) holds the large text choice, translation, text size, timing in 0.1 s steps and the lyrics source.
+- Hold a line to pick up to four lines and share them as an image card with the cover, the lyrics (with romaji or kana) and a choice of three colors.
+- Lyrics found once are kept on the phone (up to 400 songs), so they open at once and work offline. Settings shows the space used and clears it.
+
+### Player
+- Cover in the shape you pick (cookie, arch or square), a wavy progress bar you can drag, like button, shuffle and repeat.
+- Swipe up anywhere on the player and the queue slides up following your finger (it also opens from the Queue button). Swipe down to close the player, which follows the finger too.
+- The five playback buttons shrink together on narrow screens, so shuffle and repeat never leave the screen.
+- Cover and title slide to the side when the song changes (next from the right, previous from the left); play and pause swap with a spring, and the like button bounces.
+- Lyrics, sleep timer and sound settings in bottom sheets.
+- Queue: drag a song by its handle to reorder, swipe left to remove, clear everything after the current song, or save the whole queue as a playlist.
+- Queue modes, as chips on top of the queue: Default (YouTube Music radio), Discover (songs not in your history or likes), Same artist, and Favorites (your likes, shuffled). The mode applies to what Kiri adds on its own; switching replaces only those songs, never the ones you picked. A default mode is also set in Settings > Playback and audio.
+- Sleep timer from 5 minutes to 1 hour and a half, or at the end of the current song. The volume fades out over the last minute.
+- Swipe the mini player sideways to change song. Long titles scroll slowly in the player and the mini player.
+- The mini player comes in four styles, picked in Appearance with a live preview: card (floating, with a progress ring), bar (edge to edge above the navigation, with a thin progress line), pill (round spinning cover) and expressive (song color, cookie play button and a wavy progress line).
+
+### History and statistics
+- Every song heard for at least 30 seconds goes into the history, grouped by day with the time listened. History can be paused or cleared.
+- Statistics for 7 days, 30 days, 12 months or all time: listening time, top songs, top artists and the hour you listen most.
+
+### Retrospective
+- A story-style recap for any year, any month or all time, picked from the periods that have listening history.
+- Pages: minutes listened (compared with the previous month or year), a month-by-month or day-by-day chart, top artists, top songs, new artists discovered, the time and day you listen most, and a listening profile.
+- Pages advance on their own like stories. Tap the sides to go back or forward, and hold to pause. Text rises in one item at a time, numbers count up, chart bars grow and background shapes turn slowly.
+- The last page is a summary card that can be shared as an image.
+- Invite friends with a short code. When a friend shares their code with Kiri, or pastes it in the retrospective, Kiri shows how much your taste matches, the artists and songs you share, and plays a mix of both.
+- Opens from Statistics, and from a card on Home once there is enough history.
+
+### Backup, storage and updates
+- Back up app playlists, history, recent searches and all settings to a JSON file, and restore it on another phone.
+- Storage screen with the space used by kept songs, lyrics and downloads, and buttons to clear them.
+- Settings > Updates looks for a newer GitHub release, on demand and when the app opens (at most every 6 hours, with a dot on the Settings tab). Kiri downloads the release APK, checks its size, SHA-256, package name and signing key, and hands it to Android's installer. Android asks once to let Kiri install apps, and asks to confirm each update.
+- For a private repository, paste a read-only fine-grained GitHub token (Contents: read) in the same screen. It is encrypted with the Android Keystore and never goes into a backup.
+
+### Performance
+- Covers in lists are requested at the size they are shown, not full size.
+- Only the playing song's colors are computed at start, and the Japanese dictionary loads in the background a few seconds after launch.
+
+### Voice search
+- The microphone in Explore's search field listens to a few sung or spoken words and turns them into a search, using Android's own speech recognition. Pick the language (automatic, Portuguese, English, Japanese or Spanish). The audio goes to the phone's speech recognizer (Google's, on most phones); Kiri itself stores no audio.
+- It recognizes words, not a hummed melody: matching a hum needs a melody database, which only paid services offer.
+
+### Library
+- Two columns on every phone, for playlists, albums, artists, downloads and files on the device. Songs can be shown as a grid of covers or as a list, with a toggle.
+
+### Navigation
+- Home, Explore, Library and Settings in the navigation bar, with a mini player above it that slides in and out.
+- Tabs slide sideways in the direction of the tab you pick; detail pages enter from the right while the page behind steps back a little. No fades.
+- Cards sink slightly when pressed, and lists animate when items move.
+- On tablets and wide screens the bar becomes a side rail.
+- A fresh install is empty: no sample playlists or songs. Without an account, Home shows YouTube Music's public sections and a card to connect.
+
+## Roadmap
+
+1. ~~Project, Expressive theme, adaptive navigation and screens~~
+2. ~~Playback with Media3, YouTube Music sign-in and library~~
+3. ~~Lyrics sources, automatic romaji and translation~~
+4. ~~YouTube Music home, albums, artists, radio and two-way likes~~
+5. ~~Downloads, local files and app playlists~~
+6. ~~Multi-select, queue editing, audio quality, even volume and resume~~
+7. ~~Equalizer, speed, history, statistics, backup and link opening~~
+8. ~~Search filters, moods and genres, mini player styles and retrospective~~
+9. ~~Yearly and monthly retrospective, graphic equalizer and lyric cards~~
+10. ~~Voice search, queue modes, two-column Library and new animations~~
+11. ~~YouTube Music only, and in-app updates~~
+12. Crossfade, Android Auto, home screen widget, melody (humming) search
+
+## Build
+
+Requirements: Android SDK with platform 37, JDK 17 or newer.
+
+```sh
+./gradlew :app:assembleDebug
+```
+
+The APK is written to `app/build/outputs/apk/debug/`. Minimum Android version is 9 (API 28).
+
+Release builds are signed with a key kept outside the repository, read from `~/.config/kiri-assinatura/assinatura.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`). Without that file, `assembleRelease` falls back to the debug key.
+
+A release is a GitHub Release tagged `vX.Y.Z` with the signed APK attached. The in-app updater compares that tag with the installed `versionName`, and Android only accepts an APK signed with the same key as the installed app. Debug builds install next to the final app as `com.isaacconst.kiri.debug`.
+
+## Tech stack
+
+- Kotlin and Jetpack Compose with Material 3 Expressive
+- [MaterialKolor](https://github.com/jordond/MaterialKolor) for dynamic color from covers
+- [InnerTubeX](https://github.com/MetrolistGroup/innertubex) for YouTube Music, Media3 for playback, Coil for covers
+- [Kuromoji](https://github.com/atilika/kuromoji) (IPADIC) for Japanese readings
+- Navigation Compose and DataStore for settings
+
+## License
+
+Kiri Music is licensed under the [GNU General Public License v3.0](LICENSE). It builds on InnerTubeX, which is GPL-3.0.
+
+Kiri Music is not affiliated with YouTube or Google.

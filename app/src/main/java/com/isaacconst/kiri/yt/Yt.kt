@@ -1,0 +1,306 @@
+package com.isaacconst.kiri.yt
+
+import android.content.Context
+import android.webkit.CookieManager
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.isaacconst.kiri.dados.ContaYt
+import com.isaacconst.kiri.dados.LinhaLetra
+import com.isaacconst.kiri.dados.Musica
+import com.isaacconst.kiri.dados.Origem
+import com.isaacconst.kiri.dados.Playlist
+import com.metrolist.innertubex.InnerTube
+import com.metrolist.innertubex.bodyAsJsonObjectLimited
+import com.metrolist.innertubex.models.YouTubeClient
+import com.metrolist.innertubex.pages.AlbumItem
+import com.metrolist.innertubex.pages.ArtistItem
+import com.metrolist.innertubex.pages.PlaylistItem
+import com.metrolist.innertubex.pages.YTItem
+import com.metrolist.innertubex.pages.albumPage
+import com.metrolist.innertubex.pages.artistPage
+import com.metrolist.innertubex.pages.home
+import com.metrolist.innertubex.pages.watchQueue
+import com.isaacconst.kiri.dados.ChipYt
+import com.isaacconst.kiri.dados.ItemYt
+import com.isaacconst.kiri.dados.PaginaArtista
+import com.isaacconst.kiri.dados.PaginaInicio
+import com.isaacconst.kiri.dados.SecaoYt
+import com.isaacconst.kiri.dados.TipoItem
+import com.metrolist.innertubex.pages.SearchFilter
+import com.metrolist.innertubex.pages.BrowseLink
+import com.metrolist.innertubex.pages.PageContinuation
+import com.metrolist.innertubex.pages.moodsAndGenres
+import com.metrolist.innertubex.pages.moreSearchResults
+import com.isaacconst.kiri.dados.Clima
+import com.isaacconst.kiri.dados.GrupoClimas
+import com.metrolist.innertubex.pages.SongItem
+import com.metrolist.innertubex.pages.browsePage
+import com.metrolist.innertubex.pages.moreItems
+import com.metrolist.innertubex.pages.playlistPage
+import com.metrolist.innertubex.pages.searchPage
+import com.metrolist.innertubex.pages.syncedLyricsForVideo
+import io.ktor.client.HttpClient
+import com.metrolist.innertubex.models.YouTubeLocale
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.json.Json
+import io.ktor.client.engine.okhttp.OkHttp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+
+private val Context.contaYt by preferencesDataStore("conta_yt")
+
+/**
+ * Acesso ao YouTube Music pela InnerTube (a API interna que o próprio site usa), por meio da
+ * biblioteca InnerTubeX. A sessão é o cookie do login feito na tela do Google dentro do app.
+ */
+object Yt {
+    /**
+     * A InnerTubeX manda os corpos dos pedidos com login (conta, curtir) como objetos e espera que o
+     * cliente já saiba convertê-los em JSON, como no Metrolist.
+     */
+    val http: HttpClient by lazy {
+        HttpClient(OkHttp) {
+            install(ContentNegotiation) {
+                json(Json { isLenient = true; ignoreUnknownKeys = true; explicitNulls = false; encodeDefaults = true })
+            }
+        }
+    }
+    // O app é em português: títulos e seções do YouTube Music vêm em português, com o país do aparelho.
+    val innerTube: InnerTube by lazy {
+        InnerTube(httpClient = http).apply { locale = YouTubeLocale(gl = java.util.Locale.getDefault().country.ifBlank { "BR" }, hl = "pt-BR") }
+    }
+
+    private val _conta = MutableStateFlow<ContaYt?>(null)
+    val conta = _conta.asStateFlow()
+
+    private val COOKIE = stringPreferencesKey("cookie")
+    private val NOME = stringPreferencesKey("nome")
+    private val EMAIL = stringPreferencesKey("email")
+    private val FOTO = stringPreferencesKey("foto")
+
+    /** Abre a sessão salva, se houver. */
+    suspend fun iniciar(context: Context) = withContext(Dispatchers.IO) {
+        val p = context.contaYt.data.first()
+        val cookie = p[COOKIE]?.let(Cofre::decifrar)
+        if (cookie.isNullOrBlank() || p[NOME] == null) return@withContext
+        usarCookie(cookie)
+        _conta.value = ContaYt(p[NOME]!!, p[EMAIL], p[FOTO])
+    }
+
+    /** Valida o cookie pedindo os dados da conta; só salva se a conta responder. */
+    suspend fun entrar(context: Context, cookie: String): Result<ContaYt> = withContext(Dispatchers.IO) {
+        runCatching {
+            require("SAPISID" in cookie) { "Login incompleto" }
+            usarCookie(cookie)
+            val conta = lerConta() ?: error("Conta não encontrada")
+            context.contaYt.edit {
+                it[COOKIE] = Cofre.cifrar(cookie)
+                it[NOME] = conta.nome
+                conta.email?.let { e -> it[EMAIL] = e } ?: it.remove(EMAIL)
+                conta.foto?.let { f -> it[FOTO] = f } ?: it.remove(FOTO)
+            }
+            _conta.value = conta
+            conta
+        }.onFailure { android.util.Log.w("KiriYt", "entrar falhou", it); innerTube.replaceSession(null, null, null, "0", useLoginForBrowse = false) }
+    }
+
+    suspend fun sair(context: Context) = withContext(Dispatchers.IO) {
+        innerTube.replaceSession(null, null, null, "0", useLoginForBrowse = false)
+        context.contaYt.edit { it.clear() }
+        _conta.value = null
+        withContext(Dispatchers.Main) { CookieManager.getInstance().removeAllCookies(null) }
+    }
+
+    private fun usarCookie(cookie: String) =
+        innerTube.replaceSession(cookie = cookie, visitorData = null, dataSyncId = null, authUser = "0", useLoginForBrowse = true)
+
+    private suspend fun lerConta(): ContaYt? {
+        val raiz = innerTube.accountMenu(YouTubeClient.WEB_REMIX).bodyAsJsonObjectLimited(1 shl 20)
+        val h = achar(raiz, "activeAccountHeaderRenderer") as? JsonObject
+            ?: run { android.util.Log.w("KiriYt", "menu da conta sem cabeçalho"); return null }
+        fun texto(k: String) = ((h[k] as? JsonObject)?.get("runs") as? JsonArray)
+            ?.firstOrNull()?.let { (it as JsonObject)["text"] as? JsonPrimitive }?.contentOrNull
+        val foto = ((h["accountPhoto"] as? JsonObject)?.get("thumbnails") as? JsonArray)
+            ?.lastOrNull()?.let { (it as JsonObject)["url"] as? JsonPrimitive }?.contentOrNull
+        return ContaYt(texto("accountName") ?: return null, texto("email"), foto)
+    }
+
+    private fun achar(e: JsonElement, chave: String): JsonElement? = when (e) {
+        is JsonObject -> e[chave] ?: e.values.firstNotNullOfOrNull { achar(it, chave) }
+        is JsonArray -> e.firstNotNullOfOrNull { achar(it, chave) }
+        else -> null
+    }
+
+    /** Músicas marcadas com Gostei, página por página, até [limite]. */
+    suspend fun curtidas(limite: Int = 1000): List<Musica> = musicasDaPlaylist("LM", limite)
+
+    suspend fun musicasDaPlaylist(id: String, limite: Int = 1000): List<Musica> = withContext(Dispatchers.IO) {
+        val pagina = innerTube.playlistPage(id, setLogin = true) ?: return@withContext emptyList()
+        val itens = pagina.items.items.filterIsInstance<SongItem>().toMutableList()
+        var cont = pagina.items.continuation
+        while (cont != null && itens.size < limite) {
+            val mais = innerTube.moreItems(cont, setLogin = true)
+            val novas = mais.items.filterIsInstance<SongItem>()
+            if (novas.isEmpty()) break
+            itens += novas
+            cont = mais.continuation
+        }
+        itens.map { it.paraMusica() }
+    }
+
+    /** Nome e capa de uma playlist aberta por link. */
+    suspend fun infoPlaylist(id: String): Pair<String, String?>? = withContext(Dispatchers.IO) {
+        innerTube.playlistPage(id, setLogin = true)?.playlist?.let { it.title to it.thumbnail?.let(::capaGrande) }
+    }
+
+    /** Playlists salvas na biblioteca da conta (as criadas e as seguidas). */
+    suspend fun playlists(): List<Playlist> = withContext(Dispatchers.IO) {
+        innerTube.browsePage("FEmusic_liked_playlists", setLogin = true).sections.flatMap { it.items }
+            .filterIsInstance<PlaylistItem>()
+            .filter { it.playlistId != "LM" && it.playlistId != "SE" }
+            .map { Playlist(it.title, it.subtitle ?: it.author?.name.orEmpty(), 0, Origem.YtMusic, 0, id = it.playlistId, capaUrl = it.thumbnail?.let(::capaGrande)) }
+    }
+
+    /** Artistas e álbuns que combinam com a busca (até 10 de cada). */
+    suspend fun buscarItens(termo: String, filtro: SearchFilter): List<ItemYt> = withContext(Dispatchers.IO) {
+        innerTube.searchPage(termo, filtro).items.mapNotNull { it.paraItem() }.take(10)
+    }
+
+    /** Uma página de resultados com um filtro; [mais] busca a próxima página. */
+    suspend fun buscarPagina(termo: String, filtro: SearchFilter): Pair<List<ItemYt>, PageContinuation?> = withContext(Dispatchers.IO) {
+        val p = innerTube.searchPage(termo, filtro)
+        p.items.mapNotNull { it.paraItem() } to p.continuation
+    }
+
+    suspend fun mais(c: PageContinuation): Pair<List<ItemYt>, PageContinuation?> = withContext(Dispatchers.IO) {
+        val p = innerTube.moreSearchResults(c)
+        p.items.mapNotNull { it.paraItem() } to p.continuation
+    }
+
+    /** Sugestões do YouTube Music enquanto a pessoa digita. */
+    suspend fun sugestoes(termo: String): List<String> = withContext(Dispatchers.IO) {
+        val raiz = innerTube.getSearchSuggestions(YouTubeClient.WEB_REMIX, termo, false).bodyAsJsonObjectLimited(1 shl 20)
+        val saida = mutableListOf<String>()
+        fun varrer(e: JsonElement) {
+            when (e) {
+                is JsonObject -> {
+                    val r = e["searchSuggestionRenderer"] as? JsonObject
+                    if (r != null) {
+                        val runs = ((r["suggestion"] as? JsonObject)?.get("runs") as? JsonArray).orEmpty()
+                        runs.joinToString("") { ((it as? JsonObject)?.get("text") as? JsonPrimitive)?.contentOrNull.orEmpty() }
+                            .takeIf { it.isNotBlank() }?.let(saida::add)
+                    } else e.values.forEach(::varrer)
+                }
+                is JsonArray -> e.forEach(::varrer)
+                else -> {}
+            }
+        }
+        varrer(raiz)
+        saida.distinct().take(8)
+    }
+
+    /** Climas e gêneros do YouTube Music, agrupados como no site. */
+    suspend fun climas(): List<GrupoClimas> = withContext(Dispatchers.IO) {
+        innerTube.moodsAndGenres().sections.mapNotNull { s ->
+            s.items.filterIsInstance<BrowseLink>().map { Clima(it.title, it.id, it.params, it.color) }
+                .takeIf { it.isNotEmpty() }?.let { GrupoClimas(s.title.orEmpty(), it) }
+        }
+    }
+
+    /** Página de um clima ou gênero: playlists, músicas e artistas em seções. */
+    suspend fun categoria(c: Clima): List<SecaoYt> = withContext(Dispatchers.IO) {
+        innerTube.browsePage(c.id, c.params, false).sections.mapNotNull { s ->
+            s.items.mapNotNull { it.paraItem() }.takeIf { it.isNotEmpty() }?.let { SecaoYt(s.title.orEmpty(), it) }
+        }
+    }
+
+    suspend fun buscar(termo: String): List<Musica> = withContext(Dispatchers.IO) {
+        innerTube.searchPage(termo, SearchFilter.SONGS).items.filterIsInstance<SongItem>().map { it.paraMusica() }
+    }
+
+    /** Letra sincronizada linha a linha, quando o YouTube Music tem. */
+    suspend fun letra(videoId: String): List<LinhaLetra> = withContext(Dispatchers.IO) {
+        innerTube.syncedLyricsForVideo(videoId)?.lines.orEmpty()
+            .filter { it.text.isNotBlank() }
+            .map { LinhaLetra(it.startMillis, it.text, "", "") }
+    }
+
+    // ---------- Início, álbuns, artistas e rádio ----------
+
+    suspend fun inicio(params: String? = null): PaginaInicio = withContext(Dispatchers.IO) {
+        val p = innerTube.home(params)
+        PaginaInicio(
+            chips = p.chips.map { ChipYt(it.title, it.params) },
+            secoes = p.sections.mapNotNull { s -> s.items.mapNotNull { it.paraItem() }.takeIf { it.isNotEmpty() }?.let { SecaoYt(s.title.orEmpty(), it) } },
+        )
+    }
+
+    /** Álbum: devolve título, artista e ano, capa e as músicas (que herdam a capa do álbum). */
+    suspend fun album(browseId: String): Triple<ItemYt, List<Musica>, List<SecaoYt>>? = withContext(Dispatchers.IO) {
+        val p = innerTube.albumPage(browseId) ?: return@withContext null
+        val capa = p.album.thumbnail?.let(::capaGrande)
+        val item = p.album.paraItem()!!
+        // Na página do álbum, o lugar do artista traz o número de reproduções: usa o artista do álbum.
+        val artistas = p.album.artists.joinToString(", ") { it.name }
+        val musicas = p.songs.map { it.paraMusica().let { m -> m.copy(capaUrl = m.capaUrl ?: capa, artista = artistas.ifBlank { m.artista }) } }
+        Triple(item, musicas, p.sections.mapNotNull { s -> s.items.mapNotNull { it.paraItem() }.takeIf { it.isNotEmpty() }?.let { SecaoYt(s.title.orEmpty(), it) } })
+    }
+
+    suspend fun artista(browseId: String): PaginaArtista? = withContext(Dispatchers.IO) {
+        val p = innerTube.artistPage(browseId) ?: return@withContext null
+        PaginaArtista(
+            p.artist.title, p.artist.thumbnail?.let(::capaGrande), p.subscriberCountText,
+            p.sections.mapNotNull { s -> s.items.mapNotNull { it.paraItem() }.takeIf { it.isNotEmpty() }?.let { SecaoYt(s.title.orEmpty(), it) } },
+        )
+    }
+
+    /** Rádio a partir de uma música: a fila automática que o YouTube Music monta. */
+    suspend fun radio(videoId: String): List<Musica> = withContext(Dispatchers.IO) {
+        innerTube.watchQueue(videoId = videoId, playlistId = "RDAMVM$videoId").items.items.map { it.paraMusica() }
+    }
+
+    suspend fun albunsSalvos(): List<ItemYt> = withContext(Dispatchers.IO) {
+        innerTube.browsePage("FEmusic_liked_albums", setLogin = true).sections.flatMap { it.items }.mapNotNull { it.paraItem() }
+    }
+
+    suspend fun artistasSalvos(): List<ItemYt> = withContext(Dispatchers.IO) {
+        innerTube.browsePage("FEmusic_library_corpus_track_artists", setLogin = true).sections.flatMap { it.items }.mapNotNull { it.paraItem() }
+    }
+
+    /** Marca ou desmarca "Gostei" na conta do YouTube Music. */
+    suspend fun curtir(videoId: String, sim: Boolean) = withContext(Dispatchers.IO) {
+        if (sim) innerTube.likeVideo(YouTubeClient.WEB_REMIX, videoId) else innerTube.unlikeVideo(YouTubeClient.WEB_REMIX, videoId)
+    }
+
+    private fun YTItem.paraItem(): ItemYt? = when (this) {
+        is SongItem -> ItemYt(TipoItem.Musica, id, title, artists.joinToString(", ") { it.name }, thumbnail?.let(::capaGrande), paraMusica())
+        is AlbumItem -> ItemYt(TipoItem.Album, id, title, listOfNotNull(artists.joinToString(", ") { it.name }.ifBlank { null }, year?.toString()).joinToString(" · "), thumbnail?.let(::capaGrande))
+        is PlaylistItem -> ItemYt(TipoItem.Playlist, playlistId, title, subtitle ?: author?.name.orEmpty(), thumbnail?.let(::capaGrande))
+        is ArtistItem -> ItemYt(TipoItem.Artista, id, title, subtitle.orEmpty(), thumbnail?.let(::capaGrande))
+        else -> null
+    }
+
+    private fun SongItem.paraMusica() = Musica(
+        id = id,
+        titulo = title,
+        artista = artists.joinToString(", ") { it.name },
+        capa = 0,
+        duracaoMs = (durationSeconds ?: 0) * 1000L,
+        videoId = id,
+        capaUrl = thumbnail?.let(::capaGrande),
+    )
+
+    /** As miniaturas vêm pequenas (60 px); o próprio servidor entrega maior se pedir. */
+    fun capaGrande(url: String): String =
+        url.replace(Regex("=w\\d+-h\\d+"), "=w544-h544").replace(Regex("=s\\d+"), "=s544")
+}

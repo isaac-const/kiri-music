@@ -1,0 +1,152 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [0.9.0] - 2026-12-21
+
+### Added
+- In-app updates: Settings > Updates finds the latest GitHub release, downloads the APK and opens Android's installer. The APK is checked (size, SHA-256, package, signing key) before install. A private repository works through a read-only token kept encrypted on the device and left out of backups.
+- Automatic check when the app opens, at most every 6 hours, with a dot on the Settings tab and a card in Settings when a version is waiting. It can be turned off.
+
+### Removed
+- Spotify playlist import and Spotify links. Kiri now focuses on YouTube Music. Playlists imported earlier stay in the app as app playlists.
+
+## [0.8.0] - 2026-12-21
+
+### Added
+- Voice search: the microphone in Explore turns sung or spoken words into a search.
+- Queue modes (default, discover, same artist, favorites), switchable from the queue and set as a default in Settings.
+- Swipe up on the player to open the queue, following the finger; swipe down to close the player.
+- Library shows songs as a grid of covers or a list, with a toggle.
+- Settings is now in the navigation bar.
+- Options sheet in the lyrics screen: large text choice, translation, text size, timing and source.
+- Animations: sideways tab transitions, spring mini player and selection bar, cover and title sliding on song change, press feedback on cards, bouncing like button.
+
+### Changed
+- Library uses two columns on every phone.
+- Lyrics: the sung line is highlighted as a whole, with no per-word coloring. Romaji and original text choices appear only for Japanese lyrics, and Chinese lyrics no longer get Japanese readings.
+- Transitions between screens no longer fade.
+- A fresh install starts empty, with no sample playlists, songs or likes.
+- Playback buttons shrink on narrow screens to fit.
+
+### Fixed
+- Text in Home cards no longer gets cut by the rounded corners.
+- Lyrics of a restored queue are requested when the app opens.
+- The debug build installs next to the release one, with its own data.
+
+## [0.7.0] - 2026-12-19
+
+### Added
+- Retrospective for any year or month that has history, compared with the previous period.
+- Month-by-month and day-by-day charts, and the new artists you discovered.
+- Retrospective pages advance like stories: tap the sides, hold to pause, with animated text, counting numbers and growing bars.
+- Graphic equalizer: drag the points of the curve, with the dB shown while dragging.
+- Share up to four lyric lines as an image card in three colors.
+
+### Fixed
+- The retrospective card on Home no longer leaves empty space.
+
+## [0.6.0] - 2026-12-19
+
+### Added
+- Search filters: everything, songs, videos, artists, albums and playlists, with more results as you scroll.
+- Search suggestions from YouTube Music while you type.
+- Real moods and genres from YouTube Music in Explore, each with its own page.
+- Four mini player styles (card, bar, pill and expressive) with live previews in Appearance.
+- Retrospective: minutes, top artists and songs, listening time and profile, and a summary card to share as an image.
+- Compare with friends using a code: match score, shared artists and songs, and a mix of both.
+
+### Changed
+- Long song titles scroll in the player and the mini player instead of being cut.
+- More space between the equalizer presets and the speed options.
+- Shorter texts across settings, with help text removed where it was not needed.
+
+## [0.5.0] - 2026-12-19
+
+### Added
+- Songs you play are kept on the phone, so playing them again uses no data and full songs play offline. The limit is set in Storage.
+- Endless radio and skipping songs that fail to load.
+- Equalizer with presets, bands and bass boost; playback speed and pitch.
+- Queue: drag to reorder, swipe to remove and save as a playlist.
+- Sleep timer at the end of the song, more durations and a fade out in the last minute.
+- Listening history by day and statistics with top songs, artists, time and hour.
+- Backup and restore to a file.
+- Storage and History and privacy screens.
+- YouTube, YouTube Music and Spotify links open in Kiri, also when shared.
+- Like button in the notification.
+- Search and sort inside playlists.
+- Swipe the mini player to change song.
+- Option to stop playback when the app is closed from recents.
+
+### Changed
+- Song titles in the queue, history and lists wrap instead of being cut.
+
+## [0.4.0] - 2026-12-19
+
+### Added
+- Select several songs and add them to a playlist, play them next, download or remove them together.
+- Add songs screen for app playlists, with search and your recent, liked, downloaded and local songs.
+- Rename app playlists.
+- Remove songs from the queue and clear the songs after the current one.
+- Playback and audio settings: quality, even volume, skip silence and resume where you stopped.
+- The queue and position come back when the app reopens.
+- Recently played row on Home and recent searches in Explore.
+- Lyrics are kept on the phone and open offline.
+- Song menu: open the artist and share the song link.
+
+### Changed
+- Home header shows the Kiri logo and name, with smaller search and account buttons, and no greeting.
+- List covers load at their shown size, and startup does less work.
+
+### Fixed
+- Interrupted downloads no longer leave empty files that fail to play; they are removed on start.
+
+## [0.3.1] - 2026-12-12
+
+### Fixed
+- Signing in to YouTube Music now finishes: the account request failed because the HTTP client had no JSON converter.
+- YouTube Music titles and sections come in Portuguese, matching the app.
+- Empty Albums and Artists tabs explain what to do when an account is connected.
+
+## [0.3.0] - 2026-12-12
+
+### Added
+- Lyrics from NetEase Cloud Music and KuGou, searched together with LrcLib and YouTube Music, with a source switcher on the lyrics screen.
+- Automatic romaji for Japanese lyrics with Kuromoji, borrowing the source's own romaji when the reading is unsure.
+- Translation of lyrics into Portuguese.
+- Lyrics and romaji settings: preferred source, romaji origin and translation.
+- Home with YouTube Music sections and mood chips.
+- Album, artist and playlist screens, and song radio from search results.
+- Saved albums and followed artists in the Library; likes sync with YouTube Music.
+- Downloads for songs, playlists and albums, played offline, with a Downloads tab.
+- On this device tab that plays the phone's music files.
+- Playlists made in the app, and import of public Spotify playlists and albums.
+- Song menu on long press and in the player: play next, radio, add to playlist, download.
+
+### Changed
+- Release builds are signed with the project's own key. A 0.2.0 install, signed with the debug key, has to be uninstalled before installing 0.3.0.
+
+## [0.2.0] - 2026-12-12
+
+### Added
+- YouTube Music sign-in with Google's page inside the app; the session cookie is stored encrypted.
+- Library shows liked songs and saved playlists from YouTube Music, with a playlist screen that plays in order or shuffled.
+- Real playback with Media3: background audio, media notification and lock screen controls.
+- Explore searches YouTube Music.
+- Synced lyrics from LrcLib, with YouTube Music as a fallback.
+- Account card and sign-out in Settings.
+
+### Changed
+- Japanese lyrics wrap by phrase instead of by character.
+
+## [0.1.0] - 2026-12-12
+
+### Added
+- Material 3 Expressive theme with colors taken from the playing song's cover, or a fixed color (blue by default).
+- Appearance settings: adaptive color, fixed color, intensity, theme, pure black and cover shape.
+- Home, Explore and Library screens with sample songs, mixes, radios and playlists.
+- Mini player above the navigation bar, and a side rail on wide screens.
+- Player with shaped cover, wavy progress bar, like, shuffle, repeat, queue and sleep timer.
+- Synced lyrics with romaji, kana and translation, tap to seek, text size and timing offset.
+- App icon with the Kiri mascot.

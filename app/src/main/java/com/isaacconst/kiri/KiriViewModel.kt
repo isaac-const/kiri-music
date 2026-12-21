@@ -1,0 +1,1100 @@
+package com.isaacconst.kiri
+
+import android.app.Application
+import android.content.ComponentName
+import android.graphics.BitmapFactory
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.net.toUri
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import coil3.SingletonImageLoader
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.toBitmap
+import com.isaacconst.kiri.dados.Ajustes
+import com.isaacconst.kiri.dados.ModoFila
+import com.isaacconst.kiri.dados.Retro
+import com.isaacconst.kiri.dados.SecaoYt
+import com.isaacconst.kiri.dados.GrupoClimas
+import com.isaacconst.kiri.dados.Clima
+import com.isaacconst.kiri.dados.Musica
+import com.isaacconst.kiri.dados.Playlist
+import com.isaacconst.kiri.dados.PlaylistApp
+import com.isaacconst.kiri.dados.Armazem
+import com.isaacconst.kiri.dados.Aparelho
+import com.isaacconst.kiri.letras.CacheLetras
+import com.isaacconst.kiri.letras.Romaji
+import com.isaacconst.kiri.letras.Lrc
+import kotlinx.coroutines.flow.first
+import com.isaacconst.kiri.atualizacao.Atualizador
+import com.isaacconst.kiri.atualizacao.VersaoNova
+import com.isaacconst.kiri.dados.Origem
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import com.isaacconst.kiri.tocador.Baixador
+import com.isaacconst.kiri.tocador.CacheAudio
+import com.isaacconst.kiri.tocador.Ponte
+import com.isaacconst.kiri.tocador.Timer
+import android.net.Uri
+import java.io.File
+import com.isaacconst.kiri.dados.ChipYt
+import com.isaacconst.kiri.dados.ItemYt
+import com.isaacconst.kiri.dados.PaginaArtista
+import com.isaacconst.kiri.dados.PaginaInicio
+import com.metrolist.innertubex.pages.SearchFilter
+import com.metrolist.innertubex.pages.PageContinuation
+import kotlinx.coroutines.coroutineScope
+import com.isaacconst.kiri.dados.RepositorioAjustes
+import com.isaacconst.kiri.tocador.FonteYt
+import com.isaacconst.kiri.tocador.ServicoTocador
+import com.isaacconst.kiri.dados.FonteLetra
+import com.isaacconst.kiri.dados.LinhaLetra
+import com.isaacconst.kiri.dados.OrigemRomaji
+import com.isaacconst.kiri.letras.Letreiro
+import com.isaacconst.kiri.letras.Tradutor
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import com.isaacconst.kiri.yt.Yt
+import com.materialkolor.ktx.themeColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+enum class Repetir { Nao, Tudo, Uma }
+
+data class EstadoTocador(
+    val fila: List<Musica> = emptyList(),
+    val indice: Int = 0,
+    val origem: String = "",
+    val tocando: Boolean = false,
+    val carregando: Boolean = false,
+    val posicaoMs: Long = 0,
+    val aleatorio: Boolean = false,
+    val repetir: Repetir = Repetir.Nao,
+    val atrasoLetraMs: Long = 0,
+    val timerFimMs: Long? = null,
+    val timerFimDaMusica: Boolean = false,
+) {
+    val atual: Musica? get() = fila.getOrNull(indice)
+    val progresso: Float get() = atual?.let { if (it.duracaoMs <= 0) 0f else (posicaoMs.toFloat() / it.duracaoMs).coerceIn(0f, 1f) } ?: 0f
+}
+
+/** Biblioteca do YouTube Music da conta conectada. */
+data class BibliotecaYt(
+    val curtidas: List<Musica> = emptyList(),
+    val playlists: List<Playlist> = emptyList(),
+    val albuns: List<ItemYt> = emptyList(),
+    val artistas: List<ItemYt> = emptyList(),
+    val carregando: Boolean = false,
+    val erro: String? = null,
+)
+
+data class EstadoInicio(val pagina: PaginaInicio? = null, val carregando: Boolean = false, val chip: String? = null, val erro: Boolean = false)
+
+data class EstadoArtista(val id: String, val nome: String, val pagina: PaginaArtista? = null, val carregando: Boolean = true, val erro: String? = null)
+
+data class PlaylistAberta(
+    val id: String,
+    val nome: String,
+    val capaUrl: String?,
+    val subtitulo: String = "",
+    val ehAlbum: Boolean = false,
+    val musicas: List<Musica> = emptyList(),
+    val carregando: Boolean = true,
+    val erro: String? = null,
+)
+
+data class InfoLetra(
+    val buscando: Boolean = false,
+    val fontes: List<FonteLetra> = emptyList(),
+    val fonte: FonteLetra? = null,
+    val traduzindo: Boolean = false,
+)
+
+data class EstadoCategoria(val clima: Clima, val secoes: List<SecaoYt> = emptyList(), val carregando: Boolean = true, val erro: String? = null)
+
+enum class FiltroBusca(val rotulo: String) { Tudo("Tudo"), Musicas("Músicas"), Videos("Vídeos"), Artistas("Artistas"), Albuns("Álbuns"), Playlists("Playlists") }
+
+data class Busca(
+    val termo: String = "",
+    val filtro: FiltroBusca = FiltroBusca.Tudo,
+    val resultados: List<Musica> = emptyList(),
+    val videos: List<Musica> = emptyList(),
+    val artistas: List<ItemYt> = emptyList(),
+    val albuns: List<ItemYt> = emptyList(),
+    val playlists: List<ItemYt> = emptyList(),
+    val sugestoes: List<String> = emptyList(),
+    val buscando: Boolean = false,
+    val carregandoMais: Boolean = false,
+    val temMais: Boolean = false,
+    val erro: String? = null,
+)
+
+/**
+ * Estado do app. Músicas do YouTube Music tocam de verdade pelo [ServicoTocador] (Media3);
+ * as músicas de exemplo, que não têm vídeo, continuam num relógio simulado.
+ */
+class KiriViewModel(app: Application) : AndroidViewModel(app) {
+    val atualizacao = Atualizador.estado
+    val tokenAtualizacao = Atualizador.comToken
+    val avisarAtualizacao = Atualizador.avisar
+    fun procurarAtualizacao() { viewModelScope.launch { Atualizador.procurar(getApplication(), manual = true) } }
+    fun baixarAtualizacao(v: VersaoNova) { viewModelScope.launch { Atualizador.baixarEInstalar(getApplication(), v) } }
+    fun cancelarInstalacao() = Atualizador.cancelarInstalacao()
+    fun mudarAvisarAtualizacao(v: Boolean) = Atualizador.mudarAvisar(getApplication(), v)
+    fun salvarTokenAtualizacao(t: String) { Atualizador.salvarToken(getApplication(), t); procurarAtualizacao() }
+    fun removerTokenAtualizacao() = Atualizador.removerToken(getApplication())
+
+    private val repo = RepositorioAjustes(app)
+    val ajustes: StateFlow<Ajustes> = repo.ajustes.stateIn(viewModelScope, SharingStarted.Eagerly, Ajustes())
+
+    private val _tocador = MutableStateFlow(EstadoTocador())
+    val tocador = _tocador.asStateFlow()
+
+    private val _curtidas = MutableStateFlow<Set<String>>(emptySet())
+    val curtidas = _curtidas.asStateFlow()
+
+    /** Cor semente tirada de cada capa (chave: [Musica.chaveCapa]), calculada em segundo plano. */
+    private val _sementes = MutableStateFlow<Map<String, Color>>(emptyMap())
+    val sementes = _sementes.asStateFlow()
+
+    val conta = Yt.conta
+    private val _biblioteca = MutableStateFlow(BibliotecaYt())
+    val biblioteca = _biblioteca.asStateFlow()
+    private val _playlist = MutableStateFlow<PlaylistAberta?>(null)
+    val playlist = _playlist.asStateFlow()
+    private val _inicio = MutableStateFlow(EstadoInicio())
+    val inicio = _inicio.asStateFlow()
+    private val _artista = MutableStateFlow<EstadoArtista?>(null)
+    val artista = _artista.asStateFlow()
+    private val _busca = MutableStateFlow(Busca())
+    val busca = _busca.asStateFlow()
+
+    /** Mensagem curta de erro para mostrar uma vez (snackbar). */
+    private val _aviso = MutableStateFlow<String?>(null)
+    val aviso = _aviso.asStateFlow()
+    fun avisoVisto() { _aviso.value = null }
+
+    private var relogio: Job? = null
+    private var acompanhamento: Job? = null
+    private var buscaJob: Job? = null
+    private var controle: MediaController? = null
+    private val letrasPedidas = mutableSetOf<String>()
+    private val achadasPorMusica = mutableMapOf<String, Map<FonteLetra, List<LinhaLetra>>>()
+    private val _infoLetra = MutableStateFlow<Map<String, InfoLetra>>(emptyMap())
+    val infoLetra = _infoLetra.asStateFlow()
+
+    private val real get() = _tocador.value.atual?.tocavel == true
+
+    init {
+        CacheLetras.iniciar(app)
+        Atualizador.iniciar(app)
+        viewModelScope.launch { delay(4_000L); Atualizador.procurarSePreciso(getApplication()) }
+        viewModelScope.launch {
+            Armazem.iniciar(app)
+            if (repo.ajustes.first().retomarFila) retomarFila()
+            Yt.iniciar(app)
+            carregarInicio()
+            if (Yt.conta.value != null) carregarBiblioteca()
+        }
+        conectarTocador()
+        viewModelScope.launch(Dispatchers.Default) { delay(3_000L); runCatching<Unit> { Romaji.aquecer() } }
+        // Coração da notificação e timer de dormir passam pelo serviço do tocador.
+        viewModelScope.launch { Ponte.curtir.collect { id -> if (_tocador.value.atual?.id == id) curtir(id) } }
+        viewModelScope.launch { _curtidas.collect { Ponte.curtidas.value = it } }
+        viewModelScope.launch {
+            Ponte.timer.collect { t -> if (real || t != null) _tocador.update { it.copy(timerFimMs = t?.fimMs, timerFimDaMusica = t?.fimDaMusica == true) } }
+        }
+        viewModelScope.launch {
+            // Romaji e tradução seguem os ajustes: ao mudar, refaz a letra da música atual.
+            ajustes.map { it.origemRomaji to it.traducao }.distinctUntilChanged().drop(1).collect { reaplicarLetra() }
+        }
+    }
+
+    /** Volta a fila de onde parou, pausada, quando o tocador ainda está vazio. */
+    private fun retomarFila() {
+        if ((controle?.mediaItemCount ?: 0) > 0) return
+        val f = Armazem.filaSalva() ?: return
+        retomarEmMs = f.posicaoMs
+        _tocador.update { it.copy(fila = f.musicas, indice = f.indice.coerceIn(0, f.musicas.size - 1), origem = f.origem, posicaoMs = f.posicaoMs, tocando = false, carregando = false) }
+        _tocador.value.atual?.let { calcularSemente(it); pedirLetra(it) }
+    }
+
+    private var retomarEmMs = 0L
+    private var ultimaSalva = ""
+
+    /** Guarda a fila e a posição (ao trocar de música, pausar e a cada 15 s tocando). */
+    private fun salvarFila() {
+        val e = _tocador.value
+        if (!real || e.fila.isEmpty()) return
+        viewModelScope.launch { Armazem.salvarFila(Armazem.FilaSalva(e.fila, e.indice, e.posicaoMs, e.origem)) }
+    }
+
+    /** Cores dos exemplos da tela Aparência. */
+    fun sementesAparencia() =
+        listOf(R.drawable.capa_c11, R.drawable.capa_c12, R.drawable.capa_c07, R.drawable.capa_c16).forEach { calcularSemente(Musica("", "", "", it, 0)) }
+
+    fun salvarAjustes(muda: (Ajustes) -> Ajustes) = viewModelScope.launch { repo.salvar(muda(ajustes.value)) }
+
+    // ---------- Cor da capa ----------
+
+    fun calcularSemente(m: Musica) {
+        val chave = m.chaveCapa
+        if (_sementes.value.containsKey(chave) || (m.capaUrl == null && m.capa == 0)) return
+        viewModelScope.launch {
+            val cor = withContext(Dispatchers.Default) {
+                runCatching {
+                    val bmp = if (m.capaUrl != null) {
+                        val ctx = getApplication<Application>()
+                        val pedido = ImageRequest.Builder(ctx).data(m.capaUrl).size(128).allowHardware(false).build()
+                        SingletonImageLoader.get(ctx).execute(pedido).image?.toBitmap()
+                    } else {
+                        BitmapFactory.decodeResource(getApplication<Application>().resources, m.capa, BitmapFactory.Options().apply { inSampleSize = 4 })
+                    } ?: return@runCatching null
+                    bmp.asImageBitmap().themeColors(fallback = Color(0xFF3B3D4B)).firstOrNull()
+                }.getOrNull()
+            }
+            if (cor != null) _sementes.update { it + (chave to cor) }
+        }
+    }
+
+    // ---------- Conta e biblioteca do YouTube Music ----------
+
+    fun entrar(cookie: String, pronto: (Boolean) -> Unit) = viewModelScope.launch {
+        val r = Yt.entrar(getApplication(), cookie)
+        pronto(r.isSuccess)
+        if (r.isSuccess) { carregarBiblioteca(); carregarInicio() } else _aviso.value = "Não deu para entrar. Tente de novo."
+    }
+
+    fun sair() = viewModelScope.launch {
+        Yt.sair(getApplication())
+        _biblioteca.value = BibliotecaYt()
+        carregarInicio()
+    }
+
+    fun carregarBiblioteca() = viewModelScope.launch {
+        _biblioteca.update { it.copy(carregando = true, erro = null) }
+        runCatching {
+            coroutineScope {
+                val c = async { Yt.curtidas() }
+                val p = async { Yt.playlists() }
+                val al = async { runCatching { Yt.albunsSalvos() }.getOrDefault(emptyList()) }
+                val ar = async { runCatching { Yt.artistasSalvos() }.getOrDefault(emptyList()) }
+                BibliotecaYt(c.await(), p.await(), al.await(), ar.await())
+            }
+        }.onSuccess { b ->
+            _biblioteca.value = b
+            // As curtidas da conta viram o coração do player.
+            _curtidas.update { it + b.curtidas.map { m -> m.id } }
+            b.curtidas.take(4).forEach(::calcularSemente)
+        }.onFailure {
+            _biblioteca.update { b -> b.copy(carregando = false, erro = "Não deu para carregar sua biblioteca. Confira a internet.") }
+        }
+    }
+
+    fun abrirPlaylist(p: Playlist) {
+        val id = p.id ?: return
+        if (id == "LM") {
+            _playlist.value = PlaylistAberta(id, p.nome, p.capaUrl, musicas = _biblioteca.value.curtidas, carregando = false)
+            return
+        }
+        _playlist.value = PlaylistAberta(id, p.nome, p.capaUrl, p.detalhe)
+        viewModelScope.launch {
+            runCatching { Yt.musicasDaPlaylist(id) }
+                .onSuccess { m -> _playlist.update { it?.takeIf { a -> a.id == id }?.copy(musicas = m, carregando = false) ?: it } }
+                .onFailure { _playlist.update { it?.takeIf { a -> a.id == id }?.copy(carregando = false, erro = "Não deu para abrir a playlist.") ?: it } }
+        }
+    }
+
+    val buscasRecentes = Armazem.buscas
+    val recentes = Armazem.recentes
+    fun esquecerBusca(q: String) = viewModelScope.launch { Armazem.esquecerBusca(q) }
+
+    private var sugestaoJob: Job? = null
+    private var maisJob: Job? = null
+    private val continuacoes = mutableMapOf<FiltroBusca, PageContinuation?>()
+
+    fun buscarOnline(termo: String) {
+        _busca.update { it.copy(termo = termo) }
+        buscaJob?.cancel(); sugestaoJob?.cancel(); maisJob?.cancel()
+        if (termo.isBlank()) {
+            _busca.value = Busca(filtro = _busca.value.filtro)
+            return
+        }
+        sugestaoJob = viewModelScope.launch {
+            delay(200)
+            val s = runCatching { Yt.sugestoes(termo) }.getOrDefault(emptyList())
+            _busca.update { if (it.termo == termo) it.copy(sugestoes = s.filter { x -> !x.equals(termo.trim(), true) }) else it }
+        }
+        buscaJob = viewModelScope.launch {
+            delay(400) // espera parar de digitar
+            _busca.update { it.copy(buscando = true, erro = null) }
+            continuacoes.clear()
+            runCatching {
+                coroutineScope {
+                    fun pedir(f: SearchFilter) = async { runCatching { Yt.buscarPagina(termo, f) }.getOrNull() }
+                    val m = pedir(SearchFilter.SONGS); val v = pedir(SearchFilter.VIDEOS)
+                    val ar = pedir(SearchFilter.ARTISTS); val al = pedir(SearchFilter.ALBUMS)
+                    val pd = pedir(SearchFilter.FEATURED_PLAYLISTS); val pc = pedir(SearchFilter.COMMUNITY_PLAYLISTS)
+                    val r = listOf(m, v, ar, al, pd, pc).awaitAll()
+                    if (r.all { it == null }) error("sem conexão")
+                    r
+                }
+            }
+                .onSuccess { r ->
+                    fun musicas(i: Int) = r[i]?.first.orEmpty().mapNotNull { it.musica }
+                    continuacoes[FiltroBusca.Musicas] = r[0]?.second
+                    continuacoes[FiltroBusca.Videos] = r[1]?.second
+                    continuacoes[FiltroBusca.Artistas] = r[2]?.second
+                    continuacoes[FiltroBusca.Albuns] = r[3]?.second
+                    continuacoes[FiltroBusca.Playlists] = r[5]?.second ?: r[4]?.second
+                    val pls = (r[4]?.first.orEmpty() + r[5]?.first.orEmpty()).distinctBy { it.id }
+                    _busca.update {
+                        it.copy(
+                            resultados = musicas(0), videos = musicas(1), artistas = r[2]?.first.orEmpty(), albuns = r[3]?.first.orEmpty(),
+                            playlists = pls, buscando = false, temMais = continuacoes[it.filtro] != null,
+                        )
+                    }
+                    if (r.any { !it?.first.isNullOrEmpty() }) Armazem.registrarBusca(termo)
+                }
+                .onFailure { e -> if (e !is kotlinx.coroutines.CancellationException) _busca.update { it.copy(buscando = false, erro = "Sem conexão com o YouTube Music.") } }
+        }
+    }
+
+    private val _climas = MutableStateFlow<List<GrupoClimas>>(emptyList())
+    val climas = _climas.asStateFlow()
+    private val _categoria = MutableStateFlow<EstadoCategoria?>(null)
+    val categoria = _categoria.asStateFlow()
+
+    fun carregarClimas() {
+        if (_climas.value.isNotEmpty()) return
+        viewModelScope.launch { runCatching { Yt.climas() }.onSuccess { _climas.value = it } }
+    }
+
+    fun abrirCategoria(c: Clima) {
+        _categoria.value = EstadoCategoria(c)
+        viewModelScope.launch {
+            runCatching { Yt.categoria(c) }
+                .onSuccess { r -> _categoria.update { it?.takeIf { a -> a.clima.id == c.id && a.clima.params == c.params }?.copy(secoes = r, carregando = false) ?: it } }
+                .onFailure { _categoria.update { it?.copy(carregando = false, erro = "Não deu para abrir.") } }
+        }
+    }
+
+    fun filtrarBusca(f: FiltroBusca) {
+        maisJob?.cancel()
+        _busca.update { it.copy(filtro = f, carregandoMais = false, temMais = continuacoes[f] != null) }
+    }
+
+    /** Próxima página do filtro atual, quando a lista chega ao fim. */
+    fun buscarMais() {
+        val f = _busca.value.filtro
+        val c = continuacoes[f] ?: return
+        if (f == FiltroBusca.Tudo || maisJob?.isActive == true) return
+        maisJob = viewModelScope.launch {
+            _busca.update { it.copy(carregandoMais = true) }
+            val r = runCatching { Yt.mais(c) }.getOrNull()
+            continuacoes[f] = r?.second
+            val novos = r?.first.orEmpty()
+            _busca.update {
+                val b = when (f) {
+                    FiltroBusca.Musicas -> it.copy(resultados = (it.resultados + novos.mapNotNull { n -> n.musica }).distinctBy { m -> m.id })
+                    FiltroBusca.Videos -> it.copy(videos = (it.videos + novos.mapNotNull { n -> n.musica }).distinctBy { m -> m.id })
+                    FiltroBusca.Artistas -> it.copy(artistas = (it.artistas + novos).distinctBy { n -> n.id })
+                    FiltroBusca.Albuns -> it.copy(albuns = (it.albuns + novos).distinctBy { n -> n.id })
+                    FiltroBusca.Playlists -> it.copy(playlists = (it.playlists + novos).distinctBy { n -> n.id })
+                    FiltroBusca.Tudo -> it
+                }
+                b.copy(carregandoMais = false, temMais = r?.second != null && novos.isNotEmpty())
+            }
+        }
+    }
+
+    // ---------- Tocador ----------
+
+    private fun conectarTocador() {
+        val app = getApplication<Application>()
+        val futuro = MediaController.Builder(app, SessionToken(app, ComponentName(app, ServicoTocador::class.java))).buildAsync()
+        futuro.addListener({
+            val c = runCatching { futuro.get() }.getOrNull() ?: return@addListener
+            controle = c
+            c.addListener(object : Player.Listener {
+                override fun onEvents(player: Player, events: Player.Events) = sincronizar()
+                override fun onPlayerError(error: PlaybackException) {
+                    val nome = _tocador.value.atual?.titulo?.let { "\"$it\"" } ?: "esta música"
+                    _aviso.value = if (ajustes.value.pularErro && c.hasNextMediaItem()) "Não deu para tocar $nome. Fui para a próxima."
+                    else "Não deu para tocar $nome."
+                }
+            })
+            // Se o serviço já estava tocando (app reaberto), mostra a fila dele.
+            if (c.mediaItemCount > 0) {
+                val fila = (0 until c.mediaItemCount).map { c.getMediaItemAt(it).paraMusica() }
+                _tocador.update { it.copy(fila = fila, indice = c.currentMediaItemIndex, origem = "") }
+                sincronizar()
+            }
+        }, { r -> android.os.Handler(android.os.Looper.getMainLooper()).post(r) })
+    }
+
+    private fun sincronizar() {
+        val c = controle ?: return
+        if (!real || c.mediaItemCount == 0) return
+        val idx = c.currentMediaItemIndex
+        _tocador.update { e ->
+            var fila = e.fila
+            val dur = c.duration
+            val m = fila.getOrNull(idx)
+            if (m != null && dur > 0 && m.duracaoMs != dur) fila = fila.toMutableList().also { it[idx] = m.copy(duracaoMs = dur) }
+            e.copy(
+                fila = fila,
+                indice = idx.coerceIn(0, (fila.size - 1).coerceAtLeast(0)),
+                tocando = c.playWhenReady,
+                carregando = c.playbackState == Player.STATE_BUFFERING,
+                posicaoMs = c.currentPosition,
+                aleatorio = c.shuffleModeEnabled,
+                repetir = when (c.repeatMode) { Player.REPEAT_MODE_ONE -> Repetir.Uma; Player.REPEAT_MODE_ALL -> Repetir.Tudo; else -> Repetir.Nao },
+            )
+        }
+        _tocador.value.atual?.let { atual ->
+            calcularSemente(atual); pedirLetra(atual)
+            val chave = "${atual.id}:${c.playWhenReady}"
+            if (chave != ultimaSalva) {
+                ultimaSalva = chave
+                salvarFila()
+                fecharAudicao()
+                if (c.playWhenReady) viewModelScope.launch { Armazem.registrarTocada(atual) }
+            }
+            if (audicaoId != atual.id) { audicaoId = atual.id; audicaoInicio = System.currentTimeMillis(); audicaoMs = 0 }
+            completarFila()
+        }
+        acompanhar()
+    }
+
+    /** Atualiza a posição enquanto toca (o Media3 não avisa a cada passo). */
+    private fun acompanhar() {
+        if (acompanhamento?.isActive == true) return
+        acompanhamento = viewModelScope.launch {
+            var passos = 0
+            while (isActive) {
+                val c = controle ?: break
+                if (!real) break
+                _tocador.update { it.copy(posicaoMs = c.currentPosition) }
+                if (!c.isPlaying && c.playbackState != Player.STATE_BUFFERING) break
+                if (c.isPlaying) audicaoMs += (250 * c.playbackParameters.speed).toLong()
+                if (++passos % 60 == 0) { salvarFila(); fecharAudicao(gravar = passos % 240 == 0) }
+                delay(250)
+            }
+        }
+    }
+
+    // ---------- Histórico ----------
+
+    private var audicaoId = ""
+    private var audicaoInicio = 0L
+    private var audicaoMs = 0L
+    val historico = Armazem.historico
+
+    /** Conta como ouvida depois de 30 s (ou metade de uma música curta). */
+    private fun fecharAudicao(gravar: Boolean = true) {
+        val m = _tocador.value.fila.firstOrNull { it.id == audicaoId } ?: return
+        val minimo = if (m.duracaoMs in 1..59_999) m.duracaoMs / 2 else 30_000
+        if (audicaoMs < minimo || ajustes.value.historicoPausado) return
+        val (ini, ms) = audicaoInicio to audicaoMs
+        viewModelScope.launch { Armazem.registrarAudicao(m, ini, ms, gravar) }
+    }
+
+    fun removerDoHistorico(a: Armazem.Audicao) = viewModelScope.launch { Armazem.removerAudicao(a) }
+    fun limparHistorico() = viewModelScope.launch { Armazem.limparHistorico(); _aviso.value = "Histórico apagado." }
+
+    // ---------- Rádio sem fim ----------
+
+    private var completando = false
+
+    /** Músicas que o próprio app pôs na fila (rádio e modos); trocar o modo da fila troca só estas. */
+    private val autoIds = mutableSetOf<String>()
+
+    /** O que entra na fila automática, conforme o modo: rádio, descobertas, mesmo artista ou favoritas. */
+    private suspend fun musicasDoModo(base: Musica, modo: ModoFila = ajustes.value.modoFila): List<Musica> = withContext(Dispatchers.IO) {
+        val video = base.videoId ?: return@withContext emptyList()
+        val nome = Lrc.primeiroArtista(base.artista)
+        suspend fun radio(v: String) = runCatching { Yt.radio(v) }.getOrDefault(emptyList())
+        val lista = when (modo) {
+            ModoFila.Padrao -> radio(video)
+            ModoFila.Artista -> {
+                val deles = runCatching { Yt.buscar(nome) }.getOrDefault(emptyList())
+                (deles + radio(video)).filter { it.artista.contains(nome, ignoreCase = true) }.distinctBy { it.id }
+                    .ifEmpty { radio(video) }
+            }
+            ModoFila.Descobrir -> {
+                val ouvidas = Armazem.historico.value.map { it.musica.id }.toSet() + _curtidas.value
+                val sementes = (listOf(base) + _biblioteca.value.curtidas.shuffled().take(2)).mapNotNull { it.videoId }.distinct()
+                val todas = sementes.flatMap { radio(it) }.distinctBy { it.id }
+                todas.filter { it.id !in ouvidas }.ifEmpty { todas }
+            }
+            ModoFila.Favoritas -> {
+                val favoritas = _biblioteca.value.curtidas.ifEmpty {
+                    Armazem.historico.value.groupBy { it.musica.id }.values.sortedByDescending { it.size }.map { it.first().musica }
+                }
+                favoritas.shuffled().ifEmpty { radio(video) }
+            }
+        }
+        lista.filter { it.videoId != null && it.id != base.id }
+    }
+
+    /** Troca o modo da fila: o que o app tinha posto depois da música atual dá lugar ao novo modo. */
+    fun mudarModoFila(modo: ModoFila) {
+        salvarAjustes { it.copy(modoFila = modo) }
+        val base = _tocador.value.atual?.takeIf { it.videoId != null } ?: return
+        viewModelScope.launch {
+            val novas = musicasDoModo(base, modo).take(25)
+            if (novas.isEmpty()) { _aviso.value = "Não achei músicas para este modo agora."; return@launch }
+            val c = controle
+            val e = _tocador.value
+            // Fila retomada e ainda não carregada no tocador: muda só a lista, que entra no tocador quando der play.
+            val carregada = c != null && c.mediaItemCount == e.fila.size
+            if (c != null && c.mediaItemCount != 0 && !carregada) return@launch
+            // Depois de reabrir o app a lista de "automáticas" some: numa fila de rádio, tudo o que vem depois da atual é automático.
+            val tudoAuto = autoIds.isEmpty() && e.origem.startsWith("Rádio")
+            val fora = e.fila.withIndex().filter { (i, m) -> i > e.indice && (tudoAuto || m.id in autoIds) }.map { it.index }
+            if (carregada) fora.sortedDescending().forEach { c?.removeMediaItem(it) }
+            val resto = e.fila.filterIndexed { i, _ -> i !in fora }
+            val ja = resto.map { it.id }.toSet()
+            val entram = novas.filter { it.id !in ja }
+            if (carregada) c?.addMediaItems(entram.map { it.paraItem() })
+            _tocador.update { it.copy(fila = resto + entram) }
+            autoIds.clear(); autoIds += entram.map { it.id }
+            salvarFila()
+            _aviso.value = "Fila: ${modo.rotulo.lowercase()}."
+        }
+    }
+
+    /** Perto do fim de um rádio (ou na última música de qualquer fila), junta músicas parecidas. */
+    private fun completarFila() {
+        val e = _tocador.value
+        val c = controle ?: return
+        if (completando || !ajustes.value.radioInfinito || c.repeatMode != Player.REPEAT_MODE_OFF || c.mediaItemCount == 0) return
+        val radio = e.origem.startsWith("Rádio")
+        val faltam = e.fila.size - 1 - e.indice
+        if (faltam > (if (radio) 3 else 0)) return
+        val base = e.fila.lastOrNull { it.videoId != null } ?: return
+        completando = true
+        viewModelScope.launch {
+            val ja = _tocador.value.fila.map { it.id }.toSet()
+            val novas = musicasDoModo(base).filter { it.id !in ja }.take(25)
+            if (novas.isNotEmpty() && controle?.mediaItemCount == _tocador.value.fila.size) {
+                _tocador.update { it.copy(fila = it.fila + novas, origem = if (radio) it.origem else "Rádio de ${base.titulo}") }
+                controle?.addMediaItems(novas.map { it.paraItem() })
+                autoIds += novas.map { it.id }
+            }
+            delay(5_000)
+            completando = false
+        }
+    }
+
+    private fun pedirLetra(m: Musica) {
+        if (m.letra.isNotEmpty() && m.videoId == null) return // exemplos já têm letra
+        if (!letrasPedidas.add(m.id)) return
+        _infoLetra.update { it + (m.id to InfoLetra(buscando = true)) }
+        viewModelScope.launch {
+            val achadas = CacheLetras.ler(m.id) ?: Letreiro.buscarTodas(m).also { CacheLetras.salvar(m.id, it) }
+            achadasPorMusica[m.id] = achadas
+            val fonte = Letreiro.escolher(achadas, ajustes.value.fonteLetra)
+            _infoLetra.update { it + (m.id to InfoLetra(buscando = false, fontes = achadas.keys.toList(), fonte = fonte)) }
+            if (fonte != null) aplicarFonte(m.id, fonte) else letrasPedidas.remove(m.id)
+        }
+    }
+
+    /** Usa a letra de [fonte] na música [id], com romaji e, se ligada, a tradução. */
+    private suspend fun aplicarFonte(id: String, fonte: FonteLetra) {
+        val todas = achadasPorMusica[id] ?: return
+        val bruta = todas[fonte] ?: return
+        val a = ajustes.value
+        val linhas = Letreiro.comRomaji(bruta, a.origemRomaji, todas.filterKeys { it != fonte }.values)
+        val romajiDaFonte = a.origemRomaji == OrigemRomaji.DaFonte && bruta.any { it.romaji.isNotBlank() }
+        val rotulo = "Letra: ${fonte.rotulo} · romaji " + if (romajiDaFonte) "da fonte" else "gerado no app"
+        porLetra(id, linhas, rotulo)
+        _infoLetra.update { it + (id to (it[id] ?: InfoLetra()).copy(fonte = fonte)) }
+        if (a.traducao) traduzir(id, linhas, rotulo)
+    }
+
+    private suspend fun traduzir(id: String, linhas: List<LinhaLetra>, rotulo: String) {
+        if (linhas.all { it.traducao.isNotBlank() }) return
+        _infoLetra.update { it + (id to (it[id] ?: InfoLetra()).copy(traduzindo = true)) }
+        val t = runCatching { Tradutor.traduzir(linhas.map { it.kana }) }.getOrNull()
+        _infoLetra.update { it + (id to (it[id] ?: InfoLetra()).copy(traduzindo = false)) }
+        if (t == null) { _aviso.value = "Não deu para traduzir agora."; return }
+        porLetra(id, linhas.mapIndexed { i, l -> l.copy(traducao = t.getOrElse(i) { "" }) }, rotulo)
+    }
+
+    private fun porLetra(id: String, linhas: List<LinhaLetra>, rotulo: String) =
+        _tocador.update { e -> e.copy(fila = e.fila.map { if (it.id == id) it.copy(letra = linhas, fonteLetra = rotulo) else it }) }
+
+    /** Troca a fonte da letra da música atual (escolhida na tela de letras). */
+    fun trocarFonteLetra(fonte: FonteLetra) {
+        val id = _tocador.value.atual?.id ?: return
+        viewModelScope.launch { aplicarFonte(id, fonte) }
+    }
+
+    /** Refaz romaji e tradução quando o ajuste muda. */
+    private fun reaplicarLetra() {
+        val m = _tocador.value.atual ?: return
+        val fonte = _infoLetra.value[m.id]?.fonte ?: return
+        viewModelScope.launch { aplicarFonte(m.id, fonte) }
+    }
+
+    fun tocar(fila: List<Musica>, indice: Int = 0, origem: String, inicioMs: Long = 0) {
+        val alvo = fila.getOrNull(indice) ?: return
+        autoIds.clear()
+        if (alvo.tocavel) {
+            relogio?.cancel()
+            val tocaveis = fila.filter { it.tocavel }
+            val i = tocaveis.indexOf(alvo).coerceAtLeast(0)
+            _tocador.update { it.copy(fila = tocaveis, indice = i, origem = origem, posicaoMs = inicioMs, tocando = true, carregando = true) }
+            controle?.run {
+                setMediaItems(tocaveis.map { it.paraItem() }, i, inicioMs)
+                prepare()
+                play()
+            } ?: run { _aviso.value = "O tocador ainda está abrindo. Tente de novo." }
+            calcularSemente(alvo)
+            pedirLetra(alvo)
+        } else {
+            controle?.run { stop(); clearMediaItems() }
+            _tocador.update { it.copy(fila = fila, indice = indice, origem = origem, posicaoMs = 0, tocando = true, carregando = false) }
+            ligarRelogio()
+        }
+    }
+
+    fun tocarPausar() {
+        val c = controle
+        if (real && c != null) {
+            if (c.mediaItemCount == 0) {
+                tocar(_tocador.value.fila, _tocador.value.indice, _tocador.value.origem, retomarEmMs)
+                retomarEmMs = 0
+            }
+            else if (c.playWhenReady) c.pause() else c.play()
+            return
+        }
+        _tocador.update { it.copy(tocando = !it.tocando) }
+        ligarRelogio()
+    }
+
+    /** A fila retomada ainda não foi para o tocador: carrega ela já na música [indice]. */
+    private fun carregarSeVazio(indice: Int): Boolean {
+        val c = controle ?: return false
+        if (c.mediaItemCount > 0) return false
+        val e = _tocador.value
+        if (e.fila.isEmpty()) return false
+        tocar(e.fila, indice.mod(e.fila.size), e.origem)
+        return true
+    }
+
+    fun proxima() {
+        if (real) { if (!carregarSeVazio(_tocador.value.indice + 1)) controle?.seekToNextMediaItem(); return }
+        _tocador.update { e ->
+            if (e.fila.isEmpty()) e
+            else {
+                val prox = if (e.aleatorio) (e.fila.indices - e.indice).randomOrNull() ?: e.indice else (e.indice + 1) % e.fila.size
+                e.copy(indice = prox, posicaoMs = 0)
+            }
+        }
+    }
+
+    fun anterior() {
+        if (real) { if (!carregarSeVazio(_tocador.value.indice - 1)) controle?.seekToPrevious(); return }
+        _tocador.update { e ->
+            if (e.posicaoMs > 3_000 || e.fila.isEmpty()) e.copy(posicaoMs = 0)
+            else e.copy(indice = (e.indice - 1 + e.fila.size) % e.fila.size, posicaoMs = 0)
+        }
+    }
+
+    fun irPara(indice: Int) {
+        if (real) { if (!carregarSeVazio(indice)) controle?.run { seekTo(indice, 0); play() }; return }
+        _tocador.update { it.copy(indice = indice, posicaoMs = 0, tocando = true) }
+        ligarRelogio()
+    }
+
+    fun buscar(fracao: Float) = buscarMs(((_tocador.value.atual?.duracaoMs ?: 0) * fracao).toLong())
+
+    fun buscarMs(ms: Long) {
+        val alvo = ms.coerceAtLeast(0)
+        if (real) controle?.seekTo(alvo)
+        _tocador.update { it.copy(posicaoMs = alvo) }
+    }
+
+    fun alternarAleatorio() {
+        if (real) controle?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled }
+        _tocador.update { it.copy(aleatorio = !it.aleatorio) }
+    }
+
+    fun alternarRepetir() {
+        val novo = Repetir.entries[(_tocador.value.repetir.ordinal + 1) % Repetir.entries.size]
+        if (real) controle?.repeatMode = when (novo) { Repetir.Nao -> Player.REPEAT_MODE_OFF; Repetir.Tudo -> Player.REPEAT_MODE_ALL; Repetir.Uma -> Player.REPEAT_MODE_ONE }
+        _tocador.update { it.copy(repetir = novo) }
+    }
+
+    fun ajustarAtraso(deltaMs: Long) = _tocador.update { it.copy(atrasoLetraMs = (it.atrasoLetraMs + deltaMs).coerceIn(-5_000, 5_000)) }
+    fun definirTimer(minutos: Int?) {
+        val fim = minutos?.let { m -> System.currentTimeMillis() + m * 60_000L }
+        _tocador.update { it.copy(timerFimMs = fim, timerFimDaMusica = false) }
+        Ponte.timer.value = fim?.let { Timer(fimMs = it) }
+    }
+
+    fun timerFimDaMusica() {
+        _tocador.update { it.copy(timerFimMs = null, timerFimDaMusica = true) }
+        Ponte.timer.value = Timer(fimDaMusica = true)
+    }
+
+    /** Curte ou descurte; com conta conectada, marca "Gostei" também no YouTube Music. */
+    fun curtir(id: String) {
+        val sim = id !in _curtidas.value
+        _curtidas.update { if (sim) it + id else it - id }
+        val m = _tocador.value.fila.firstOrNull { it.id == id } ?: return
+        val video = m.videoId ?: return
+        if (Yt.conta.value == null) return
+        _biblioteca.update { b -> b.copy(curtidas = if (sim) listOf(m) + b.curtidas.filter { it.id != id } else b.curtidas.filter { it.id != id }) }
+        viewModelScope.launch {
+            runCatching { Yt.curtir(video, sim) }.onFailure {
+                _aviso.value = "Não deu para salvar no YouTube Music."
+                _curtidas.update { c -> if (sim) c - id else c + id }
+            }
+        }
+    }
+
+    // ---------- Downloads, playlists do app e músicas do aparelho ----------
+
+    val baixadas = Armazem.baixadas
+    val progressoDownloads = Baixador.progresso
+    val playlistsApp = Armazem.playlists
+    private val _aparelho = MutableStateFlow<List<Musica>?>(null)
+    val aparelho = _aparelho.asStateFlow()
+
+    fun baixar(ms: List<Musica>) {
+        val ytm = ms.filter { it.videoId != null && Armazem.baixada(it.videoId) == null }
+        if (ytm.isEmpty()) { _aviso.value = "Nada novo para baixar."; return }
+        _aviso.value = if (ytm.size == 1) "Baixando ${ytm[0].titulo}" else "Baixando ${ytm.size} músicas"
+        ytm.forEach { m ->
+            viewModelScope.launch {
+                Baixador.baixar(getApplication(), m).onFailure { if (it.message != "Já está baixando") _aviso.value = "Não deu para baixar ${m.titulo}." }
+            }
+        }
+    }
+
+    /** Espaço das baixadas em MB; [chave] só força recalcular quando a lista muda. */
+    fun espacoDownloadsMb(@Suppress("UNUSED_PARAMETER") chave: Int): Long = Baixador.espaco(getApplication()) / 1_048_576
+
+    fun apagarDownload(m: Musica) = viewModelScope.launch { Baixador.apagar(getApplication(), m) }
+
+    fun carregarAparelho() = viewModelScope.launch {
+        _aparelho.value = runCatching { Aparelho.musicas(getApplication()) }.getOrDefault(emptyList())
+    }
+
+    fun criarPlaylist(nome: String, com: List<Musica> = emptyList()) = viewModelScope.launch {
+        val p = Armazem.criarPlaylist(nome.trim().ifBlank { "Nova playlist" }, com.distinctBy { it.id })
+        _aviso.value = when (com.size) { 0 -> "Playlist ${p.nome} criada"; 1 -> "Adicionada a ${p.nome}"; else -> "${com.size} músicas em ${p.nome}" }
+    }
+
+    fun adicionarAPlaylist(p: PlaylistApp, ms: List<Musica>) = viewModelScope.launch {
+        val n = Armazem.adicionar(p.id, ms)
+        _aviso.value = when {
+            n == 0 -> "Já estavam em ${p.nome}"
+            n == 1 -> "1 música adicionada a ${p.nome}"
+            else -> "$n músicas adicionadas a ${p.nome}"
+        }
+        _playlist.update { a -> if (a?.id == p.id) a.copy(musicas = Armazem.playlists.value.firstOrNull { it.id == p.id }?.musicas ?: a.musicas) else a }
+    }
+
+    fun renomearPlaylist(id: String, nome: String) = viewModelScope.launch {
+        val n = nome.trim().ifBlank { return@launch }
+        Armazem.renomear(id, n)
+        _playlist.update { a -> if (a?.id == id) a.copy(nome = n) else a }
+    }
+
+    fun apagarPlaylist(p: PlaylistApp) = viewModelScope.launch { Armazem.apagarPlaylist(p.id) }
+
+    fun removerDaPlaylist(playlistId: String, ms: List<Musica>) = viewModelScope.launch {
+        val ids = ms.map { it.id }.toSet()
+        Armazem.removerDaPlaylist(playlistId, ids)
+        _playlist.update { a -> a?.takeIf { it.id == playlistId }?.copy(musicas = a.musicas.filter { it.id !in ids }) ?: a }
+    }
+
+    suspend fun pesquisarMusicas(q: String): List<Musica> = Yt.buscar(q)
+
+    fun limparBuscas() = viewModelScope.launch { Armazem.limparBuscas(); _aviso.value = "Buscas recentes apagadas." }
+
+    // ---------- Backup ----------
+
+    fun exportarBackup(uri: Uri) = viewModelScope.launch {
+        runCatching {
+            val o = org.json.JSONObject().put("app", "Kiri Music").put("formato", 1).put("criadoEm", System.currentTimeMillis())
+                .put("ajustes", repo.exportar()).put("dados", Armazem.exportar())
+            withContext(Dispatchers.IO) {
+                getApplication<Application>().contentResolver.openOutputStream(uri, "wt")!!.use { it.write(o.toString().toByteArray()) }
+            }
+        }.onSuccess { _aviso.value = "Backup salvo." }.onFailure { _aviso.value = "Não deu para salvar o backup." }
+    }
+
+    fun importarBackup(uri: Uri) = viewModelScope.launch {
+        runCatching {
+            val texto = withContext(Dispatchers.IO) {
+                getApplication<Application>().contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
+            }
+            val o = org.json.JSONObject(texto)
+            require(o.optString("app") == "Kiri Music")
+            o.optJSONObject("ajustes")?.let { repo.importar(it) }
+            Armazem.importar(o.optJSONObject("dados") ?: org.json.JSONObject())
+        }.onSuccess { n -> _aviso.value = "Backup restaurado" + if (n > 0) ": $n playlists." else "." }
+            .onFailure { _aviso.value = "Este arquivo não é um backup do Kiri." }
+    }
+
+    // ---------- Links abertos de fora (YouTube e YouTube Music) ----------
+
+    /** Tela para abrir depois de um link (a interface observa e navega). */
+    private val _navegar = MutableStateFlow<String?>(null)
+    val navegar = _navegar.asStateFlow()
+    fun navegou() { _navegar.value = null }
+
+    private val _amigo = MutableStateFlow<Retro?>(null)
+    val amigo = _amigo.asStateFlow()
+
+    /** Abre a comparação com o código de retrospectiva de um amigo. Devolve falso se o código não abrir. */
+    fun abrirCodigoAmigo(texto: String): Boolean {
+        val r = Retro.deCodigo(texto) ?: return false
+        _amigo.value = r
+        _navegar.value = "amigo"
+        return true
+    }
+
+    fun abrirLink(texto: String) {
+        if (Retro.PREFIXO in texto) { if (!abrirCodigoAmigo(texto)) _aviso.value = "Esse código de retrospectiva não abriu."; return }
+        val url = Regex("https?://\\S+").find(texto)?.value ?: return
+        val u = runCatching { url.toUri() }.getOrNull() ?: return
+        val host = u.host.orEmpty().removePrefix("www.").removePrefix("m.")
+        val video = when {
+            host == "youtu.be" -> u.pathSegments.firstOrNull()
+            u.path?.startsWith("/shorts/") == true -> u.pathSegments.getOrNull(1)
+            else -> u.getQueryParameter("v")
+        }
+        val lista = u.getQueryParameter("list")
+        when {
+            !host.contains("youtube.com") && host != "youtu.be" -> _aviso.value = "Este link não é do YouTube."
+            video != null -> viewModelScope.launch {
+                val fila = runCatching { Yt.radio(video) }.getOrDefault(emptyList())
+                // Com o app abrindo pelo link, o tocador pode ainda não ter conectado.
+                repeat(50) { if (controle == null) delay(100) }
+                val i = fila.indexOfFirst { it.videoId == video }
+                if (fila.isEmpty()) _aviso.value = "Não deu para abrir este link."
+                else { tocar(fila, i.coerceAtLeast(0), "Rádio de ${fila[i.coerceAtLeast(0)].titulo}"); _navegar.value = "player" }
+            }
+            lista != null -> {
+                abrirPlaylist(Playlist("Playlist", "", 0, com.isaacconst.kiri.dados.Origem.YtMusic, 0, id = lista))
+                _navegar.value = "playlist"
+                viewModelScope.launch {
+                    val (nome, capa) = runCatching { Yt.infoPlaylist(lista) }.getOrNull() ?: return@launch
+                    _playlist.update { a -> a?.takeIf { it.id == lista }?.copy(nome = nome, capaUrl = capa ?: a.capaUrl) ?: a }
+                }
+            }
+            u.path?.startsWith("/browse/MPRE") == true -> {
+                abrirAlbum(ItemYt(com.isaacconst.kiri.dados.TipoItem.Album, u.pathSegments[1], "Álbum", "", null)); _navegar.value = "playlist"
+            }
+            u.path?.startsWith("/channel/") == true -> {
+                abrirArtista(ItemYt(com.isaacconst.kiri.dados.TipoItem.Artista, u.pathSegments[1], "Artista", "", null)); _navegar.value = "artista"
+            }
+            else -> _aviso.value = "Não reconheci este link."
+        }
+    }
+
+    fun cacheAudioMb(): Float = CacheAudio.tamanhoBytes(getApplication()) / 1_048_576f
+    fun limparCacheAudio() = viewModelScope.launch(Dispatchers.IO) {
+        CacheAudio.limpar(getApplication()); _aviso.value = "Áudio guardado apagado."
+    }
+
+    fun letrasGuardadasMb(): Float = CacheLetras.tamanhoBytes() / 1_048_576f
+    fun limparLetras() { CacheLetras.limpar(); _aviso.value = "Letras guardadas apagadas." }
+
+    fun abrirPlaylistApp(p: PlaylistApp) {
+        _playlist.value = PlaylistAberta(p.id, p.nome, p.musicas.firstOrNull()?.capaUrl, p.origem.rotulo, musicas = p.musicas, carregando = false)
+    }
+
+    /** Abre uma lista pronta (Baixadas ou No aparelho) na tela de playlist. */
+    fun abrirLista(id: String, nome: String, musicas: List<Musica>) {
+        _playlist.value = PlaylistAberta(id, nome, musicas.firstOrNull()?.capaUrl, musicas = musicas, carregando = false)
+    }
+
+    // ---------- Início, álbum, artista e rádio ----------
+
+    fun carregarInicio(chip: ChipYt? = null) = viewModelScope.launch {
+        _inicio.update { it.copy(carregando = true, chip = chip?.titulo, erro = false) }
+        runCatching { Yt.inicio(chip?.params) }
+            .onSuccess { p -> _inicio.update { it.copy(pagina = if (chip == null) p else p.copy(chips = it.pagina?.chips ?: p.chips), carregando = false) } }
+            .onFailure { _inicio.update { it.copy(carregando = false, erro = true) } }
+    }
+
+    fun abrirAlbum(item: ItemYt) {
+        _playlist.value = PlaylistAberta(item.id, item.titulo, item.capaUrl, item.subtitulo, ehAlbum = true)
+        viewModelScope.launch {
+            runCatching { Yt.album(item.id) }
+                .onSuccess { r ->
+                    _playlist.update { a ->
+                        if (a?.id != item.id) a
+                        else if (r == null) a.copy(carregando = false, erro = "Não deu para abrir o álbum.")
+                        else a.copy(nome = r.first.titulo, subtitulo = r.first.subtitulo, capaUrl = r.first.capaUrl ?: a.capaUrl, musicas = r.second, carregando = false)
+                    }
+                }
+                .onFailure { _playlist.update { a -> a?.takeIf { it.id == item.id }?.copy(carregando = false, erro = "Não deu para abrir o álbum.") ?: a } }
+        }
+    }
+
+    fun abrirArtista(item: ItemYt) {
+        _artista.value = EstadoArtista(item.id, item.titulo)
+        viewModelScope.launch {
+            runCatching { Yt.artista(item.id) }
+                .onSuccess { p -> _artista.update { a -> a?.takeIf { it.id == item.id }?.copy(pagina = p, carregando = false, erro = if (p == null) "Não deu para abrir o artista." else null) ?: a } }
+                .onFailure { _artista.update { a -> a?.takeIf { it.id == item.id }?.copy(carregando = false, erro = "Não deu para abrir o artista.") ?: a } }
+        }
+    }
+
+    /** Toca uma música e completa a fila com o rádio dela. */
+    fun tocarRadio(m: Musica) {
+        tocar(listOf(m), 0, "Rádio de ${m.titulo}")
+        val video = m.videoId ?: return
+        viewModelScope.launch {
+            val extras = musicasDoModo(m).filter { it.videoId != video }
+            if (extras.isEmpty() || _tocador.value.fila.firstOrNull()?.videoId != video) return@launch
+            _tocador.update { it.copy(fila = it.fila + extras) }
+            controle?.addMediaItems(extras.map { it.paraItem() })
+            autoIds.clear(); autoIds += extras.map { it.id }
+        }
+    }
+
+    /** Coloca músicas para tocar logo depois da atual (ou começa a tocar, se nada toca). */
+    fun tocarDepois(ms: List<Musica>) {
+        val c = controle
+        val novas = ms.filter { it.tocavel }.distinctBy { it.id }
+        if (novas.isEmpty()) return
+        if (!real || c == null || c.mediaItemCount == 0) { tocar(novas, 0, "Selecionadas"); return }
+        val pos = (c.currentMediaItemIndex + 1).coerceAtMost(c.mediaItemCount)
+        _tocador.update { e -> e.copy(fila = e.fila.toMutableList().apply { addAll(pos.coerceAtMost(size), novas) }) }
+        c.addMediaItems(pos, novas.map { it.paraItem() })
+        _aviso.value = if (novas.size == 1) "Vai tocar depois desta." else "${novas.size} músicas vão tocar depois desta."
+    }
+
+    fun removerDaFila(indice: Int) {
+        val e = _tocador.value
+        if (indice == e.indice || indice !in e.fila.indices) return
+        if (real) controle?.removeMediaItem(indice)
+        _tocador.update { it.copy(fila = it.fila.toMutableList().apply { removeAt(indice) }, indice = if (indice < it.indice) it.indice - 1 else it.indice) }
+    }
+
+    /** Arrasta uma música da fila de [de] para [para]. */
+    fun moverNaFila(de: Int, para: Int) {
+        val e = _tocador.value
+        if (de == para || de !in e.fila.indices || para !in e.fila.indices) return
+        if (real) controle?.moveMediaItem(de, para)
+        _tocador.update { t ->
+            val nova = t.fila.toMutableList().apply { add(para, removeAt(de)) }
+            val i = when {
+                t.indice == de -> para
+                de < t.indice && para >= t.indice -> t.indice - 1
+                de > t.indice && para <= t.indice -> t.indice + 1
+                else -> t.indice
+            }
+            t.copy(fila = nova, indice = i)
+        }
+    }
+
+    fun salvarFilaComoPlaylist(nome: String) = criarPlaylist(nome, _tocador.value.fila.filter { it.tocavel })
+
+    fun limparProximas() {
+        val e = _tocador.value
+        if (e.indice + 1 >= e.fila.size) return
+        if (real) controle?.let { c -> c.removeMediaItems(c.currentMediaItemIndex + 1, c.mediaItemCount) }
+        _tocador.update { it.copy(fila = it.fila.take(it.indice + 1)) }
+    }
+
+    /** Acha o artista da música pelo nome e abre a página dele. */
+    fun verArtista(m: Musica, pronto: () -> Unit) = viewModelScope.launch {
+        val nome = Lrc.primeiroArtista(m.artista)
+        val a = runCatching { Yt.buscarItens(nome, SearchFilter.ARTISTS) }.getOrDefault(emptyList())
+            .let { l -> l.firstOrNull { it.titulo.equals(nome, ignoreCase = true) } ?: l.firstOrNull() }
+        if (a == null) { _aviso.value = "Não achei a página de $nome."; return@launch }
+        abrirArtista(a)
+        pronto()
+    }
+
+    private fun ligarRelogio() {
+        relogio?.cancel()
+        if (!_tocador.value.tocando || real) return
+        relogio = viewModelScope.launch {
+            var antes = System.currentTimeMillis()
+            while (isActive) {
+                delay(100)
+                val agora = System.currentTimeMillis()
+                val passo = agora - antes
+                antes = agora
+                val e = _tocador.value
+                val musica = e.atual ?: break
+                if (musica.tocavel) break
+                if (e.timerFimMs != null && agora >= e.timerFimMs) {
+                    _tocador.update { it.copy(tocando = false, timerFimMs = null) }
+                    break
+                }
+                val nova = e.posicaoMs + passo
+                if (nova < musica.duracaoMs) _tocador.update { it.copy(posicaoMs = nova) }
+                else when {
+                    e.repetir == Repetir.Uma -> _tocador.update { it.copy(posicaoMs = 0) }
+                    e.indice == e.fila.lastIndex && e.repetir == Repetir.Nao && !e.aleatorio -> {
+                        _tocador.update { it.copy(tocando = false, posicaoMs = 0, indice = 0) }
+                        break
+                    }
+                    else -> proxima()
+                }
+            }
+        }
+    }
+
+    override fun onCleared() {
+        fecharAudicao()
+        controle?.release()
+        super.onCleared()
+    }
+}
+
+/** Baixada ou do aparelho toca do arquivo; senão, pelo YouTube Music. */
+private fun Musica.paraItem(): MediaItem = MediaItem.Builder()
+    .setMediaId(id)
+    .setUri(
+        (Armazem.baixada(videoId)?.arquivo ?: arquivo)?.let { if (it.startsWith("/")) Uri.fromFile(File(it)) else it.toUri() }
+            ?: FonteYt.uri(videoId!!),
+    )
+    .setMediaMetadata(
+        MediaMetadata.Builder().setTitle(titulo).setArtist(artista).setArtworkUri(capaUrl?.toUri()).build(),
+    )
+    .build()
+
+private fun MediaItem.paraMusica(): Musica = Musica(
+    id = mediaId,
+    titulo = mediaMetadata.title?.toString().orEmpty(),
+    artista = mediaMetadata.artist?.toString().orEmpty(),
+    capa = 0,
+    duracaoMs = 0,
+    videoId = mediaId.takeUnless { it.startsWith("local:") },
+    capaUrl = mediaMetadata.artworkUri?.toString(),
+    // O controller nem sempre recebe a URI; a do aparelho sai do próprio id.
+    arquivo = localConfiguration?.uri?.takeIf { it.scheme != FonteYt.ESQUEMA }?.toString()
+        ?: mediaId.removePrefix("local:").takeIf { mediaId.startsWith("local:") }?.let { "content://media/external/audio/media/$it" },
+)
