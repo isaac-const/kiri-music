@@ -26,6 +26,10 @@ data class Musica(
     val arquivo: String? = null,
     /** Os artistas com o id da página de cada um (vem do YouTube Music). */
     val artistas: List<ArtistaRef> = emptyList(),
+    /** Marcada como explícita no YouTube Music. */
+    val explicita: Boolean = false,
+    /** Identifica esta música dentro de uma playlist do YouTube Music; é preciso para tirá-la de lá. */
+    val setVideoId: String? = null,
 ) {
     /**
      * Artistas cuja página dá para abrir: os do YouTube Music ou, sem eles (histórico antigo, fila

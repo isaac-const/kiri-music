@@ -87,6 +87,10 @@ data class Ajustes(
     val bibliotecaGrade: Boolean = true,
     /** Ao criar uma playlist com a conta conectada: criar no YouTube Music (e não só no app). */
     val playlistNoYt: Boolean = false,
+    /** Só baixa músicas em Wi-Fi (rede sem cobrança por dados). Começa desligado. */
+    val baixarSoWifi: Boolean = false,
+    /** Não mostra músicas marcadas como explícitas vindas do YouTube Music. Começa desligado. */
+    val esconderExplicitas: Boolean = false,
     /** Fila automática: de onde vêm as músicas que entram quando a fila acaba. */
     val modoFila: ModoFila = ModoFila.Padrao,
 )
@@ -124,6 +128,8 @@ class RepositorioAjustes(private val contexto: Context) {
         val timerSuave = booleanPreferencesKey("timer_suave")
         val bibliotecaGrade = booleanPreferencesKey("biblioteca_grade")
         val playlistNoYt = booleanPreferencesKey("playlist_no_yt")
+        val baixarSoWifi = booleanPreferencesKey("baixar_so_wifi")
+        val esconderExplicitas = booleanPreferencesKey("esconder_explicitas")
         val modoFila = stringPreferencesKey("modo_fila")
     }
 
@@ -162,6 +168,8 @@ class RepositorioAjustes(private val contexto: Context) {
             timerSuave = p[K.timerSuave] ?: d.timerSuave,
             bibliotecaGrade = p[K.bibliotecaGrade] ?: d.bibliotecaGrade,
             playlistNoYt = p[K.playlistNoYt] ?: d.playlistNoYt,
+            baixarSoWifi = p[K.baixarSoWifi] ?: d.baixarSoWifi,
+            esconderExplicitas = p[K.esconderExplicitas] ?: d.esconderExplicitas,
             modoFila = p.enum(K.modoFila, d.modoFila),
         )
     }
@@ -195,6 +203,8 @@ class RepositorioAjustes(private val contexto: Context) {
             p[K.timerSuave] = novo.timerSuave
             p[K.bibliotecaGrade] = novo.bibliotecaGrade
             p[K.playlistNoYt] = novo.playlistNoYt
+            p[K.baixarSoWifi] = novo.baixarSoWifi
+            p[K.esconderExplicitas] = novo.esconderExplicitas
             p[K.modoFila] = novo.modoFila.name
             p[K.fonteLetra] = novo.fonteLetra.name
             p[K.origemRomaji] = novo.origemRomaji.name

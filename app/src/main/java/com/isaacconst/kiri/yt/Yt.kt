@@ -151,6 +151,11 @@ object Yt {
     /** Músicas marcadas com Gostei, página por página, até [limite]. */
     suspend fun curtidas(limite: Int = 1000): List<Musica> = musicasDaPlaylist("LM", limite)
 
+    /** Ajuste "Esconder músicas explícitas": o ViewModel liga e desliga. Vale para o que vem do YouTube Music. */
+    @Volatile var esconderExplicitas = false
+
+    private fun List<Musica>.semExplicitas() = if (esconderExplicitas) filterNot { it.explicita } else this
+
     suspend fun musicasDaPlaylist(id: String, limite: Int = 1000): List<Musica> = withContext(Dispatchers.IO) {
         val pagina = innerTube.playlistPage(id, setLogin = true) ?: return@withContext emptyList()
         val itens = pagina.items.items.filterIsInstance<SongItem>().toMutableList()
@@ -162,7 +167,7 @@ object Yt {
             itens += novas
             cont = mais.continuation
         }
-        itens.map { it.paraMusica() }
+        itens.map { it.paraMusica() }.semExplicitas()
     }
 
     /** Nome e capa de uma playlist aberta por link. */
@@ -282,7 +287,7 @@ object Yt {
     }
 
     suspend fun buscar(termo: String): List<Musica> = withContext(Dispatchers.IO) {
-        innerTube.searchPage(termo, SearchFilter.SONGS).items.filterIsInstance<SongItem>().map { it.paraMusica() }
+        innerTube.searchPage(termo, SearchFilter.SONGS).items.filterIsInstance<SongItem>().map { it.paraMusica() }.semExplicitas()
     }
 
     /** Letra sincronizada linha a linha, quando o YouTube Music tem. */
@@ -310,7 +315,7 @@ object Yt {
         // Na página do álbum, o lugar do artista traz o número de reproduções: usa o artista do álbum.
         val artistas = p.album.artists.joinToString(", ") { it.name }
         val refs = p.album.artists.map { ArtistaRef(it.name, it.id) }
-        val musicas = p.songs.map { it.paraMusica().let { m -> m.copy(capaUrl = m.capaUrl ?: capa, artista = artistas.ifBlank { m.artista }, artistas = refs.ifEmpty { m.artistas }) } }
+        val musicas = p.songs.map { it.paraMusica().let { m -> m.copy(capaUrl = m.capaUrl ?: capa, artista = artistas.ifBlank { m.artista }, artistas = refs.ifEmpty { m.artistas }) } }.semExplicitas()
         Triple(item, musicas, p.sections.mapNotNull { s -> s.items.mapNotNull { it.paraItem() }.takeIf { it.isNotEmpty() }?.let { SecaoYt(s.title.orEmpty(), it) } })
     }
 
@@ -324,7 +329,7 @@ object Yt {
 
     /** Rádio a partir de uma música: a fila automática que o YouTube Music monta. */
     suspend fun radio(videoId: String): List<Musica> = withContext(Dispatchers.IO) {
-        innerTube.watchQueue(videoId = videoId, playlistId = "RDAMVM$videoId").items.items.map { it.paraMusica() }
+        innerTube.watchQueue(videoId = videoId, playlistId = "RDAMVM$videoId").items.items.map { it.paraMusica() }.semExplicitas()
     }
 
     suspend fun albunsSalvos(): List<ItemYt> = withContext(Dispatchers.IO) {
@@ -341,7 +346,7 @@ object Yt {
     }
 
     private fun YTItem.paraItem(): ItemYt? = when (this) {
-        is SongItem -> ItemYt(TipoItem.Musica, id, title, artists.joinToString(", ") { it.name }, thumbnail?.let(::capaGrande), paraMusica())
+        is SongItem -> if (explicit && esconderExplicitas) null else ItemYt(TipoItem.Musica, id, title, artists.joinToString(", ") { it.name }, thumbnail?.let(::capaGrande), paraMusica())
         is AlbumItem -> ItemYt(TipoItem.Album, id, title, listOfNotNull(artists.joinToString(", ") { it.name }.ifBlank { null }, year?.toString()).joinToString(" · "), thumbnail?.let(::capaGrande))
         is PlaylistItem -> ItemYt(TipoItem.Playlist, playlistId, title, subtitle ?: author?.name.orEmpty(), thumbnail?.let(::capaGrande))
         is ArtistItem -> ItemYt(TipoItem.Artista, id, title, subtitle.orEmpty(), thumbnail?.let(::capaGrande))
@@ -371,6 +376,8 @@ object Yt {
         videoId = id,
         capaUrl = thumbnail?.let(::capaGrande),
         artistas = artists.map { ArtistaRef(it.name, it.id) },
+        explicita = explicit,
+        setVideoId = playlistSetVideoId,
     )
 
     /** As miniaturas vêm pequenas (60 px); o próprio servidor entrega maior se pedir. */

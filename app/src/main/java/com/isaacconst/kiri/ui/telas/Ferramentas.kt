@@ -320,6 +320,9 @@ fun TelaArmazenamento(
                 Opcao(r, "", ajustes.limiteCacheMb == v) { aoMudar { it.copy(limiteCacheMb = v) } }
             }
         }
+        Grupo("Downloads") {
+            Interruptor("Baixar só no Wi-Fi", "Em dados móveis ou rede com limite, o download não começa", ajustes.baixarSoWifi) { v -> aoMudar { it.copy(baixarSoWifi = v) } }
+        }
         Grupo("Outros") {
             LinhaAcao("Letras guardadas", if (espaco == null) "Calculando…" else mb(espaco.letrasMb), "Limpar", (espaco?.letrasMb ?: 0f) > 0.005f, aoLimparLetras)
             LinhaAcao("Downloads", if (espaco == null) "Calculando…" else mb(espaco.downloadsMb), "Ver", true, aoVerDownloads)

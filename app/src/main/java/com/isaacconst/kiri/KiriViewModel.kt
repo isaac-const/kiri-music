@@ -235,10 +235,19 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { delay(4_000L); Atualizador.procurarSePreciso(getApplication()) }
         viewModelScope.launch {
             Armazem.iniciar(app)
+            Yt.esconderExplicitas = repo.ajustes.first().esconderExplicitas
             if (repo.ajustes.first().retomarFila) retomarFila()
             Yt.iniciar(app)
             carregarInicio()
             if (Yt.conta.value != null) carregarBiblioteca()
+        }
+        // Ligar ou desligar "Esconder músicas explícitas" refaz o Início e a biblioteca já com a nova regra.
+        viewModelScope.launch {
+            var visto = Yt.esconderExplicitas
+            ajustes.map { it.esconderExplicitas }.distinctUntilChanged().collect { v ->
+                Yt.esconderExplicitas = v
+                if (v != visto) { visto = v; carregarInicio(); if (Yt.conta.value != null) carregarBiblioteca() }
+            }
         }
         conectarTocador()
         viewModelScope.launch(Dispatchers.Default) { delay(3_000L); runCatching<Unit> { Romaji.aquecer() } }
@@ -926,7 +935,18 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     private val _aparelho = MutableStateFlow<List<Musica>?>(null)
     val aparelho = _aparelho.asStateFlow()
 
+    /** Wi-Fi e outras redes sem cobrança por dados. */
+    private fun emRedeSemCobranca(): Boolean {
+        val cm = getApplication<Application>().getSystemService(android.net.ConnectivityManager::class.java) ?: return true
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+        return caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+    }
+
     fun baixar(ms: List<Musica>) {
+        if (ajustes.value.baixarSoWifi && !emRedeSemCobranca()) {
+            _aviso.value = "Baixar só no Wi-Fi está ligado. Conecte a um Wi-Fi ou desligue em Armazenamento."
+            return
+        }
         val ytm = ms.filter { it.videoId != null && Armazem.baixada(it.videoId) == null }
         if (ytm.isEmpty()) { _aviso.value = "Nada novo para baixar."; return }
         _aviso.value = if (ytm.size == 1) "Baixando ${ytm[0].titulo}" else "Baixando ${ytm.size} músicas"

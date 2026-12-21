@@ -82,6 +82,9 @@ fun TelaReproducao(ajustes: Ajustes, aoVoltar: () -> Unit, aoMudar: ((Ajustes) -
             Interruptor("Continuar tocando", "Entram músicas novas para o som não parar", ajustes.radioInfinito) { v -> aoMudar { it.copy(radioInfinito = v) } }
             if (ajustes.radioInfinito) com.isaacconst.kiri.dados.ModoFila.entries.forEach { m -> Opcao(m.rotulo, m.detalhe, ajustes.modoFila == m) { aoMudar { it.copy(modoFila = m) } } }
         }
+        Grupo("Conteúdo") {
+            Interruptor("Esconder músicas explícitas", "Some da busca, do Início, das rádios, dos álbuns e das playlists do YouTube Music. O que você já salvou ou baixou continua", ajustes.esconderExplicitas) { v -> aoMudar { it.copy(esconderExplicitas = v) } }
+        }
         Grupo("Timer e saída") {
             Interruptor("Baixar o volume no fim do timer", "O som diminui aos poucos antes de parar", ajustes.timerSuave) { v -> aoMudar { it.copy(timerSuave = v) } }
             Interruptor("Parar ao fechar o app", "Ao tirar o Kiri dos apps recentes", ajustes.pararAoFechar) { v -> aoMudar { it.copy(pararAoFechar = v) } }

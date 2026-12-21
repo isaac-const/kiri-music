@@ -504,7 +504,6 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                         }
                     }
                 }
-                AvisoHost(avisos, Modifier.align(Alignment.TopCenter).statusBarsPadding())
                 AnimatedVisibility(
                     playerAberto,
                     enter = slideInVertically(spring(dampingRatio = .86f, stiffness = Spring.StiffnessMediumLow)) { it },
@@ -540,6 +539,8 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                         aoArtista = abrirArtistaDe,
                     )
                 }
+                // Os avisos ficam por cima do player e da letra, para dar para ler o que aconteceu.
+                AvisoHost(avisos, Modifier.align(Alignment.TopCenter).statusBarsPadding())
                 if (cantarolando) FolhaVoz(
                     aoTexto = { vm.buscarOnline(it); irPara("explorar") },
                     aoTocar = { vm.tocarReconhecida(it.titulo, it.artista) },
