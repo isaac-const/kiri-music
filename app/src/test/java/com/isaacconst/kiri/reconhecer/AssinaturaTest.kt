@@ -79,4 +79,31 @@ class AssinaturaTest {
         println("KIRI resposta=${Shazam.reconhecer(r)}")
         println("KIRI matches=" + Regex("\"matches\":\\[.*?\\],\"").find(Shazam.ultimaResposta)?.value?.take(400))
     }
+
+    /** Teste manual em lote: KIRI_PCM_DIR=pasta com .pcm; grava "nome -> resultado" em KIRI_SAIDA. */
+    @Test
+    fun integracaoEmLoteComOShazam() {
+        val pasta = System.getenv("KIRI_PCM_DIR")
+        assumeTrue(pasta != null)
+        val saida = File(System.getenv("KIRI_SAIDA") ?: "/tmp/kiri-ref/resultado_kiri.txt")
+        val filtro = System.getenv("KIRI_FILTRO").orEmpty()
+        val janela = System.getenv("KIRI_JANELA_S")?.toInt() // só os primeiros N segundos de cada trecho
+        val pausa = System.getenv("KIRI_PAUSA_MS")?.toLong() ?: 1200
+        val linhas = File(pasta!!).listFiles { f -> f.extension == "pcm" && filtro in f.name }!!.sortedBy { it.name }.map { f ->
+            val bytes = f.readBytes()
+            val todo = ShortArray(bytes.size / 2).also { ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(it) }
+            val pcm = if (janela != null) todo.copyOfRange(0, minOf(todo.size, janela * Assinatura.TAXA_HZ)) else todo
+            val r = Assinatura.gerar(pcm)
+            val resp = Shazam.reconhecer(r)
+            Thread.sleep(pausa)
+            val texto = when (resp) {
+                is RespostaShazam.Achou -> "${resp.faixa.artista} - ${resp.faixa.titulo}"
+                RespostaShazam.NaoAchou -> "NADA"
+                is RespostaShazam.Falhou -> "ERRO ${resp.mensagem}"
+            }
+            println("KIRI ${f.nameWithoutExtension} picos=${r.total} -> $texto")
+            "${f.nameWithoutExtension}\t${r.total}\t$texto"
+        }
+        saida.writeText(linhas.joinToString("\n"))
+    }
 }

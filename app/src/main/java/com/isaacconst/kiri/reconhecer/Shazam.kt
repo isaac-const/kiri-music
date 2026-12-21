@@ -47,12 +47,27 @@ object Shazam {
         put("timezone", "Europe/Paris")
     }.toString()
 
-    /** Faz o pedido (bloqueia a thread: chame fora da principal). */
-    fun reconhecer(assinatura: Assinatura.Resultado, endereco: String? = null): RespostaShazam {
+    /**
+     * Faz o pedido (bloqueia a thread: chame fora da principal). Quando o Shazam pede calma (429), erra
+     * (5xx) ou a rede falha por um instante, espera um pouco e tenta de novo, até [tentativas] vezes.
+     */
+    fun reconhecer(assinatura: Assinatura.Resultado, endereco: String? = null, tentativas: Int = 3, pausaMs: Long = 2_000): RespostaShazam {
         if (assinatura.total == 0) return RespostaShazam.NaoAchou
+        val corpo = corpo(assinatura)
+        var ultima: RespostaShazam = RespostaShazam.Falhou("Sem conexão com o Shazam.")
+        for (n in 1..tentativas) {
+            ultima = pedir(corpo, endereco)
+            val repetir = ultima is RespostaShazam.Falhou && n < tentativas
+            if (!repetir) return ultima
+            Thread.sleep(pausaMs * n)
+        }
+        return ultima
+    }
+
+    private fun pedir(corpo: String, endereco: String?): RespostaShazam {
         val url = endereco ?: ("https://amp.shazam.com/discovery/v5/en/US/android/-/tag/" +
             "${UUID.randomUUID().toString().uppercase(Locale.ROOT)}/${UUID.randomUUID()}" +
-            "?sync=true&webv3=true&sampling=true&connected=&shazamapiversion=v3&sharehub=true&video=v3")
+            "?sync=true&webv3=true&sampling=true&connected=&shazamapiversion=v3&sharehub=true&hubv5minorversion=v5.1&hidelb=true&video=v3")
         val c = (URL(url).openConnection() as HttpURLConnection)
         return try {
             c.requestMethod = "POST"
@@ -61,7 +76,7 @@ object Shazam {
             c.setRequestProperty("Content-Type", "application/json")
             c.setRequestProperty("Content-Language", "en_US")
             c.setRequestProperty("User-Agent", AGENTE)
-            c.outputStream.use { it.write(corpo(assinatura).toByteArray()) }
+            c.outputStream.use { it.write(corpo.toByteArray()) }
             when (val codigo = c.responseCode) {
                 200 -> c.inputStream.bufferedReader().readText().also { ultimaResposta = it }.let(::interpretar)
                 429 -> RespostaShazam.Falhou("O Shazam recusou por excesso de pedidos. Tente de novo daqui a pouco.")

@@ -100,6 +100,7 @@ fun FolhaVoz(aoTexto: (String) -> Unit, aoTocar: (FaixaReconhecida) -> Unit, aoF
     var segundos by remember { mutableStateOf(0) }
     var idioma by rememberSaveable { mutableStateOf<String?>(null) }
     var nivelBruto by remember { mutableFloatStateOf(0f) }
+    var nivelMedio by remember { mutableFloatStateOf(0f) }
     val disponivel = remember { SpeechRecognizer.isRecognitionAvailable(ctx) }
     val reconhecedor = remember { if (disponivel) SpeechRecognizer.createSpeechRecognizer(ctx) else null }
     var escuta by remember { mutableStateOf<Job?>(null) }
@@ -113,13 +114,20 @@ fun FolhaVoz(aoTexto: (String) -> Unit, aoTocar: (FaixaReconhecida) -> Unit, aoF
 
     fun comecarOuvir() {
         parar()
-        aviso = null; achada = null; parcial = ""; segundos = 0; fase = Fase.Ouvindo
+        aviso = null; achada = null; parcial = ""; segundos = 0; nivelMedio = 0f; fase = Fase.Ouvindo
         escuta = escopo.launch {
-            val r = Escuta.reconhecer(aoNivel = { nivelBruto = it }, aoSegundos = { segundos = it }, aoProcurando = { fase = Fase.Pensando })
+            val e = Escuta.reconhecer(
+                aoNivel = { nivelBruto = it; nivelMedio = nivelMedio * .92f + it * .08f },
+                aoSegundos = { segundos = it }, aoProcurando = { fase = Fase.Pensando },
+            )
             fase = Fase.Parado
-            when (r) {
+            when (val r = e.resposta) {
                 is RespostaShazam.Achou -> achada = r.faixa
-                RespostaShazam.NaoAchou -> aviso = "Não reconheci essa música. Chegue mais perto da caixa de som e tente de novo."
+                RespostaShazam.NaoAchou -> aviso = when {
+                    e.diagnostico.mudo -> "O microfone não captou som. Confira se ele não está coberto nem em uso por outro app."
+                    e.diagnostico.baixo -> "O som chegou muito baixo. Aumente o volume ou chegue mais perto da caixa de som."
+                    else -> "Não reconheci essa música. O Shazam só acha música gravada tocando, não cantada nem cantarolada."
+                }
                 is RespostaShazam.Falhou -> aviso = r.mensagem
             }
         }
@@ -233,7 +241,11 @@ fun FolhaVoz(aoTexto: (String) -> Unit, aoTocar: (FaixaReconhecida) -> Unit, aoF
                         fase == Fase.Pensando && modo == Modo.Ouvir -> "Procurando a música"
                         fase == Fase.Pensando -> "Procurando"
                         parcial.isNotBlank() -> parcial
-                        ouvindo && modo == Modo.Ouvir -> if (segundos < 3) "Deixe a música tocar perto do microfone" else "Ouvindo a música"
+                        ouvindo && modo == Modo.Ouvir -> when {
+                            segundos < 3 -> "Deixe a música tocar perto do microfone"
+                            segundos >= 4 && nivelMedio < .03f -> "Está baixo. Chegue mais perto da caixa de som"
+                            else -> "Ouvindo a música"
+                        }
                         ouvindo -> "Cante um trecho da letra ou diga o nome da música"
                         modo == Modo.Ouvir -> "Toque no microfone para ouvir a música"
                         else -> "Toque no microfone para começar"
