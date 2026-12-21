@@ -20,12 +20,16 @@
 | --- | --- | --- |
 | <img src="docs/capturas/aparencia.png" width="240"> | <img src="docs/capturas/menu.png" width="240"> | <img src="docs/capturas/ajustes.png" width="240"> |
 
+| Forever Jukebox | Playlist QR code | Widget |
+| --- | --- | --- |
+| <img src="docs/capturas/jukebox.png" width="240"> | <img src="docs/capturas/qr.png" width="240"> | <img src="docs/capturas/widget.png" width="240"> |
+
 ## Features
 
 ### YouTube Music
 - Sign in with your Google account on Google's own page inside the app. Kiri never sees your password; it keeps only the session cookie, encrypted with a key from the Android Keystore.
 - Home has the Kiri logo and name at the top, with small search and account buttons. It shows YouTube Music's own sections and mood chips, with the first album row as a carousel, and a Recently played row.
-- Explore searches YouTube Music the way its own app does. All opens with a best result card (an artist, album or song) and a few of its songs, then songs, videos, albums, featured playlists, artists and community playlists, each with a See all link. Filters narrow it to one kind, podcasts and episodes included, and each filtered list loads more results as you scroll. Suggestions appear while you type, and the last ten searches stay to repeat or delete.
+- Explore searches YouTube Music the way its own app does. All opens with a best result card (an artist, album or song) and a few of its songs, then songs, videos, albums, featured playlists, artists and community playlists, each with a See all link. Filters narrow it to one kind, podcasts and episodes included, and each filtered list loads more results as you scroll. Suggestions appear while you type, and the last ten searches show up only when you tap the search field, to repeat or delete.
 - Podcasts open as a list of episodes, and an episode plays like a song.
 - Without a search, Explore shows YouTube Music's moods and genres, each opening a page with its playlists, songs and artists.
 - Albums, artists and playlists open in their own screens.
@@ -41,7 +45,9 @@
 
 ### Playlists
 - Create playlists inside the app and add any song to them: YouTube Music, downloaded or local.
-- Signed in, the new playlist dialog asks where to create it: only in the app, or on YouTube Music as well. The choice you make becomes the default for next time and can also be set in Settings > Account and sync. Playlists created on YouTube Music take songs from the song menu, can be renamed and deleted from Kiri, and show up on the YouTube Music site. Removing a song from a YouTube Music playlist is not supported yet. Not tested against a real account: only the dialog and the app-only path were run.
+- Signed in, the new playlist dialog asks where to create it: only in the app, or on YouTube Music as well. The choice you make becomes the default for next time and can also be set in Settings > Account and sync. Playlists created on YouTube Music take songs from the song menu, can be renamed and deleted from Kiri, and show up on the YouTube Music site. Not tested against a real account: only the dialog and the app-only path were run.
+- Songs can be removed from a YouTube Music playlist you own, one at a time from the song menu or several at once from the selection bar. A confirmation says that the playlist changes on YouTube Music, on all your devices, while the songs stay on YouTube Music. Only the confirmation and the failure message (no account, so YouTube Music refused) were run; a successful removal on a real account was not.
+- Share a playlist as a QR code: the QR button in a playlist's header opens a code with a short explanation and the playlist's name. A YouTube Music playlist or an album uses its YouTube Music link. An app playlist uses a YouTube link with its first 40 songs (more would not fit in a code), without songs that only exist on the phone, and Kiri opens that link too, as a shared playlist. Read back with a QR reader on a computer; not read with another phone's camera.
 - Search inside a playlist and sort it by title, artist or length.
 - Hold a song anywhere, or use the menu in the player, to play it next, start its radio, add it to a playlist, open its artist, share its link, download it or remove it.
 - Select several songs at once: choose Select from the song menu or the playlist header, then add them to a playlist, play them next, download them or remove them together. Select all is one tap.
@@ -59,6 +65,9 @@
 - Equalizer with presets (flat, bass, treble, vocal, pop, rock, electronic, acoustic, night) and bass boost, applied only to Kiri. The bands are a curve with a point per band: drag a point up or down, and a label shows the dB. Points snap to zero, the curve animates between presets, and a fine-tune list with sliders is one tap away. The system equalizer can also be opened.
 - The notification has a like button next to the playback controls.
 - Optional: stop playback when Kiri is swiped away from recent apps.
+- Crossfade, off until you turn it on in Settings > Playback and audio: the next song fades in while the current one ends, from 2 to 12 seconds (5 by default). It uses two players: speed and pitch carry over to the new one, but the equalizer only applies to it once the fade is over. Skipping, seeking or editing the queue before the fade cancels it. Tested on the emulator by log and screen only: the sound itself and real audio focus were not listened to.
+- Download on Wi-Fi only, off until you turn it on: on mobile data or a metered network a download does not start, and Kiri says why. Tested with mobile data on the emulator; a download that does go through on Wi-Fi with the switch on was not run.
+- Hide explicit songs, off until you turn it on in Settings > Playback and audio. It hides them from YouTube Music search, Home, radios, albums and playlists. What you already saved, downloaded or queued stays. Tested on search only.
 
 ### Open with Kiri
 - YouTube Music and YouTube links (songs, playlists, albums and channels) open in Kiri, also when shared from another app. A song link starts its radio.
@@ -94,9 +103,24 @@
 - The mini player comes in four styles, picked in Appearance with a live preview: card (floating, with a progress ring), bar (edge to edge above the navigation, with a thin progress line), pill (round spinning cover) and expressive (song color, cookie play button and a wavy progress line).
 
 ### Discover
-- A Discover screen, opened from a card on Home and in Explore, builds a mix from what you listen to. Taste comes from your history (recent plays weigh more, halving every 90 days) and your liked songs, and it needs at least five plays.
+- A Discover screen, opened from the card in Explore, builds a mix from what you listen to. Taste comes from your history (recent plays weigh more, halving every 90 days) and your liked songs, and it needs at least five plays.
 - Modes: Surprise me (a blend of the others), Similar songs (radios of the songs you play most, without what you already heard), New artists and Lesser known (artists that fans of your favorites also like, skipping ones you already play; Lesser known keeps channels under about a million subscribers), and Rediscover (songs you loved and stopped playing). A random mood opens one of YouTube Music's moods or genres, and Sort and play starts a mix at once.
 - Tested on the emulator with a made-up history for Surprise me, New artists, Lesser known and Sort and play. Similar songs, Rediscover and the random mood were not run on their own. Subscriber counts come from the text YouTube Music shows on each artist page, so the filter is approximate.
+
+### Forever Jukebox
+- The song menu has Infinite Jukebox for songs from YouTube Music, downloads and files on the phone. Kiri listens to the whole song on the phone, finds its beats, describes each beat by its timbre, loudness and notes, and links every beat to the ones that sound alike. Then the song plays without an end: at each beat there is a chance of jumping to a similar one, which grows while it does not jump, and the jump is joined with a 20 ms crossfade. Nothing is sent anywhere, and no analysis service is used.
+- The screen draws the beats as a circle. Each beat is a tile that grows every time it plays, so you can see which parts played most, and its color comes from how that beat sounds. Faint curves inside the circle are all the possible jumps. Tap a beat to go there after the current one ends; hold or drag a finger over the circle to see where a beat can jump, without jumping. Play, a Jump now button, and Few, Normal or Many jumps sit below the circle, with the tempo, the jumps heard, the jumps possible and the time playing.
+- The jukebox keeps playing in the mini player and the player when you leave the screen, with no progress bar or total time, and its menu reopens the screen. A song is limited to 9 minutes. If the song has no clear rhythm or no similar parts, Kiri says so instead of playing.
+- Tested on the emulator with a real song (369 beats at 92 BPM, 1243 possible jumps, jumping by tap, by Jump now and at random, pause and resume), and on a computer with 75 seconds of orchestral music: the 102 jumps in 4 minutes were as smooth as the beat-to-beat transitions that are not jumps. The sound was not listened to (the emulator has no sound path I could hear), and it was not run on a phone or with songs close to 9 minutes, whose memory use is the main risk. The tempo can come out as half or double of the felt tempo.
+
+### Home screen widget
+- A 4x2 widget with the cover, title, artist and previous, play or pause, and next buttons. It follows the light or dark system theme and can be resized, and tapping it opens the app. It says there is nothing playing until a song starts, and the app redraws it when it opens.
+- Tested on the emulator's launcher (adding it, the buttons, light and dark). Not tested on a physical phone or other launchers.
+
+### Android Auto and car controls
+- Kiri is a media browser: a car screen or the Google Assistant sees Recently played, Liked songs (with an account), Playlists (the app's and your YouTube Music ones) and Downloads, and plays from them with the whole list queued, starting at the chosen song.
+- Only Kiri itself, Android Auto, Google's Assistant and search app, Bluetooth and the system may browse it. Other apps are refused.
+- Tested on the emulator with the framework's own media browser client: the root and folders, 24 recent songs, a playlist, and starting a song from a playlist. Not tested in a car or in the Desktop Head Unit, nor by voice, over Bluetooth, nor with the Liked songs folder (it needs an account).
 
 ### History and statistics
 - Every song heard for at least 30 seconds goes into the history, grouped by day with the time listened. History can be paused or cleared.
@@ -108,7 +132,7 @@
 - Pages advance on their own like stories. Tap the sides to go back or forward, and hold to pause. Text rises in one item at a time, numbers count up, chart bars grow and background shapes turn slowly.
 - The last page is a summary card that can be shared as an image.
 - Invite friends with a short code. When a friend shares their code with Kiri, or pastes it in the retrospective, Kiri shows how much your taste matches, the artists and songs you share, and plays a mix of both.
-- Opens from Statistics, and from a card on Home once there is enough history.
+- The card on Home shows only in the last 10 days of each month and during all of December, once there is enough history. It can be opened at any time from Statistics and from Settings > Retrospective.
 
 ### Backup, storage and updates
 - Back up app playlists, history, recent searches and all settings to a JSON file, and restore it on another phone.
@@ -151,7 +175,8 @@
 10. ~~Voice search, queue modes, two-column Library and new animations~~
 11. ~~YouTube Music only, and in-app updates~~
 12. ~~Song recognition, YouTube Music style search, steadier queue and cover colors~~
-13. Crossfade, Android Auto, home screen widget, melody (humming) search
+13. ~~Discover and artist pages, playlists on YouTube Music, crossfade, widget, Android Auto, QR codes and the Forever Jukebox~~
+14. Melody (humming) search
 
 ## Build
 

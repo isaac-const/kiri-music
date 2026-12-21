@@ -3,9 +3,17 @@
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.11.0] - 2026-12-21
 
 ### Added
+- Forever Jukebox: the song menu plays a song without an end by jumping between beats that sound alike, with a circle of beat tiles that grow as they replay and take their color from the timbre. Tap a beat to go there; hold or drag to see where it can jump. Analysis runs on the phone.
+- Home screen widget with the cover, title, artist and playback buttons, in light and dark.
+- Android Auto and car controls: Kiri can be browsed by the car screen and the Assistant (Recently played, Liked songs, Playlists and Downloads) and plays from there.
+- Remove one or several songs from a YouTube Music playlist you own, after a confirmation. Not tested against a real account.
+- QR code to share a playlist, album or app playlist from its header. Kiri opens the shared link too.
+- Crossfade between songs, from 2 to 12 seconds, off by default.
+- Download on Wi-Fi only and Hide explicit songs in Settings, both off by default.
+- Settings > Retrospective opens the recap at any time.
 - Discover: a screen with modes (Surprise me, Similar songs, New artists, Lesser known, Rediscover), a random mood and a Sort and play button, all built from your history and likes.
 - The artist name in the player and on the lyrics screen opens the artist's page. A song with several artists asks which one.
 - Playlists can be created on YouTube Music as well as in the app, and your own YouTube Music playlists can take songs, be renamed and be deleted from Kiri. Not tested against a real account.
@@ -13,6 +21,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Swipe the mini player down to close it and clear the queue.
 
 ### Changed
+- Discover is only in Explore, no longer a card on Home.
+- The Retrospective card on Home shows only in the last 10 days of the month and during December.
+- Recent searches show only when the search field is focused.
 - The Kiri logo in the header and the app icon are 25% smaller.
 - Song recognition listens up to 20 seconds, asks again at several points, resends refused requests, pauses the app's music while listening and explains why nothing was found.
 - Settings > Playback and audio groups what happens when the queue ends in one place, and every switch has a short explanation. Pausing the history says what stops learning.
