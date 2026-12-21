@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
@@ -15,12 +16,17 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.CommandButton
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
+import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.MoreExecutors
+import com.google.common.util.concurrent.SettableFuture
 import com.isaacconst.kiri.MainActivity
 import com.isaacconst.kiri.dados.Ajustes
 import com.isaacconst.kiri.dados.Qualidade
@@ -31,19 +37,28 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import com.isaacconst.kiri.dados.Armazem
+import com.isaacconst.kiri.yt.Yt
 
 /**
  * Toca em segundo plano. A sessão de mídia cria sozinha a notificação e os controles da tela
  * de bloqueio, do fone Bluetooth e do relógio. Aqui também ficam o cache de áudio, o equalizador,
- * a velocidade, o timer de dormir e o coração da notificação.
+ * a velocidade, o timer de dormir e o coração da notificação. Como serviço de biblioteca, também
+ * deixa o Android Auto, o Assistente e o Bluetooth do carro navegarem e tocarem.
  */
 @OptIn(UnstableApi::class)
-class ServicoTocador : MediaSessionService() {
+class ServicoTocador : MediaLibraryService() {
     private companion object {
         val CURTIR = SessionCommand("kiri.curtir", Bundle.EMPTY)
+
+        /** Quem pode navegar pela biblioteca: o app, o carro, o Assistente, o Bluetooth e a interface do Android. */
+        val CONFIAVEIS = setOf(
+            "com.google.android.projection.gearhead", "com.google.android.googlequicksearchbox", "com.google.android.carassistant",
+            "com.android.bluetooth", "com.android.systemui", "android",
+        )
     }
 
-    private var sessao: MediaSession? = null
+    private var sessao: MediaLibrarySession? = null
     private lateinit var player: ExoPlayer
     private var ouvinte: Player.Listener? = null
     private var analitico: AnalyticsListener? = null
@@ -144,24 +159,74 @@ class ServicoTocador : MediaSessionService() {
             this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        sessao = MediaSession.Builder(this, player)
+        sessao = MediaLibrarySession.Builder(this, player, object : MediaLibrarySession.Callback {
+            override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult =
+                MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                    .setAvailableSessionCommands(MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon().add(CURTIR).build())
+                    .build()
+
+            override fun onCustomCommand(
+                session: MediaSession, controller: MediaSession.ControllerInfo, customCommand: SessionCommand, args: Bundle,
+            ): ListenableFuture<SessionResult> {
+                if (customCommand.customAction == CURTIR.customAction) {
+                    session.player.currentMediaItem?.mediaId?.let { Ponte.curtir.tryEmit(it) }
+                }
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+
+            // ---- Navegação e pedidos do carro ----
+
+            private fun confiavel(c: MediaSession.ControllerInfo) = (c.packageName == packageName || c.isTrusted || c.packageName in CONFIAVEIS)
+
+            override fun onGetLibraryRoot(
+                session: MediaLibrarySession, browser: MediaSession.ControllerInfo, params: MediaLibraryService.LibraryParams?,
+            ): ListenableFuture<LibraryResult<MediaItem>> =
+                // A biblioteca tem o histórico e as músicas da conta: só quem é do carro ou do sistema entra.
+                if (!confiavel(browser)) Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_PERMISSION_DENIED))
+                else Futures.immediateFuture(LibraryResult.ofItem(ArvoreMidia.raiz(), params))
+
+            override fun onGetChildren(
+                session: MediaLibrarySession, browser: MediaSession.ControllerInfo, parentId: String, page: Int, pageSize: Int,
+                params: MediaLibraryService.LibraryParams?,
+            ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+                if (!confiavel(browser)) return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_PERMISSION_DENIED))
+                return noEscopo {
+                    val itens = ArvoreMidia.filhos(this@ServicoTocador, parentId)
+                    if (itens == null) LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE)
+                    else LibraryResult.ofItemList(ImmutableList.copyOf(itens.drop(page * pageSize).take(pageSize)), params)
+                }
+            }
+
+            override fun onGetItem(session: MediaLibrarySession, browser: MediaSession.ControllerInfo, mediaId: String): ListenableFuture<LibraryResult<MediaItem>> {
+                if (!confiavel(browser)) return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_PERMISSION_DENIED))
+                return noEscopo {
+                    Armazem.iniciar(this@ServicoTocador)
+                    ArvoreMidia.item(mediaId)?.let { LibraryResult.ofItem(it, null) } ?: LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE)
+                }
+            }
+
+            /** O carro manda só o id da música: aqui ele vira o endereço de onde tocar. */
+            override fun onAddMediaItems(
+                mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: MutableList<MediaItem>,
+            ): ListenableFuture<MutableList<MediaItem>> = noEscopo {
+                Armazem.iniciar(this@ServicoTocador)
+                mediaItems.map { resolver(it) }.toMutableList()
+            }
+
+            /** Tocar uma música da lista do carro enfileira o resto da lista, como no app. */
+            override fun onSetMediaItems(
+                mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: MutableList<MediaItem>, startIndex: Int, startPositionMs: Long,
+            ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = noEscopo {
+                Armazem.iniciar(this@ServicoTocador)
+                val unico = mediaItems.singleOrNull()
+                val lista = if (unico != null && unico.localConfiguration == null) ArvoreMidia.listaDe(unico.mediaId) else null
+                val i = lista?.indexOfFirst { it.id == unico?.mediaId } ?: -1
+                if (lista != null && i >= 0) MediaSession.MediaItemsWithStartPosition(lista.map { it.paraItem() }, i, startPositionMs)
+                else MediaSession.MediaItemsWithStartPosition(mediaItems.map { resolver(it) }, startIndex, startPositionMs)
+            }
+        })
             .setSessionActivity(abrirApp)
             .setMediaButtonPreferences(listOf(botaoCurtir(player)))
-            .setCallback(object : MediaSession.Callback {
-                override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult =
-                    MediaSession.ConnectionResult.AcceptedResultBuilder(session)
-                        .setAvailableSessionCommands(MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(CURTIR).build())
-                        .build()
-
-                override fun onCustomCommand(
-                    session: MediaSession, controller: MediaSession.ControllerInfo, customCommand: SessionCommand, args: Bundle,
-                ): ListenableFuture<SessionResult> {
-                    if (customCommand.customAction == CURTIR.customAction) {
-                        session.player.currentMediaItem?.mediaId?.let { Ponte.curtir.tryEmit(it) }
-                    }
-                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
-                }
-            })
             .build()
         val ouvinteNovo = object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) { mistura?.aoMudarMusica(reason) }
@@ -255,7 +320,23 @@ class ServicoTocador : MediaSessionService() {
         }
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = sessao
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = sessao
+
+    /** Faz o trabalho no escopo do serviço e entrega o resultado como [ListenableFuture], que é o que a sessão espera. */
+    private fun <T> noEscopo(bloco: suspend () -> T): ListenableFuture<T> {
+        val f = SettableFuture.create<T>()
+        escopo.launch { runCatching { bloco() }.onSuccess { f.set(it) }.onFailure { f.setException(it) } }
+        return f
+    }
+
+    /** Item vindo de fora só com o id (carro, Assistente): acha a música e põe o endereço de onde tocar. */
+    private fun resolver(item: MediaItem): MediaItem {
+        if (item.localConfiguration != null) return item
+        ArvoreMidia.achar(item.mediaId)?.let { return it.paraItem() }
+        // Um id de vídeo do YouTube que o app não conhece ainda também toca.
+        if (Regex("[A-Za-z0-9_-]{11}").matches(item.mediaId)) return item.buildUpon().setUri(FonteYt.uri(item.mediaId)).build()
+        return item
+    }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         val p = sessao?.player

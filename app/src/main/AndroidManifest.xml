@@ -56,9 +56,13 @@
         <service android:name=".tocador.ServicoTocador" android:exported="true"
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
+                <action android:name="androidx.media3.session.MediaLibraryService" />
                 <action android:name="androidx.media3.session.MediaSessionService" />
+                <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+        <!-- Android Auto: o Kiri é um app de mídia (navegação e controle ficam no serviço acima). -->
+        <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />
         <receiver android:name=".atualizacao.ReceptorInstalacao" android:exported="false" />
         <!-- Widget da tela inicial: o Android avisa por aqui quando ele aparece ou muda de tamanho. -->
         <receiver android:name=".tocador.WidgetKiri" android:exported="true">

@@ -9,9 +9,9 @@ import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import android.net.Uri
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import coil3.SingletonImageLoader
@@ -45,9 +45,8 @@ import kotlinx.coroutines.awaitAll
 import com.isaacconst.kiri.tocador.Baixador
 import com.isaacconst.kiri.tocador.CacheAudio
 import com.isaacconst.kiri.tocador.Ponte
+import com.isaacconst.kiri.tocador.paraItem
 import com.isaacconst.kiri.tocador.Timer
-import android.net.Uri
-import java.io.File
 import com.isaacconst.kiri.dados.ChipYt
 import com.isaacconst.kiri.dados.ItemYt
 import com.isaacconst.kiri.dados.PaginaArtista
@@ -1398,18 +1397,6 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         super.onCleared()
     }
 }
-
-/** Baixada ou do aparelho toca do arquivo; senão, pelo YouTube Music. */
-private fun Musica.paraItem(): MediaItem = MediaItem.Builder()
-    .setMediaId(id)
-    .setUri(
-        (Armazem.baixada(videoId)?.arquivo ?: arquivo)?.let { if (it.startsWith("/")) Uri.fromFile(File(it)) else it.toUri() }
-            ?: FonteYt.uri(videoId!!),
-    )
-    .setMediaMetadata(
-        MediaMetadata.Builder().setTitle(titulo).setArtist(artista).setArtworkUri(capaUrl?.toUri()).build(),
-    )
-    .build()
 
 private fun MediaItem.paraMusica(): Musica = Musica(
     id = mediaId,

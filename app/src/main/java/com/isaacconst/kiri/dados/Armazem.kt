@@ -5,6 +5,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -32,7 +34,15 @@ object Armazem {
     /** A fila que tocava quando o app foi fechado. */
     data class FilaSalva(val musicas: List<Musica>, val indice: Int, val posicaoMs: Long, val origem: String, val automaticas: List<String> = emptyList())
 
-    suspend fun iniciar(context: Context) = withContext(Dispatchers.IO) {
+    private val trava = Mutex()
+    private var iniciado = false
+
+    /** Lê os arquivos uma vez só: o app e o serviço do tocador (aberto sozinho pelo carro) chamam. */
+    suspend fun iniciar(context: Context) = trava.withLock {
+        if (!iniciado) { carregar(context.applicationContext); iniciado = true }
+    }
+
+    private suspend fun carregar(context: Context) = withContext(Dispatchers.IO) {
         pasta = context.filesDir
         _playlists.value = ler("playlists.json") { o ->
             PlaylistApp(o.getString("id"), o.getString("nome"), musicas(o.getJSONArray("musicas")), runCatching { Origem.valueOf(o.getString("origem")) }.getOrDefault(Origem.NoApp))
