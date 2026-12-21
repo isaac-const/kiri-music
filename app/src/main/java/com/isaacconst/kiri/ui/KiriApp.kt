@@ -199,6 +199,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
     var menuDe by remember { mutableStateOf<Musica?>(null) }
     var escolhendo by remember { mutableStateOf<List<Musica>?>(null) }
     var cantarolando by remember { mutableStateOf(false) }
+    LaunchedEffect(cantarolando) { if (cantarolando) vm.pausarParaEscutar() else vm.voltarDaEscuta() }
     val selecao = remember { Selecao() }
     val contexto = LocalContext.current
     val avisos = remember { SnackbarHostState() }
