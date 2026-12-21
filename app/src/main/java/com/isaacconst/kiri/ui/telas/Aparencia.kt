@@ -41,6 +41,8 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,7 +57,9 @@ import com.isaacconst.kiri.dados.FormatoCapa
 import com.isaacconst.kiri.dados.Intensidade
 import com.isaacconst.kiri.dados.Tema
 import com.isaacconst.kiri.ui.Capa
+import com.isaacconst.kiri.ui.Paleta
 import com.isaacconst.kiri.ui.escuro
+import com.isaacconst.kiri.ui.esquema
 import com.isaacconst.kiri.ui.estilo
 import com.isaacconst.kiri.ui.forma
 import com.materialkolor.dynamicColorScheme
@@ -91,7 +95,7 @@ private fun <T> Segmentos(opcoes: List<T>, atual: T, rotulo: (T) -> String, aoEs
 /** Bolinha com as cores que uma semente gera: primária em cima, container embaixo. */
 @Composable
 private fun BolinhaCor(semente: Color, ajustes: Ajustes, selecionada: Boolean, modifier: Modifier = Modifier) {
-    val esquema = dynamicColorScheme(semente, ajustes.escuro(), style = ajustes.intensidade.estilo(), specVersion = ColorSpec.SpecVersion.SPEC_2021)
+    val esquema = Paleta(semente).esquema(ajustes)
     Box(
         modifier.size(56.dp).then(if (selecionada) Modifier.border(BorderStroke(3.dp, MaterialTheme.colorScheme.onSurface), CircleShape).padding(5.dp) else Modifier).clip(CircleShape),
         contentAlignment = Alignment.Center,
@@ -107,7 +111,7 @@ private fun BolinhaCor(semente: Color, ajustes: Ajustes, selecionada: Boolean, m
 }
 
 @Composable
-fun TelaAparencia(ajustes: Ajustes, sementes: Map<String, Color>, aoVoltar: () -> Unit, aoMudar: ((Ajustes) -> Ajustes) -> Unit) {
+fun TelaAparencia(ajustes: Ajustes, sementes: Map<String, Paleta>, aoVoltar: () -> Unit, aoMudar: ((Ajustes) -> Ajustes) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
         CabecalhoVoltar(aoVoltar, "Aparência")
         Cartao {
@@ -122,7 +126,7 @@ fun TelaAparencia(ajustes: Ajustes, sementes: Map<String, Color>, aoVoltar: () -
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Capa(capa, Modifier.size(64.dp), CircleShape)
                             sementes["res:$capa"]?.let { s ->
-                                val e = dynamicColorScheme(s, ajustes.escuro(), style = ajustes.intensidade.estilo(), specVersion = ColorSpec.SpecVersion.SPEC_2021)
+                                val e = s.esquema(ajustes)
                                 Row(Modifier.padding(top = 8.dp)) {
                                     listOf(e.primary, e.primaryContainer, e.tertiaryContainer).forEachIndexed { i, c ->
                                         Box(Modifier.offset(x = (-4 * i).dp).size(20.dp).clip(CircleShape).border(2.dp, MaterialTheme.colorScheme.surfaceContainer, CircleShape).background(c))
@@ -151,8 +155,23 @@ fun TelaAparencia(ajustes: Ajustes, sementes: Map<String, Color>, aoVoltar: () -
             Text("Azul é a cor padrão do app.", Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Cartao {
-            Text("Intensidade da cor", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Segmentos(Intensidade.entries, ajustes.intensidade, { it.rotulo }) { v -> aoMudar { it.copy(intensidade = v) } }
+            Text("Estilo da cor", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Column(Modifier.padding(top = 8.dp)) {
+                Intensidade.entries.forEach { e ->
+                    val sel = e == ajustes.intensidade
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(16.dp))
+                            .selectable(sel, role = Role.RadioButton) { aoMudar { it.copy(intensidade = e) } }.padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = sel, onClick = null)
+                        Column(Modifier.padding(start = 12.dp)) {
+                            Text(e.rotulo, style = MaterialTheme.typography.titleSmall)
+                            Text(e.detalhe, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
         }
         Cartao {
             Text("Tema", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

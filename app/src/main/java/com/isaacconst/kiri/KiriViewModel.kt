@@ -63,6 +63,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import com.isaacconst.kiri.yt.Yt
+import com.isaacconst.kiri.ui.Paleta
 import com.materialkolor.ktx.themeColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -192,8 +193,8 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     private val _curtidas = MutableStateFlow<Set<String>>(emptySet())
     val curtidas = _curtidas.asStateFlow()
 
-    /** Cor semente tirada de cada capa (chave: [Musica.chaveCapa]), calculada em segundo plano. */
-    private val _sementes = MutableStateFlow<Map<String, Color>>(emptyMap())
+    /** Cores tiradas de cada capa (chave: [Musica.chaveCapa]), calculada em segundo plano. */
+    private val _sementes = MutableStateFlow<Map<String, Paleta>>(emptyMap())
     val sementes = _sementes.asStateFlow()
 
     val conta = Yt.conta
@@ -289,7 +290,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
                     } else {
                         BitmapFactory.decodeResource(getApplication<Application>().resources, m.capa, BitmapFactory.Options().apply { inSampleSize = 4 })
                     } ?: return@runCatching null
-                    bmp.asImageBitmap().themeColors(fallback = Color(0xFF3B3D4B)).firstOrNull()
+                    Paleta.deCores(bmp.asImageBitmap().themeColors(fallback = Color(0xFF3B3D4B)))
                 }.getOrNull()
             }
             if (cor != null) _sementes.update { it + (chave to cor) }

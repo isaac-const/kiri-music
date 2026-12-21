@@ -202,7 +202,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
     val contexto = LocalContext.current
     val avisos = remember { SnackbarHostState() }
     LaunchedEffect(aviso) { aviso?.let { avisos.showSnackbar(it); vm.avisoVisto() } }
-    val semente = if (ajustes.corDaMusica) estado.atual?.chaveCapa?.let { sementes[it] } ?: ajustes.corFixa.semente else ajustes.corFixa.semente
+    val paleta = if (ajustes.corDaMusica) estado.atual?.chaveCapa?.let { sementes[it] } ?: Paleta(ajustes.corFixa.semente) else Paleta(ajustes.corFixa.semente)
 
     var playerAberto by rememberSaveable { mutableStateOf(false) }
     var letraAberta by rememberSaveable { mutableStateOf(false) }
@@ -244,7 +244,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
             WindowCompat.getInsetsController(w, vista).apply { isAppearanceLightStatusBars = !escuro; isAppearanceLightNavigationBars = !escuro }
         }
     }
-    KiriTema(ajustes, semente) { CompositionLocalProvider(LocalSelecao provides selecao) {
+    KiriTema(ajustes, paleta) { CompositionLocalProvider(LocalSelecao provides selecao) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val largo = maxWidth >= 600.dp

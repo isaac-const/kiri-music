@@ -22,7 +22,12 @@ enum class CorFixa(val rotulo: String, val semente: Color) {
     Ambar("Âmbar", Color(0xFFE9992D)),
 }
 
-enum class Intensidade(val rotulo: String) { Suave("Suave"), Vibrante("Vibrante"), Expressiva("Expressiva") }
+enum class Intensidade(val rotulo: String, val detalhe: String) {
+    Fiel("Fiel à capa", "A cor da capa como ela é, com fundos e cartões no mesmo tom"),
+    Suave("Suave", "Cores calmas e fundos quase neutros"),
+    Vibrante("Vibrante", "Cores fortes e bem saturadas"),
+    Expressiva("Expressiva", "Mistura de tons para um visual mais ousado"),
+}
 enum class Tema(val rotulo: String) { Claro("Claro"), Escuro("Escuro"), Sistema("Do sistema") }
 enum class EstiloMini(val rotulo: String) { Cartao("Cartão"), Barra("Barra"), Pilula("Pílula"), Expressivo("Expressivo") }
 enum class FormatoCapa(val rotulo: String) { Biscoito("Biscoito"), Arco("Arco"), Quadrado("Quadrado") }
@@ -50,7 +55,7 @@ enum class Qualidade(val rotulo: String, val detalhe: String) {
 data class Ajustes(
     val corDaMusica: Boolean = true,
     val corFixa: CorFixa = CorFixa.Azul,
-    val intensidade: Intensidade = Intensidade.Suave,
+    val intensidade: Intensidade = Intensidade.Fiel,
     val tema: Tema = Tema.Sistema,
     val pretoTotal: Boolean = false,
     val formatoCapa: FormatoCapa = FormatoCapa.Biscoito,
@@ -90,7 +95,7 @@ class RepositorioAjustes(private val contexto: Context) {
     private object K {
         val corDaMusica = booleanPreferencesKey("cor_da_musica")
         val corFixa = stringPreferencesKey("cor_fixa")
-        val intensidade = stringPreferencesKey("intensidade")
+        val intensidade = stringPreferencesKey("estilo_da_cor") // chave nova: quem já tinha escolhido outro estilo passa a ver o Fiel até escolher de novo
         val tema = stringPreferencesKey("tema")
         val pretoTotal = booleanPreferencesKey("preto_total")
         val formatoCapa = stringPreferencesKey("formato_capa")
