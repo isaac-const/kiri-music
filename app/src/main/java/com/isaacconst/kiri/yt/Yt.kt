@@ -200,6 +200,19 @@ object Yt {
         }
     }
 
+    /**
+     * Tira músicas de uma playlist da conta. Cada item é (id do vídeo, id da música dentro da playlist).
+     * Devolve os ids dos vídeos que saíram, para quem chamou atualizar a tela mesmo se algum falhar.
+     */
+    suspend fun removerDaPlaylist(playlistId: String, itens: List<Pair<String, String>>): List<String> = withContext(Dispatchers.IO) {
+        val tiradas = mutableListOf<String>()
+        for ((video, set) in itens) {
+            val r = runCatching { innerTube.removePlaylistSong(YouTubeClient.WEB_REMIX, playlistId, video, set) }.getOrNull()
+            if (r != null && r.status.isSuccess()) tiradas += video else break
+        }
+        tiradas
+    }
+
     suspend fun apagarPlaylist(playlistId: String) = withContext(Dispatchers.IO) {
         val r = innerTube.deletePlaylist(YouTubeClient.WEB_REMIX, playlistId)
         check(r.status.isSuccess()) { "O YouTube Music recusou apagar (${r.status.value})" }

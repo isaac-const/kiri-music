@@ -1033,6 +1033,19 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
 
     fun apagarPlaylist(p: PlaylistApp) = viewModelScope.launch { Armazem.apagarPlaylist(p.id) }
 
+    /** Tira músicas de uma playlist da conta do YouTube Music (as que têm o id da música dentro da playlist). */
+    fun removerDaPlaylistYt(playlistId: String, ms: List<Musica>) = viewModelScope.launch {
+        val itens = ms.filter { it.videoId != null && it.setVideoId != null }
+        if (itens.isEmpty()) { _aviso.value = "Não deu para identificar ${if (ms.size == 1) "essa música" else "essas músicas"} na playlist. Abra a playlist de novo e tente outra vez."; return@launch }
+        val tiradas = runCatching { Yt.removerDaPlaylist(playlistId, itens.map { it.videoId!! to it.setVideoId!! }) }.getOrDefault(emptyList()).toSet()
+        _playlist.update { a -> a?.takeIf { it.id == playlistId }?.copy(musicas = a.musicas.filter { it.videoId !in tiradas }) ?: a }
+        _aviso.value = when {
+            tiradas.size == ms.size -> if (ms.size == 1) "Música tirada da playlist." else "${ms.size} músicas tiradas da playlist."
+            tiradas.isEmpty() -> "O YouTube Music não deixou tirar. Confira a internet e se a playlist é sua."
+            else -> "Tirei ${tiradas.size} de ${ms.size} músicas. As outras não saíram."
+        }
+    }
+
     fun removerDaPlaylist(playlistId: String, ms: List<Musica>) = viewModelScope.launch {
         val ids = ms.map { it.id }.toSet()
         Armazem.removerDaPlaylist(playlistId, ids)

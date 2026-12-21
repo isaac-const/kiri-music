@@ -48,6 +48,7 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -260,6 +261,9 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
     val destino = remember(conta != null, ajustes.playlistNoYt) { DestinoPlaylist(conta != null, ajustes.playlistNoYt) }
     // Playlists da biblioteca do YouTube Music que são da própria conta (as que dá para editar).
     val minhasYt = remember(bibliotecaYt.playlists, conta) { bibliotecaYt.playlists.filter { it.ehDe(conta?.nome) } }
+    // Tirar músicas de uma playlist da conta pede confirmação: vale no YouTube Music, em todos os aparelhos.
+    var removendoYt by remember { mutableStateOf<Pair<String, List<Musica>>?>(null) }
+    fun tirarDaPlaylist(id: String, ms: List<Musica>) { if (id.startsWith("app:")) vm.removerDaPlaylist(id, ms) else removendoYt = id to ms }
     KiriTema(ajustes, paleta) { CompositionLocalProvider(LocalSelecao provides selecao, LocalDestinoPlaylist provides destino) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -465,13 +469,13 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                             Modifier.padding(horizontal = 10.dp).widthIn(max = 640.dp)
                                 .then(if (largo || !principal) Modifier.navigationBarsPadding().padding(bottom = 12.dp) else Modifier.padding(bottom = 80.dp + baixo + 8.dp)),
                         ) {
-                            val naPlaylistDoApp = rota == "playlist" && playlistAberta?.id?.startsWith("app:") == true
+                            val podeRemoverDaPlaylist = rota == "playlist" && playlistAberta?.id?.let { it.startsWith("app:") || minhasYt.any { m -> m.id == it } } == true
                             BarraSelecao(
-                                selecao, naPlaylistDoApp,
+                                selecao, podeRemoverDaPlaylist,
                                 aoTocarDepois = { vm.tocarDepois(selecao.itens.toList()); selecao.sair() },
                                 aoAdicionar = { escolhendo = selecao.itens.toList() },
                                 aoBaixar = { vm.baixar(selecao.itens.toList()); selecao.sair() },
-                                aoRemover = { playlistAberta?.id?.let { vm.removerDaPlaylist(it, selecao.itens.toList()) }; selecao.sair() },
+                                aoRemover = { playlistAberta?.id?.let { tirarDaPlaylist(it, selecao.itens.toList()) }; selecao.sair() },
                             )
                         } }
                         // A barra fica colada na navegação, de ponta a ponta; os outros estilos flutuam.
@@ -549,17 +553,26 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                 menuDe?.let { m ->
                     MenuMusica(
                         m, baixada = baixadas.any { it.videoId != null && it.videoId == m.videoId }, progresso = m.videoId?.let { progresso[it] },
-                        playlistAtual = playlistAberta?.id?.takeIf { it.startsWith("app:") && rota == "playlist" && !playerAberto },
+                        playlistAtual = playlistAberta?.id?.takeIf { (it.startsWith("app:") || minhasYt.any { m -> m.id == it }) && rota == "playlist" && !playerAberto },
                         podeSelecionar = !playerAberto && !letraAberta,
                         acoes = AcoesMusica(
                             tocarDepois = vm::tocarDepois, radio = vm::tocarRadio, baixar = vm::baixar, apagarDownload = { vm.apagarDownload(it) },
                             escolherPlaylist = { escolhendo = it },
-                            remover = { id, ms -> vm.removerDaPlaylist(id, ms) },
+                            remover = { id, ms -> tirarDaPlaylist(id, ms) },
                             selecionar = { selecao.comecar(it) },
                             verArtista = abrirArtistaDe,
                             compartilhar = { mu -> compartilhar(contexto, mu) },
                         ),
                         aoFechar = { menuDe = null },
+                    )
+                }
+                removendoYt?.let { (id, ms) ->
+                    AlertDialog(
+                        onDismissRequest = { removendoYt = null },
+                        title = { Text(if (ms.size == 1) "Tirar a música da playlist?" else "Tirar ${ms.size} músicas da playlist?") },
+                        text = { Text("${if (ms.size == 1) "Ela sai" else "Elas saem"} desta playlist no YouTube Music, em todos os seus aparelhos. ${if (ms.size == 1) "A música continua" else "As músicas continuam"} no YouTube Music.") },
+                        confirmButton = { TextButton(onClick = { removendoYt = null; vm.removerDaPlaylistYt(id, ms) }) { Text("Tirar") } },
+                        dismissButton = { TextButton(onClick = { removendoYt = null }) { Text("Cancelar") } },
                     )
                 }
                 escolhendoArtista?.let { l ->
