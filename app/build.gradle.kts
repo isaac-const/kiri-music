@@ -17,8 +17,8 @@ android {
         applicationId = "com.isaacconst.kiri"
         minSdk = 28
         targetSdk = 36
-        versionCode = 10
-        versionName = "0.9.0"
+        versionCode = 11
+        versionName = "0.10.0"
         // Endereço da API de releases. Só um build de teste troca (-PapiAtualizacao=...), para um servidor local.
         buildConfigField("String", "API_ATUALIZACAO", "\"${providers.gradleProperty("apiAtualizacao").getOrElse("https://api.github.com")}\"")
     }
