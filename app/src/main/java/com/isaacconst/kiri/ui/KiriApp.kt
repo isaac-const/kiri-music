@@ -78,6 +78,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.isaacconst.kiri.KiriViewModel
 import com.isaacconst.kiri.PlaylistAberta
+import com.isaacconst.kiri.ui.telas.iconesDoSistema
 import com.isaacconst.kiri.ui.telas.AcoesPlayer
 import com.isaacconst.kiri.ui.telas.TelaAparencia
 import com.isaacconst.kiri.ui.telas.TelaAjustesLetras
@@ -275,9 +276,10 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
 
     val vista = LocalView.current
     val escuro = ajustes.escuro()
+    val iconesClaros = iconesDoSistema.value ?: escuro
     SideEffect {
         (vista.context as? Activity)?.window?.let { w ->
-            WindowCompat.getInsetsController(w, vista).apply { isAppearanceLightStatusBars = !escuro; isAppearanceLightNavigationBars = !escuro }
+            WindowCompat.getInsetsController(w, vista).apply { isAppearanceLightStatusBars = !iconesClaros; isAppearanceLightNavigationBars = !iconesClaros }
         }
     }
     val destino = remember(conta != null, ajustes.playlistNoYt) { DestinoPlaylist(conta != null, ajustes.playlistNoYt) }

@@ -1,5 +1,10 @@
 package com.isaacconst.kiri.ui.telas
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.luminance
 import android.content.ClipData
 import androidx.compose.ui.layout.layout
 import androidx.compose.animation.core.Animatable
@@ -147,6 +152,9 @@ private data class PeriodoRetro(val tipo: TipoRetro, val ano: Int = 0, val mes: 
         Retro.calcular(h, inicio, nome, rotulo, fim, serie, anterior?.inicio, anterior?.let { if (it.tipo == TipoRetro.Mes) nomesMes[it.mes] else it.rotulo })
 }
 
+/** Uma tela com fundo próprio pede ícones de sistema claros (true) ou escuros (false); null segue o tema. */
+internal val iconesDoSistema = mutableStateOf<Boolean?>(null)
+
 private enum class Pagina { Abertura, Minutos, Grafico, Artista, Musica, Descobertas, Jeito, Resumo }
 
 private val diasSemana = listOf("", "domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado")
@@ -242,6 +250,10 @@ fun TelaRetro(
         pager.animateScrollToPage(pager.settledPage + 1)
     }
     val (fundoAtual, _) = coresPagina(pager.currentPage)
+    // Os ícones do sistema acompanham o fundo da página, que não segue o tema claro ou escuro do app.
+    val iconesClaros = fundoAtual.luminance() < .4f
+    SideEffect { iconesDoSistema.value = iconesClaros }
+    DisposableEffect(Unit) { onDispose { iconesDoSistema.value = null } }
     Box(Modifier.fillMaxSize().background(fundoAtual)) {
         HorizontalPager(pager, Modifier.fillMaxSize(), key = { paginas.getOrElse(it) { Pagina.Abertura }.name }) { i ->
             val (fundo, texto) = coresPagina(i)
@@ -279,13 +291,13 @@ fun TelaRetro(
                     when {
                         retro == null -> PaginaVazia(texto, fundo, periodo, anos, meses, ativo) { periodo = it }
                         pg == Pagina.Abertura -> PaginaAbertura(retro, texto, fundo, periodo, anos, meses, ativo, aoMudar = { periodo = it }) { escopo.launch { pager.animateScrollToPage(1) } }
-                        pg == Pagina.Minutos -> PaginaMinutos(retro, texto, ativo)
+                        pg == Pagina.Minutos -> PaginaMinutos(retro, texto, fundo, ativo)
                         pg == Pagina.Grafico -> PaginaGrafico(retro, periodo, texto, ativo)
                         pg == Pagina.Artista -> PaginaArtistas(retro, texto, ativo)
                         pg == Pagina.Musica -> PaginaMusicas(retro, texto, ativo) { aoTocar(retro.topMusicas.filter { it.videoId != null }.map { it.paraMusica() }, "Retrospectiva ${retro.periodo}") }
                         pg == Pagina.Descobertas -> PaginaDescobertas(retro, texto, ativo)
-                        pg == Pagina.Jeito -> PaginaJeito(retro, texto, ativo)
-                        else -> PaginaResumo(retro, aoColar = { colando = true })
+                        pg == Pagina.Jeito -> PaginaJeito(retro, texto, fundo, ativo)
+                        else -> PaginaResumo(retro, texto, aoColar = { colando = true })
                     }
                 }
             }
@@ -384,7 +396,7 @@ private fun PaginaAbertura(r: Retro, cor: Color, fundo: Color, p: PeriodoRetro, 
 }
 
 @Composable
-private fun PaginaMinutos(r: Retro, cor: Color, ativo: Boolean) {
+private fun PaginaMinutos(r: Retro, cor: Color, fundo: Color, ativo: Boolean) {
     Rotulo("Você ouviu", cor, Modifier.surgir(ativo, 0))
     Text(
         numero(contar(r.minutos, ativo)), Modifier.surgir(ativo, 1),
@@ -402,7 +414,7 @@ private fun PaginaMinutos(r: Retro, cor: Color, ativo: Boolean) {
     val ant = r.minutosAnterior
     if (ant != null && r.rotuloAnterior != null) {
         val dif = ((r.minutos - ant) * 100 / ant).toInt()
-        Surface(Modifier.padding(top = 20.dp).surgir(ativo, 4), shape = RoundedCornerShape(20.dp), color = cor, contentColor = MaterialTheme.colorScheme.surface) {
+        Surface(Modifier.padding(top = 20.dp).surgir(ativo, 4), shape = RoundedCornerShape(20.dp), color = cor, contentColor = fundo) {
             Text(
                 when {
                     dif > 0 -> "$dif% a mais que em ${r.rotuloAnterior}"
@@ -518,11 +530,11 @@ private fun PaginaDescobertas(r: Retro, cor: Color, ativo: Boolean) {
 }
 
 @Composable
-private fun PaginaJeito(r: Retro, cor: Color, ativo: Boolean) {
+private fun PaginaJeito(r: Retro, cor: Color, fundo: Color, ativo: Boolean) {
     Rotulo("Você ouve mais", cor, Modifier.surgir(ativo, 0))
     Text(r.turno, Modifier.surgir(ativo, 1), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Black, color = cor)
     Text("Pico às ${r.horaPico}h, e o dia favorito é ${diasSemana.getOrElse(r.diaPico) { "" }}.", Modifier.padding(top = 8.dp).surgir(ativo, 2), style = MaterialTheme.typography.titleMedium, color = cor)
-    Surface(Modifier.padding(top = 28.dp).fillMaxWidth().surgir(ativo, 3), shape = RoundedCornerShape(28.dp), color = cor, contentColor = MaterialTheme.colorScheme.surface) {
+    Surface(Modifier.padding(top = 28.dp).fillMaxWidth().surgir(ativo, 3), shape = RoundedCornerShape(28.dp), color = cor, contentColor = fundo) {
         Column(Modifier.padding(22.dp)) {
             Text("Seu jeito de ouvir", style = MaterialTheme.typography.labelLarge)
             Text(r.perfil.first, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
@@ -537,7 +549,7 @@ private fun PaginaJeito(r: Retro, cor: Color, ativo: Boolean) {
 
 /** Último cartão: vira imagem para compartilhar e leva o código para comparar com amigos. */
 @Composable
-private fun PaginaResumo(r: Retro, aoColar: () -> Unit) {
+private fun PaginaResumo(r: Retro, cor: Color, aoColar: () -> Unit) {
     val ctx = LocalContext.current
     val camada = rememberGraphicsLayer()
     val escopo = rememberCoroutineScope()
@@ -565,7 +577,10 @@ private fun PaginaResumo(r: Retro, aoColar: () -> Unit) {
             Icon(Icons.Rounded.GroupAdd, null); Text("Convidar", Modifier.padding(start = 8.dp))
         }
     }
-    OutlinedButton(onClick = aoColar, Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 52.dp)) {
+    OutlinedButton(
+        onClick = aoColar, Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 52.dp),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = cor), border = BorderStroke(1.dp, cor.copy(alpha = .75f)),
+    ) {
         Icon(Icons.Rounded.ContentPaste, null); Text("Comparar com o código de alguém", Modifier.padding(start = 8.dp))
     }
 }
