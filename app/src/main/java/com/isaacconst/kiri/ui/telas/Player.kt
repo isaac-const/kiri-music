@@ -49,6 +49,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,7 +69,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.isaacconst.kiri.EstadoTocador
-import android.text.format.DateFormat
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -101,7 +101,6 @@ import com.isaacconst.kiri.dados.Musica
 import com.isaacconst.kiri.ui.NumerosDaMusica
 import com.isaacconst.kiri.ui.NomeDoArtista
 import com.isaacconst.kiri.ui.DialogoNovaPlaylist
-import java.util.Date
 import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.pow
@@ -340,24 +339,13 @@ fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, ve
             }
         }
     }
-    if (timer) ModalBottomSheet(onDismissRequest = { timer = false }) {
-        Text("Parar de tocar", Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-        val fim = estado.timerFimMs
-        if (fim != null || estado.timerFimDaMusica) Text(
-            if (fim != null) "Para às " + DateFormat.getTimeFormat(LocalContext.current).format(Date(fim)) else "Para quando esta música acabar",
-            Modifier.padding(horizontal = 24.dp), color = c.primary, style = MaterialTheme.typography.bodyMedium,
+    if (timer) ModalBottomSheet(onDismissRequest = { timer = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        FolhaTimer(
+            estado.timerFimMs, estado.timerFimDaMusica,
+            aoComecar = { acoes.timer(it); timer = false },
+            aoFimDaMusica = { acoes.timerFimDaMusica(); timer = false },
+            aoDesligar = { acoes.timer(null); timer = false },
         )
-        Column(Modifier.padding(bottom = 24.dp)) {
-            ListItem(headlineContent = { Text("No fim desta música") }, colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                modifier = Modifier.clickableSemCor { acoes.timerFimDaMusica(); timer = false })
-            listOf(5, 15, 30, 45, 60, 90).forEach { m ->
-                ListItem(headlineContent = { Text(if (m < 60) "$m minutos" else if (m == 60) "1 hora" else "1 hora e meia") },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    modifier = Modifier.clickableSemCor { acoes.timer(m); timer = false })
-            }
-            if (fim != null || estado.timerFimDaMusica) ListItem(headlineContent = { Text("Desligar o timer", color = c.error) }, colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                modifier = Modifier.clickableSemCor { acoes.timer(null); timer = false })
-        }
     }
     if (som) ModalBottomSheet(onDismissRequest = { som = false }) {
         FolhaSom(velocidade, tom, acoes.mudarSom) { som = false; acoes.abrirEqualizador() }
