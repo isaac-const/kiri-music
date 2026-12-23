@@ -30,7 +30,7 @@ enum class Intensidade(val rotulo: String, val detalhe: String) {
 }
 enum class Tema(val rotulo: String) { Claro("Claro"), Escuro("Escuro"), Sistema("Do sistema") }
 enum class EstiloMini(val rotulo: String) { Cartao("Cartão"), Barra("Barra"), Pilula("Pílula"), Expressivo("Expressivo") }
-enum class FormatoCapa(val rotulo: String) { Biscoito("Biscoito"), Arco("Arco"), Quadrado("Quadrado") }
+enum class FormatoCapa(val rotulo: String) { Biscoito("Biscoito"), Arco("Arco"), Quadrado("Quadrado"), Redondo("Redondo") }
 enum class ModoLetra(val rotulo: String) { RomajiGrande("Romaji"), KanaGrande("Original") }
 
 /** Como o Kiri completa a fila: o que entra depois das músicas que você escolheu. */

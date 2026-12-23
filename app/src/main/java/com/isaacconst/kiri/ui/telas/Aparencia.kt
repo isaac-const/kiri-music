@@ -208,7 +208,7 @@ fun TelaAparencia(ajustes: Ajustes, sementes: Map<String, Paleta>, aoVoltar: () 
         }
         Cartao {
             Text("Formato da capa no player", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FormatoCapa.entries.forEach { f ->
                     val sel = f == ajustes.formatoCapa
                     Surface(
@@ -219,7 +219,7 @@ fun TelaAparencia(ajustes: Ajustes, sementes: Map<String, Paleta>, aoVoltar: () 
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                             Capa(R.drawable.capa_c11, Modifier.size(52.dp), f.forma())
-                            Text(f.rotulo, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelLarge)
+                            Text(f.rotulo, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
                         }
                     }
                 }

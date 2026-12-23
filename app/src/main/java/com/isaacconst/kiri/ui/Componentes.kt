@@ -97,7 +97,9 @@ import kotlin.math.sin
 fun FormatoCapa.forma(): Shape = when (this) {
     FormatoCapa.Biscoito -> MaterialShapes.Cookie9Sided.toShape()
     FormatoCapa.Arco -> MaterialShapes.Arch.toShape()
-    FormatoCapa.Quadrado -> RoundedCornerShape(32.dp)
+    // Em porcentagem: um raio fixo virava círculo na miniatura de 52 dp dos Ajustes.
+    FormatoCapa.Quadrado -> RoundedCornerShape(percent = 9)
+    FormatoCapa.Redondo -> CircleShape
 }
 
 @Composable
