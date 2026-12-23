@@ -1,82 +1,126 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_raiz"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/widget_fundo"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:padding="12dp">
+    android:layout_height="match_parent">
 
     <ImageView
-        android:id="@+id/widget_capa"
-        android:layout_width="86dp"
-        android:layout_height="86dp"
+        android:id="@+id/widget_fundo"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:importantForAccessibility="no"
-        android:scaleType="fitCenter"
-        android:src="@drawable/ic_mascote" />
-
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_fundo"
+        android:tint="#262B4A" />
+    
     <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
-        android:layout_weight="1"
-        android:orientation="vertical">
-
-        <TextView
-            android:id="@+id/widget_titulo"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="@string/widget_nada"
-            android:textColor="@color/widget_texto"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/widget_artista"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="@string/widget_dica"
-            android:textColor="@color/widget_texto_suave"
-            android:textSize="13sp" />
-
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:padding="14dp">
+    
+        <ImageView
+            android:id="@+id/widget_capa"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:adjustViewBounds="true"
+            android:importantForAccessibility="no"
+            android:maxWidth="132dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_mascote" />
+    
         <LinearLayout
-            android:id="@+id/widget_controles"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageButton
-                android:id="@+id/widget_anterior"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:background="@null"
-                android:contentDescription="@string/widget_anterior"
-                android:src="@drawable/ic_widget_anterior" />
-
-            <ImageButton
-                android:id="@+id/widget_tocar"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:layout_marginStart="8dp"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/widget_botao"
-                android:contentDescription="@string/widget_tocar"
-                android:src="@drawable/ic_widget_tocar" />
-
-            <ImageButton
-                android:id="@+id/widget_proxima"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:background="@null"
-                android:contentDescription="@string/widget_proxima"
-                android:src="@drawable/ic_widget_proxima" />
+            android:orientation="vertical">
+    
+            <TextView
+                android:id="@+id/widget_titulo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:text="@string/widget_nada"
+                android:textColor="#FFFFFF"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+            
+            <TextView
+                android:id="@+id/widget_artista"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/widget_dica"
+                android:textColor="#B8FFFFFF"
+                android:textSize="13sp" />
+    
+            <LinearLayout
+                android:id="@+id/widget_controles"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+    
+                <ImageButton
+                    android:id="@+id/widget_anterior"
+                    android:layout_width="40dp"
+                    android:layout_height="48dp"
+                    android:background="@android:color/transparent"
+                    android:contentDescription="@string/widget_anterior"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_widget_anterior" />
+    
+                <FrameLayout
+                    android:layout_width="56dp"
+                    android:layout_height="48dp">
+                
+                    <ImageView
+                        android:id="@+id/widget_tocar_fundo"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitXY"
+                        android:src="@drawable/widget_pilula" />
+                
+                    <ImageButton
+                        android:id="@+id/widget_tocar"
+                        android:layout_width="56dp"
+                        android:layout_height="48dp"
+                        android:background="@android:color/transparent"
+                        android:contentDescription="@string/widget_tocar"
+                        android:scaleType="center"
+                        android:src="@drawable/ic_widget_tocar" />
+                </FrameLayout>
+    
+                <ImageButton
+                    android:id="@+id/widget_proxima"
+                    android:layout_width="40dp"
+                    android:layout_height="48dp"
+                    android:background="@android:color/transparent"
+                    android:contentDescription="@string/widget_proxima"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_widget_proxima" />
+    
+                <FrameLayout
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+    
+                <ImageButton
+                    android:id="@+id/widget_curtir"
+                    android:layout_width="40dp"
+                    android:layout_height="48dp"
+                    android:background="@android:color/transparent"
+                    android:contentDescription="@string/widget_curtir"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_widget_curtir" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
-</LinearLayout>
+</FrameLayout>

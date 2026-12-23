@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_fundo"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_fundo"
+        android:tint="#262B4A" />
+    
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="8dp">
+    
+        <ImageView
+            android:id="@+id/widget_capa"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:adjustViewBounds="true"
+            android:importantForAccessibility="no"
+            android:maxWidth="64dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_mascote" />
+    
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+    
+            <TextView
+                android:id="@+id/widget_titulo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/widget_nada"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+            
+            <TextView
+                android:id="@+id/widget_artista"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/widget_dica"
+                android:textColor="#B8FFFFFF"
+                android:textSize="13sp" />
+        </LinearLayout>
+    
+        <LinearLayout
+            android:id="@+id/widget_controles"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+    
+            <FrameLayout
+                android:layout_width="48dp"
+                android:layout_height="44dp">
+            
+                <ImageView
+                    android:id="@+id/widget_tocar_fundo"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/widget_pilula" />
+            
+                <ImageButton
+                    android:id="@+id/widget_tocar"
+                    android:layout_width="48dp"
+                    android:layout_height="44dp"
+                    android:background="@android:color/transparent"
+                    android:contentDescription="@string/widget_tocar"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_widget_tocar" />
+            </FrameLayout>
+    
+            <ImageButton
+                android:id="@+id/widget_proxima"
+                android:layout_width="40dp"
+                android:layout_height="44dp"
+                android:background="@android:color/transparent"
+                android:contentDescription="@string/widget_proxima"
+                android:scaleType="center"
+                android:src="@drawable/ic_widget_proxima" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <color name="widget_fundo">#1C1F3A</color>
-    <color name="widget_texto">#F3F3FF</color>
-    <color name="widget_texto_suave">#BEC4EE</color>
-    <color name="widget_botao">#BEC4EE</color>
-    <color name="widget_botao_icone">#1C1F3A</color>
-</resources>

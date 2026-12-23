@@ -102,7 +102,11 @@ class ServicoTocador : MediaLibraryService() {
         val tocando = player.playWhenReady && player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED
         WidgetTocador.atualizar(
             this, escopo,
-            EstadoWidget(item != null, meta?.title?.toString().orEmpty(), meta?.artist?.toString().orEmpty(), meta?.artworkUri?.toString(), tocando),
+            EstadoWidget(
+                item != null, meta?.title?.toString().orEmpty(), meta?.artist?.toString().orEmpty(), meta?.artworkUri?.toString(), tocando,
+                curtida = item?.mediaId?.removePrefix(com.isaacconst.kiri.jukebox.Jukebox.PREFIXO_ID) in Ponte.curtidas.value,
+                curtivel = Ponte.curtir.subscriptionCount.value > 0,
+            ),
         )
     }
 
@@ -283,7 +287,8 @@ class ServicoTocador : MediaLibraryService() {
                 mistura?.ligada = a.crossfade
             }
         }
-        escopo.launch { Ponte.curtidas.collect { atualizarBotoes() } }
+        escopo.launch { Ponte.curtidas.collect { atualizarBotoes(); atualizarWidget() } }
+        escopo.launch { Ponte.curtir.subscriptionCount.collect { atualizarWidget() } }
         // O Jukebox gera o áudio aos poucos e precisa saber até onde o tocador já chegou.
         escopo.launch {
             while (true) {
@@ -297,6 +302,7 @@ class ServicoTocador : MediaLibraryService() {
                 when (acao) {
                     WidgetTocador.ANTERIOR -> player.seekToPrevious()
                     WidgetTocador.PROXIMA -> player.seekToNext()
+                    WidgetTocador.CURTIR -> player.currentMediaItem?.mediaId?.let { Ponte.curtir.tryEmit(it) }
                     WidgetTocador.TOCAR_PAUSAR -> if (player.playWhenReady && player.playbackState != Player.STATE_ENDED) player.pause() else {
                         if (player.playbackState == Player.STATE_IDLE) player.prepare()
                         player.play()

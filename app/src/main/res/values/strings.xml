@@ -2,8 +2,10 @@
 <resources>
     <string name="app_name">Kiri Music</string>
     <string name="widget_descricao">Capa, título e botões da música que está tocando.</string>
+    <string name="widget_curtir">Curtir</string>
+    <string name="widget_descurtir">Tirar das curtidas</string>
     <string name="widget_nada">Nada tocando</string>
-    <string name="widget_dica">Toque para escolher uma música</string>
+    <string name="widget_dica">Toque para ouvir</string>
     <string name="widget_anterior">Música anterior</string>
     <string name="widget_tocar">Tocar</string>
     <string name="widget_pausar">Pausar</string>
