@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.isaacconst.kiri.ui.NumerosDaMusica
 import com.isaacconst.kiri.dados.Armazem.Audicao
 import com.isaacconst.kiri.dados.Musica
 import com.isaacconst.kiri.letras.Lrc
@@ -125,7 +126,7 @@ fun TelaHistorico(
                         headlineContent = {
                             Text(m.titulo, color = if (m.id == atualId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                         },
-                        supportingContent = { Text("${m.artista} · ${hora.format(Date(a.em))}") },
+                        supportingContent = { Column { Text("${m.artista} · ${hora.format(Date(a.em))}"); NumerosDaMusica(m.videoId) } },
                         leadingContent = { Capa(m, Modifier.size(52.dp), RoundedCornerShape(12.dp)) },
                         trailingContent = { IconButton(onClick = { aoRemover(a) }) { Icon(Icons.Rounded.Close, "Tirar ${m.titulo} do histórico") } },
                         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
@@ -186,7 +187,7 @@ fun TelaEstatisticas(historico: List<Audicao>, rodape: PaddingValues, aoVoltar: 
         itemsIndexed(musicas, key = { _, t -> "m-" + t.first.id }) { i, (m, vezes, ms) ->
             ListItem(
                 headlineContent = { Text(m.titulo) },
-                supportingContent = { Text("${m.artista} · ${if (vezes == 1) "1 vez" else "$vezes vezes"} · ${duracaoLonga(ms)}") },
+                supportingContent = { Column { Text("${m.artista} · ${if (vezes == 1) "1 vez" else "$vezes vezes"} · ${duracaoLonga(ms)}"); NumerosDaMusica(m.videoId) } },
                 leadingContent = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("${i + 1}", Modifier.padding(end = 10.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)

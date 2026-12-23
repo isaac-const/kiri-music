@@ -38,11 +38,12 @@ class EstatisticasTest {
         assertNull(Estatisticas.numeroCurto("Like"))
     }
 
-    @Test fun textoCurtoEmPortugues() {
-        assertEquals("17,5 mi de visualizações · 84,5 mil curtidas", EstatVideo(17_452_530, 84_506).linha())
-        assertEquals("1 visualização · 523 curtidas", EstatVideo(1, 523).linha())
-        assertEquals("100 mil visualizações", EstatVideo(100_000, null).linha())
-        assertEquals("84 mil curtidas", EstatVideo(null, 84_000).linha())
-        assertEquals("1,2 bi de visualizações", EstatVideo(1_200_000_000, null).linha())
+    @Test fun numeroCurtoAoLadoDoIcone() {
+        assertEquals("523", EstatVideo.curto(523))
+        assertEquals("12 mil", EstatVideo.curto(12_000))
+        assertEquals("84,5 mil", EstatVideo.curto(84_506))
+        assertEquals("1 mi", EstatVideo.curto(999_900))
+        assertEquals("17,5 mi", EstatVideo.curto(17_452_530))
+        assertEquals("1,8 bi", EstatVideo.curto(1_849_059_596))
     }
 }

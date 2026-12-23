@@ -98,6 +98,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.zIndex
 import com.isaacconst.kiri.dados.Musica
+import com.isaacconst.kiri.ui.NumerosDaMusica
 import com.isaacconst.kiri.ui.NomeDoArtista
 import com.isaacconst.kiri.ui.DialogoNovaPlaylist
 import java.util.Date
@@ -107,7 +108,6 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import com.isaacconst.kiri.Repetir
 import com.isaacconst.kiri.dados.FormatoCapa
-import com.isaacconst.kiri.yt.EstatVideo
 import androidx.compose.foundation.clickable
 import com.isaacconst.kiri.tocador.EstadoClipe
 import com.isaacconst.kiri.jukebox.Jukebox
@@ -200,7 +200,7 @@ private fun BotaoGrupo(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, velocidade: Float, tom: Float, modoFila: ModoFila, estatisticas: Map<String, EstatVideo>, clipe: EstadoClipe, telaCheia: Boolean, acoes: AcoesPlayer) {
+fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, velocidade: Float, tom: Float, modoFila: ModoFila, clipe: EstadoClipe, telaCheia: Boolean, acoes: AcoesPlayer) {
     val musica = estado.atual ?: return
     val c = MaterialTheme.colorScheme
     var timer by remember { mutableStateOf(false) }
@@ -272,10 +272,8 @@ fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, ve
                     Column {
                         Text(m.titulo, Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 2_000, repeatDelayMillis = 3_000), fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         NomeDoArtista(m, acoes.verArtista, estilo = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp), cor = c.onSurfaceVariant)
-                        // Informação de apoio, sem destaque: o espaço fica reservado para a tela não pular quando ela chega.
-                        if (m.videoId != null && !m.id.startsWith(Jukebox.PREFIXO_ID)) {
-                            Text(estatisticas[m.id]?.linha().orEmpty().ifEmpty { " " }, Modifier.padding(top = 2.dp), fontSize = 13.sp, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
+                        // Informação de apoio, sem destaque; a linha já reserva o espaço para a tela não pular quando o número chega.
+                        if (!m.id.startsWith(Jukebox.PREFIXO_ID)) NumerosDaMusica(m.videoId, Modifier.padding(top = 2.dp), tamanho = 13.sp)
                     }
                 }
                 Surface(
@@ -441,7 +439,7 @@ private fun ColumnScope.FolhaFila(estado: EstadoTocador, acoes: AcoesPlayer, mod
             ) {
                 ListItem(
                     headlineContent = { Text(m.titulo, fontWeight = if (atual) FontWeight.Bold else null) },
-                    supportingContent = { Text("${m.artista} · ${tempo(m.duracaoMs)}") },
+                    supportingContent = { Column { Text("${m.artista} · ${tempo(m.duracaoMs)}"); NumerosDaMusica(m.videoId) } },
                     leadingContent = { Capa(m, Modifier.size(48.dp), RoundedCornerShape(12.dp)) },
                     trailingContent = {
                         Row(verticalAlignment = Alignment.CenterVertically) {

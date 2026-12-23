@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.ui.NumerosDaMusica
 import com.isaacconst.kiri.dados.ItemYt
 import androidx.compose.ui.graphics.Shape
 
@@ -272,6 +273,7 @@ private fun BlocoMusica(m: Musica, tocandoAgora: Boolean, aoSegurar: () -> Unit,
         Text(m.titulo, Modifier.padding(top = 8.dp, start = 2.dp, end = 2.dp), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
             color = if (tocandoAgora) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
         Text(m.artista, Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        NumerosDaMusica(m.videoId, Modifier.padding(horizontal = 2.dp), tamanho = 11.sp)
     }
 }
 

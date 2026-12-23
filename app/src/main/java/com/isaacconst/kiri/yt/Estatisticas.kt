@@ -1,6 +1,9 @@
 package com.isaacconst.kiri.yt
 
+import androidx.compose.runtime.mutableStateMapOf
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -18,24 +21,17 @@ import kotlin.math.roundToInt
 
 /** O que o YouTube mostra de uma música na página dela: visualizações e curtidas. Qualquer parte pode faltar. */
 data class EstatVideo(val visualizacoes: Long?, val curtidas: Long?) {
-    /** Texto curto e discreto para o player, por exemplo "17,4 mi de visualizações · 84,5 mil curtidas". */
-    fun linha(): String = listOfNotNull(
-        visualizacoes?.let { contagem(it, "visualização", "visualizações") },
-        curtidas?.let { contagem(it, "curtida", "curtidas") },
-    ).joinToString(" · ")
-
     companion object {
         private val br = Locale.forLanguageTag("pt-BR")
 
-        /** "523 visualizações", "84,5 mil curtidas", "17,4 mi de visualizações" (mi e bi pedem "de"). */
-        fun contagem(n: Long, singular: String, plural: String): String {
-            fun curto(x: Double) = if (x >= 100 || (x * 10).roundToInt() % 10 == 0) x.roundToInt().toString() else String.format(br, "%.1f", x)
+        /** O número curto que vai ao lado do ícone: "523", "84,5 mil", "17 mi", "1,8 bi". */
+        fun curto(n: Long): String {
+            fun uma(x: Double) = if (x >= 100 || (x * 10).roundToInt() % 10 == 0) x.roundToInt().toString() else String.format(br, "%.1f", x)
             return when {
-                n == 1L -> "1 $singular"
-                n < 1_000 -> "$n $plural"
-                n < 1_000_000 -> "${curto(n / 1_000.0)} mil $plural"
-                n < 1_000_000_000 -> "${curto(n / 1e6)} mi de $plural"
-                else -> "${curto(n / 1e9)} bi de $plural"
+                n < 1_000 -> "$n"
+                n < 999_500 -> "${uma(n / 1_000.0)} mil"
+                n < 999_500_000 -> "${uma(n / 1e6)} mi"
+                else -> "${uma(n / 1e9)} bi"
             }
         }
     }
@@ -47,16 +43,34 @@ data class EstatVideo(val visualizacoes: Long?, val curtidas: Long?) {
  * resultado some e o player não mostra nada.
  */
 object Estatisticas {
-    private val guardadas = ConcurrentHashMap<String, EstatVideo>()
+    /** Observável pela tela: cada linha de música lê o seu número daqui e se redesenha quando ele chega. */
+    val vistas = mutableStateMapOf<String, EstatVideo>()
+    private val semNumeros = ConcurrentHashMap.newKeySet<String>()
+    /** Uma lista na tela pede várias músicas de uma vez; no máximo 3 pedidos andam juntos. */
+    private val vaga = Semaphore(3)
+
+    /** Só o que o app lê da página: a resposta cai de uns 75 KB para menos de 1 KB, o que permite mostrar em listas. */
+    private const val PARTE = "contents.twoColumnWatchNextResults.results.results.contents.videoPrimaryInfoRenderer"
+    private const val CAMPOS = "$PARTE.viewCount,$PARTE.videoActions.menuRenderer.topLevelButtons.segmentedLikeDislikeButtonViewModel" +
+        ".likeButtonViewModel.likeButtonViewModel.toggleButtonViewModel.toggleButtonViewModel.defaultButtonViewModel.buttonViewModel.title"
     private val json = Json { ignoreUnknownKeys = true }
 
-    suspend fun buscar(videoId: String): EstatVideo? = withContext(Dispatchers.IO) {
-        guardadas[videoId]?.let { return@withContext it }
-        val texto = runCatching { pedir(videoId) }.onFailure { android.util.Log.w("KiriYt", "estatísticas: pedido falhou", it) }.getOrNull() ?: return@withContext null
-        val e = ler(texto) ?: run { android.util.Log.w("KiriYt", "estatísticas: página sem números (${texto.length} caracteres)"); return@withContext null }
-        if (guardadas.size > 300) guardadas.clear()
-        guardadas[videoId] = e
-        e
+    suspend fun buscar(videoId: String): EstatVideo? {
+        vistas[videoId]?.let { return it }
+        if (videoId in semNumeros) return null
+        return vaga.withPermit {
+            vistas[videoId] ?: withContext(Dispatchers.IO) {
+                // Falha de rede não marca a música: a próxima vez que ela aparecer tenta de novo.
+                val texto = runCatching { pedir(videoId) }.onFailure { android.util.Log.w("KiriYt", "estatísticas: pedido falhou", it) }.getOrNull() ?: return@withContext null
+                val e = ler(texto)
+                if (e == null) { android.util.Log.w("KiriYt", "estatísticas: página sem números (${texto.length} caracteres)"); semNumeros.add(videoId) }
+                else {
+                    if (vistas.size > 1_500) vistas.clear()
+                    vistas[videoId] = e
+                }
+                e
+            }
+        }
     }
 
     private fun pedir(videoId: String): String {
@@ -68,6 +82,7 @@ object Estatisticas {
             requestMethod = "POST"; doOutput = true
             connectTimeout = 10_000; readTimeout = 15_000
             setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("X-Goog-FieldMask", CAMPOS)
             setRequestProperty("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36")
         }
         try {

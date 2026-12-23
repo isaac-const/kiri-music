@@ -65,7 +65,7 @@ fun SecaoYtView(secao: SecaoYt, aoAbrir: (ItemYt) -> Unit, destaque: Boolean = f
 private fun GradeMusicas(itens: List<ItemYt>, aoAbrir: (ItemYt) -> Unit) {
     val linhas = minOf(4, itens.size)
     LazyHorizontalGrid(
-        GridCells.Fixed(linhas), Modifier.height((72 * linhas).dp),
+        GridCells.Fixed(linhas), Modifier.height((80 * linhas).dp),
         contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         items(itens, key = { it.id }) { m ->
@@ -76,8 +76,9 @@ private fun GradeMusicas(itens: List<ItemYt>, aoAbrir: (ItemYt) -> Unit) {
             ) {
                 Capa(m.capaUrl, 0, Modifier.size(52.dp), RoundedCornerShape(10.dp))
                 Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                    Text(m.titulo, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
+                    Text(m.titulo, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
                     Text(m.subtitulo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    NumerosDaMusica(m.musica?.videoId, tamanho = 11.sp)
                 }
             }
         }
@@ -90,6 +91,7 @@ fun CartaoItem(i: ItemYt, aoAbrir: (ItemYt) -> Unit) {
         Capa(i.capaUrl, 0, Modifier.size(150.dp), RoundedCornerShape(20.dp))
         Text(i.titulo, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (i.subtitulo.isNotBlank()) Text(i.subtitulo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        NumerosDaMusica(i.musica?.videoId, tamanho = 11.sp)
     }
 }
 

@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import com.isaacconst.kiri.dados.SecaoYt
+import com.isaacconst.kiri.ui.NumerosDaMusica
 import com.isaacconst.kiri.ui.SecaoYtView
 
 import androidx.compose.foundation.combinedClickable
@@ -312,7 +313,12 @@ fun LinhaMusica(m: Musica, tocandoAgora: Boolean = false, aoSegurar: (() -> Unit
     val marcada = selecionando && sel.marcada(m)
     ListItem(
         headlineContent = { Text(m.titulo, maxLines = 2, overflow = TextOverflow.Ellipsis, color = if (tocandoAgora) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) },
-        supportingContent = { Text(if (m.duracaoMs > 0) "${m.artista} · ${tempo(m.duracaoMs)}" else m.artista) },
+        supportingContent = {
+            Column {
+                Text(if (m.duracaoMs > 0) "${m.artista} · ${tempo(m.duracaoMs)}" else m.artista)
+                NumerosDaMusica(m.videoId)
+            }
+        },
         leadingContent = {
             Box(contentAlignment = Alignment.Center) {
                 Capa(m.copy(capaUrl = miniatura(m.capaUrl, 144)), Modifier.size(52.dp), RoundedCornerShape(12.dp))
