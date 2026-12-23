@@ -8,36 +8,27 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -58,9 +49,9 @@ fun haAtualizacao(estado: EstadoAtualizacao) =
 
 @Composable
 fun TelaAtualizacao(
-    estado: EstadoAtualizacao, versaoAtual: String, comToken: Boolean, avisar: Boolean,
+    estado: EstadoAtualizacao, versaoAtual: String, avisar: Boolean,
     aoVoltar: () -> Unit, aoProcurar: () -> Unit, aoAtualizar: (VersaoNova) -> Unit, aoCancelarInstalacao: () -> Unit,
-    aoSalvarToken: (String) -> Unit, aoRemoverToken: () -> Unit, aoMudarAvisar: (Boolean) -> Unit,
+    aoMudarAvisar: (Boolean) -> Unit,
 ) {
     val ctx = LocalContext.current
     // Voltando da tela de permissão do Android: se o Kiri já pode instalar, segue sozinho.
@@ -68,7 +59,7 @@ fun TelaAtualizacao(
         if (estado is EstadoAtualizacao.SemPermissao && ctx.packageManager.canRequestPackageInstalls()) aoAtualizar(estado.versao)
         onPauseOrDispose {}
     }
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
         CabecalhoVoltar(aoVoltar)
         Text(
             "Atualizações", Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
@@ -133,25 +124,6 @@ fun TelaAtualizacao(
         Grupo("Avisos") {
             Interruptor("Avisar de versão nova", "Procura ao abrir o app, no máximo a cada 6 horas", avisar, aoMudarAvisar)
         }
-        Grupo("Token do GitHub (opcional)") {
-            if (comToken) {
-                LinhaAcao("Token salvo", "Guardado cifrado neste aparelho", "Remover", true, aoRemoverToken)
-            } else {
-                var token by remember { mutableStateOf("") }
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        token, { token = it.trim() }, Modifier.fillMaxWidth(), label = { Text("Token de leitura do GitHub") }, singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { if (token.length >= 20) { aoSalvarToken(token); token = "" } }),
-                    )
-                    Button(onClick = { aoSalvarToken(token); token = "" }, enabled = token.length >= 20, modifier = Modifier.heightIn(min = 48.dp)) { Text("Salvar token") }
-                }
-            }
-        }
-        Nota(
-            "Com o repositório público não precisa de token. Se ele voltar a ser privado, crie no GitHub um token só de leitura: Settings, Developer settings, " +
-                "Fine-grained tokens, só o repositório kiri-music e a permissão Contents: Read-only. O token fica cifrado aqui e nunca entra no backup.",
-        )
     }
 }
 

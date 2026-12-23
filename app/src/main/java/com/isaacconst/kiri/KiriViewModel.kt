@@ -189,14 +189,11 @@ data class Busca(
  */
 class KiriViewModel(app: Application) : AndroidViewModel(app) {
     val atualizacao = Atualizador.estado
-    val tokenAtualizacao = Atualizador.comToken
     val avisarAtualizacao = Atualizador.avisar
     fun procurarAtualizacao() { viewModelScope.launch { Atualizador.procurar(getApplication(), manual = true) } }
     fun baixarAtualizacao(v: VersaoNova) { viewModelScope.launch { Atualizador.baixarEInstalar(getApplication(), v) } }
     fun cancelarInstalacao() = Atualizador.cancelarInstalacao()
     fun mudarAvisarAtualizacao(v: Boolean) = Atualizador.mudarAvisar(getApplication(), v)
-    fun salvarTokenAtualizacao(t: String) { Atualizador.salvarToken(getApplication(), t); procurarAtualizacao() }
-    fun removerTokenAtualizacao() = Atualizador.removerToken(getApplication())
 
     private val repo = RepositorioAjustes(app)
     val ajustes: StateFlow<Ajustes> = repo.ajustes.stateIn(viewModelScope, SharingStarted.Eagerly, Ajustes())

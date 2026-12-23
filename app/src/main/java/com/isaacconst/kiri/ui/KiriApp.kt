@@ -206,7 +206,6 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
     val amigo by vm.amigo.collectAsStateWithLifecycle()
     val categoria by vm.categoria.collectAsStateWithLifecycle()
     val atualizacao by vm.atualizacao.collectAsStateWithLifecycle()
-    val tokenAtualizacao by vm.tokenAtualizacao.collectAsStateWithLifecycle()
     val avisarAtualizacao by vm.avisarAtualizacao.collectAsStateWithLifecycle()
     val ha = haAtualizacao(atualizacao)
     var menuDe by remember { mutableStateOf<Musica?>(null) }
@@ -485,9 +484,9 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                             }
                             tela("atualizacao") {
                                 TelaAtualizacao(
-                                    atualizacao, Atualizador.versaoInstalada(contexto), tokenAtualizacao, avisarAtualizacao,
+                                    atualizacao, Atualizador.versaoInstalada(contexto), avisarAtualizacao,
                                     aoVoltar = { nav.popBackStack() }, aoProcurar = vm::procurarAtualizacao, aoAtualizar = vm::baixarAtualizacao, aoCancelarInstalacao = vm::cancelarInstalacao,
-                                    aoSalvarToken = vm::salvarTokenAtualizacao, aoRemoverToken = vm::removerTokenAtualizacao, aoMudarAvisar = vm::mudarAvisarAtualizacao,
+                                    aoMudarAvisar = vm::mudarAvisarAtualizacao,
                                 )
                             }
                             tela("letras-ajustes") { TelaAjustesLetras(ajustes, aoVoltar = { nav.popBackStack() }, aoMudar = { vm.salvarAjustes(it) }) }

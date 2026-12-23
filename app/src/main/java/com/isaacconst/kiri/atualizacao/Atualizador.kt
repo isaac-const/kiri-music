@@ -7,7 +7,6 @@ import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.os.Build
 import com.isaacconst.kiri.BuildConfig
-import com.isaacconst.kiri.yt.Cofre
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,7 +38,7 @@ sealed interface EstadoAtualizacao {
 
 /**
  * Atualização pelo próprio app: lê o último release do GitHub, baixa o APK e entrega ao instalador
- * do Android. Num repositório privado, usa um token de leitura guardado cifrado no aparelho.
+ * do Android. O repositório é público: o pedido vai sem conta.
  * O Android só aceita o APK se vier assinado com a mesma chave do app instalado.
  */
 object Atualizador {
@@ -50,9 +49,6 @@ object Atualizador {
     private val _estado = MutableStateFlow<EstadoAtualizacao>(EstadoAtualizacao.Ocioso)
     val estado: StateFlow<EstadoAtualizacao> = _estado.asStateFlow()
 
-    private val _comToken = MutableStateFlow(false)
-    val comToken: StateFlow<Boolean> = _comToken.asStateFlow()
-
     private val _avisar = MutableStateFlow(true)
     val avisar: StateFlow<Boolean> = _avisar.asStateFlow()
 
@@ -60,23 +56,10 @@ object Atualizador {
 
     /** Lê o que está salvo e apaga APKs baixados antes. */
     fun iniciar(c: Context) {
-        _comToken.value = !prefs(c).getString("token", null).isNullOrBlank()
+        // Versões antigas guardavam um token do GitHub; o app não usa mais, então apaga.
+        prefs(c).edit().remove("token").apply()
         _avisar.value = prefs(c).getBoolean("avisar", true)
         File(c.cacheDir, "atualizacao").deleteRecursively()
-    }
-
-    private fun token(c: Context): String? = prefs(c).getString("token", null)?.let(Cofre::decifrar)?.takeIf { it.isNotBlank() }
-
-    fun salvarToken(c: Context, texto: String) {
-        val t = texto.trim()
-        if (t.isEmpty()) return
-        prefs(c).edit().putString("token", Cofre.cifrar(t)).apply()
-        _comToken.value = true
-    }
-
-    fun removerToken(c: Context) {
-        prefs(c).edit().remove("token").apply()
-        _comToken.value = false
     }
 
     fun mudarAvisar(c: Context, v: Boolean) {
@@ -102,13 +85,12 @@ object Atualizador {
         }
         if (manual) _estado.value = EstadoAtualizacao.Procurando
         prefs(c).edit().putLong("ultima", System.currentTimeMillis()).apply()
-        val tem = token(c) != null
         try {
-            val con = abrir("$base/repos/$REPO/releases/latest", token(c), "application/vnd.github+json")
+            val con = abrir("$base/repos/$REPO/releases/latest", "application/vnd.github+json")
             try {
                 val codigo = con.responseCode
                 if (codigo !in 200..299) {
-                    if (manual) _estado.value = EstadoAtualizacao.Erro(erroDaApi(codigo, tem))
+                    if (manual) _estado.value = EstadoAtualizacao.Erro(erroDaApi(codigo))
                     return@withContext
                 }
                 val corpo = con.inputStream.bufferedReader().use { it.readText() }
@@ -121,11 +103,9 @@ object Atualizador {
         }
     }
 
-    private fun erroDaApi(codigo: Int, comToken: Boolean) = when (codigo) {
-        401 -> "O token foi recusado. Ele pode ter expirado: crie outro e cole de novo."
-        403 -> "O GitHub recusou o pedido. Se o token tem permissão de leitura, tente de novo mais tarde."
-        404 -> if (comToken) "Não achei nenhum release. Confira se o token dá leitura ao repositório kiri-music."
-        else "Não achei nenhum release. Se o repositório for privado, cole um token de leitura abaixo."
+    private fun erroDaApi(codigo: Int) = when (codigo) {
+        403, 429 -> "O GitHub recusou o pedido por excesso de tentativas. Espere um pouco e tente de novo."
+        404 -> "Não achei nenhum release."
         else -> "O GitHub respondeu com erro ($codigo)."
     }
 
@@ -151,14 +131,13 @@ object Atualizador {
         return false
     }
 
-    private fun abrir(url: String, token: String?, aceita: String): HttpURLConnection =
+    private fun abrir(url: String, aceita: String): HttpURLConnection =
         (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000; readTimeout = 30_000
             instanceFollowRedirects = false
             setRequestProperty("Accept", aceita)
             setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
             setRequestProperty("User-Agent", "Kiri-Music-App")
-            if (token != null) setRequestProperty("Authorization", "Bearer $token")
         }
 
     /** Baixa o APK, confere e entrega ao instalador do Android. */
@@ -184,25 +163,23 @@ object Atualizador {
         }
     }
 
-    /** O GitHub manda o arquivo por um redirecionamento: o token vai só ao primeiro endereço. */
+    /** O GitHub manda o arquivo por um redirecionamento. */
     private fun baixar(c: Context, v: VersaoNova, destino: File) {
         var url = v.urlApk
-        var token = token(c)
         var con: HttpURLConnection
         var saltos = 0
         while (true) {
-            con = abrir(url, token, "application/octet-stream")
+            con = abrir(url, "application/octet-stream")
             if (con.responseCode in 300..399 && saltos++ < 4) {
                 val para = con.getHeaderField("Location") ?: throw IOException("redirecionamento sem destino")
                 con.disconnect()
                 url = URL(URL(url), para).toString()
-                token = null
                 continue
             }
             break
         }
         try {
-            if (con.responseCode !in 200..299) throw IOException(erroDaApi(con.responseCode, token(c) != null))
+            if (con.responseCode !in 200..299) throw IOException(erroDaApi(con.responseCode))
             val total = con.contentLengthLong.takeIf { it > 0 } ?: v.tamanho
             var feitos = 0L
             con.inputStream.use { ent ->
