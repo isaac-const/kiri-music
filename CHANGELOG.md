@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-23
+
 ### Added
 - Canvas: 7 seconds of the official video loop without sound behind the player, for songs that have a video. Can be turned off in Appearance. Not shown in the notification or on the lock screen, where Android only takes a still image.
 - Player: the music video can be watched full screen, in landscape for wide videos, with play/pause and a seek bar on tap.
