@@ -47,16 +47,21 @@ object Letreiro {
             linhas.map { l ->
                 val daFonte = l.romaji.ifBlank { reserva[normal(l.kana)].orEmpty() }
                 when {
-                    origem == OrigemRomaji.DaFonte && daFonte.isNotBlank() -> l.copy(romaji = daFonte)
+                    origem == OrigemRomaji.DaFonte && daFonte.isNotBlank() -> l.copy(romaji = emPalavras(daFonte, l.kana))
                     japonesa && Romaji.temJapones(l.kana) -> {
                         val gerado = runCatching { Romaji.converter(l.kana) }.getOrDefault("")
                         // Palavra fora do dicionário deixa kanji no meio: aí vale o romaji de uma fonte, se houver.
-                        l.copy(romaji = if (Romaji.incompleto(gerado) && daFonte.isNotBlank()) daFonte else gerado)
+                        l.copy(romaji = if (Romaji.incompleto(gerado) && daFonte.isNotBlank()) Romaji.juntarPorPalavra(daFonte, gerado) else gerado)
                     }
                     else -> l.copy(romaji = "")
                 }
             }
         }
+
+    /** O romaji da fonte, com as sílabas juntadas em palavras quando a linha é japonesa. */
+    private fun emPalavras(daFonte: String, japones: String): String =
+        if (!Romaji.temJapones(japones) || !Romaji.porSilabas(daFonte)) daFonte
+        else runCatching { Romaji.juntarPorPalavra(daFonte, Romaji.converter(japones)) }.getOrDefault(daFonte)
 
     private fun normal(s: String) = s.filterNot { it.isWhitespace() || it in "「」『』、。,.!?！？" }
 }

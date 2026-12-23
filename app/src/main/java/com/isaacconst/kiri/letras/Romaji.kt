@@ -26,6 +26,8 @@ object Romaji {
 
     private fun corrigirLeituras(texto: String) = pessoas.replace(texto) { if (it.value == "一人") "ひとり" else "ふたり" }
 
+    private val contraidos = setOf("てる", "でる", "てく", "でく", "ちゃう", "じゃう", "とく", "どく", "ちまう")
+
     fun converter(texto: String): String {
         if (!temJapones(texto)) return ""
         val sb = StringBuilder()
@@ -45,13 +47,76 @@ object Romaji {
                 (p1 == "助動詞" && anterior?.partOfSpeechLevel1 in setOf("動詞", "形容詞", "助動詞")) ||
                 t.partOfSpeechLevel2 == "接尾" ||
                 (t.partOfSpeechLevel2 == "接続助詞" && t.surface in setOf("て", "で", "ちゃ", "じゃ")) ||
-                (p1 == "名詞" && t.surface == "ん")
+                (p1 == "名詞" && t.surface == "ん") ||
+                // Formas faladas de "te iru", "te iku" e parecidas: aishi+teru, moeagatte+ku.
+                (p1 == "動詞" && t.partOfSpeechLevel2 == "非自立" && t.baseForm in contraidos)
             if (sb.isNotEmpty() && !colar && !sb.endsWith(" ")) sb.append(' ')
             sb.append(pedaco)
             if (pontuacao && pedaco in setOf(",", ".", "!", "?")) sb.append(' ')
             anterior = t
         }
         return sb.toString().replace(Regex(" +"), " ").replace(" ,", ",").replace(" .", ".").trim()
+    }
+
+    // Uma sílaba solta: "a", "shi", "kyo", "n", "tte", "doo".
+    private val silaba = Regex("^(?:n|[b-df-hj-np-tv-z]{0,3}[aeiouāīūēō]{1,2}n?)[,.!?…~]*$", RegexOption.IGNORE_CASE)
+
+    /** O romaji das fontes costuma vir com um espaço a cada sílaba ("a i shi te ru"). */
+    fun porSilabas(romaji: String): Boolean {
+        val partes = romaji.split(' ').filter { p -> p.any { it.isLetter() } }
+        return partes.size >= 4 && partes.count { silaba.matches(it) } >= partes.size * .8
+    }
+
+    /**
+     * Junta as sílabas de [daFonte] em palavras, usando as divisões do romaji [porPalavra] (o gerado no app). As letras
+     * continuam as da fonte, que foram revisadas por gente e acertam leituras que o dicionário erra; só caem os espaços
+     * que ficam no meio de uma palavra. As duas versões são alinhadas letra a letra, então uma leitura diferente
+     * num trecho não desloca o resto.
+     */
+    fun juntarPorPalavra(daFonte: String, porPalavra: String): String {
+        val texto = daFonte.replace("、", ", ").replace("。", ". ").replace("！", "! ").replace("？", "? ").trim()
+        if (!porSilabas(texto)) return daFonte
+        // Letras sem espaços e, para cada uma, se vinha um espaço logo depois.
+        fun separar(s: String): Pair<String, BooleanArray> {
+            val letras = StringBuilder()
+            val espaco = ArrayList<Boolean>()
+            for (c in s) if (c == ' ') { if (espaco.isNotEmpty()) espaco[espaco.lastIndex] = true } else { letras.append(c); espaco.add(false) }
+            return letras.toString() to espaco.toBooleanArray()
+        }
+        val (a, espacoA) = separar(texto)
+        val (b, espacoB) = separar(porPalavra)
+        if (b.isEmpty()) return daFonte
+        // Distância de edição: custo[i][j] é o menor número de trocas para alinhar os i primeiros de [a] aos j de [b].
+        val custo = Array(a.length + 1) { IntArray(b.length + 1) }
+        for (i in 0..a.length) custo[i][0] = i
+        for (j in 0..b.length) custo[0][j] = j
+        for (i in 1..a.length) for (j in 1..b.length) {
+            val igual = if (a[i - 1].lowercaseChar() == b[j - 1].lowercaseChar()) 0 else 1
+            custo[i][j] = minOf(custo[i - 1][j - 1] + igual, custo[i - 1][j] + 1, custo[i][j - 1] + 1)
+        }
+        // Volta pelo caminho: [par][i] é a letra de [b] que casou com a letra i de [a].
+        val par = IntArray(a.length) { -1 }
+        var i = a.length
+        var j = b.length
+        while (i > 0 && j > 0) {
+            val igual = if (a[i - 1].lowercaseChar() == b[j - 1].lowercaseChar()) 0 else 1
+            when {
+                custo[i][j] == custo[i - 1][j - 1] + igual -> { par[i - 1] = j - 1; i--; j-- }
+                custo[i][j] == custo[i - 1][j] + 1 -> i--
+                else -> j--
+            }
+        }
+        val saida = StringBuilder()
+        for (k in a.indices) {
+            saida.append(a[k])
+            if (!espacoA[k]) continue
+            // Fica o espaço se o romaji por palavra também separa ali (ou se há pontuação).
+            val aqui = par[k]
+            val proxima = par.getOrElse(k + 1) { -1 }
+            val separa = a[k] in ",.!?" || (aqui >= 0 && espacoB[aqui]) || (proxima > 0 && espacoB[proxima - 1])
+            if (separa) saida.append(' ')
+        }
+        return saida.toString()
     }
 
     /** Ainda sobrou kanji (palavra fora do dicionário)? */
