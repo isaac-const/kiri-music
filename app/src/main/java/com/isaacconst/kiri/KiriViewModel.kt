@@ -1129,6 +1129,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         val id = idDoItem.removePrefix(Jukebox.PREFIXO_ID)
         val sim = id !in _curtidas.value
         _curtidas.update { if (sim) it + id else it - id }
+        _aviso.value = if (sim) "Adicionada às curtidas" else "Removida das curtidas"
         val m = (if (id != idDoItem) (Jukebox.estado.value as? EstadoJukebox.Pronto)?.musica else _tocador.value.fila.firstOrNull { it.id == id }) ?: return
         val video = m.videoId ?: return
         if (Yt.conta.value == null) return
