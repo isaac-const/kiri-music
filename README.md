@@ -34,7 +34,7 @@
 - Without a search, Explore shows YouTube Music's moods and genres, each opening a page with its playlists, songs and artists.
 - Albums, artists and playlists open in their own screens.
 - Tapping a search result starts that song's radio, so the queue keeps going with similar songs.
-- Library shows your liked songs, playlists, saved albums and followed artists. Liking a song in Kiri also likes it on YouTube Music.
+- Library shows your liked songs, playlists, saved albums and followed artists. Liking a song in Kiri also likes it on YouTube Music, and a short notice confirms each like and unlike.
 - Settings > Account and sync is its own screen: who is signed in, how many liked songs, playlists, albums and artists came from the account, a button to refresh them, where new playlists are created, and Sign out last, behind a confirmation. Signed out, it explains what signing in brings.
 - Songs stream through [InnerTubeX](https://github.com/MetrolistGroup/innertubex), the same InnerTube client used by Muzza and Metrolist.
 
@@ -79,7 +79,7 @@
 
 ### Lyrics
 - Synced lyrics from four sources, searched at the same time: [LrcLib](https://lrclib.net), NetEase Cloud Music, KuGou and YouTube Music. Kiri picks one automatically, and you can switch source from the lyrics screen or set a preferred one in Settings.
-- Automatic romaji for Japanese lyrics, made on the phone with the Kuromoji dictionary (Hepburn, with particles read as wa, e and o). NetEase and KuGou often ship their own romaji; Kiri uses it when its own reading is unsure, or always if you choose so.
+- Automatic romaji for Japanese lyrics, made on the phone with the Kuromoji dictionary (Hepburn, with particles read as wa, e and o). NetEase and KuGou often ship their own romaji; Kiri uses it when its own reading is unsure, or always if you choose so. When that romaji comes one syllable at a time ("a i shi te ru"), Kiri joins the syllables back into words using its own reading of the line.
 - Optional translation into Portuguese under each line.
 - Romaji and the original text appear only for Japanese lyrics (detected from the kana in the lines; lyrics with only kanji are treated as Chinese and get no romaji). Other songs show just the lyrics.
 - Large romaji with the kana above it, or large original text with romaji below. Japanese lines wrap by phrase, so words are not split.
@@ -90,17 +90,18 @@
 - Lyrics found once are kept on the phone (up to 400 songs), so they open at once and work offline. Settings shows the space used and clears it.
 
 ### Player
-- Cover in the shape you pick (cookie, arch or square), a wavy progress bar you can drag, like button, shuffle and repeat.
+- Cover in the shape you pick (cookie, arch, square or circle), a wavy progress bar you can drag, like button, shuffle and repeat.
 - Swipe up anywhere on the player and the queue slides up following your finger (it also opens from the Queue button). Swipe down to close the player, which follows the finger too.
 - The five playback buttons shrink together on narrow screens, so shuffle and repeat never leave the screen.
 - Cover and title slide to the side when the song changes (next from the right, previous from the left); play and pause swap with a spring, and the like button bounces.
 - Lyrics, sleep timer and sound settings in bottom sheets.
 - Queue: drag a song by its handle to reorder, swipe left to remove, clear everything after the current song, or save the whole queue as a playlist. It shows what is playing, what already played, what is next and the songs Kiri added on its own, marked as automatic. Shuffle reorders what comes next for real, and turning it off brings the original order back.
 - Queue modes, as chips on top of the queue: Default (YouTube Music radio), Discover (songs not in your history or likes), Same artist, and Favorites (your likes, shuffled). The mode applies to what Kiri adds on its own; switching replaces only those songs, never the ones you picked. A default mode is also set in Settings > Playback and audio.
-- Sleep timer from 5 minutes to 1 hour and a half, or at the end of the current song. The volume fades out over the last minute.
+- Sleep timer: drag along a ruler to pick from 1 minute to 3 hours, with the common times (1, 5, 15, 30, 45, 60, 90, 120 and 180 minutes) marked and catching the thumb, and see the clock time it will stop at. Or stop at the end of the current song. The volume fades out over the last minute.
 - Swipe the mini player sideways to change song, up to open the player, or down to close it: playback stops and the queue is cleared. Long titles scroll slowly in the player and the mini player.
-- Views and likes appear in small muted text under the artist. They are read from the public YouTube page of the video (an anonymous request with only the video ID, once per song) and the line stays empty if it fails.
+- Views and likes appear as an eye and a heart with a short number ("12 mil") in the player, the queue, search results, playlists, the library, history, statistics and the Home cards. They come from YouTube (an anonymous request with only the video ID, about 330 bytes downloaded, once per song while the app is open, for the songs that show on screen) and the space stays empty if it fails.
 - Music video: tap the cover and it flips over to show the official video, tap the video to flip it back. A button on the video opens it full screen (landscape for wide videos, with play/pause and a seek bar on tap; back leaves). Kiri searches YouTube Music for a video of the same title, artist and length, and refuses live, cover, remix, lyric and audio-only uploads; if there is none it says so. While the video is on, the sound comes from the video too, so picture and sound match (it can have an intro or cut that the album version does not). The video is 720p on Wi-Fi and 360p on mobile data, comes without ads or sign-in, and uses the experimental SABR stream of InnerTubeX, so it may stop working if YouTube changes it. YouTube sometimes asks the phone to prove itself (attestation) in the middle of the video, which Kiri cannot do: it then asks for a new video session up to 6 times and, if that fails, goes back to the cover with a notice and keeps the music. This stopped the video in 3 of 7 runs on the emulator, always in a row within about 10 minutes, and the same video later played for over 2 minutes with no error; the new-session retry was never seen working. It is only for the current song: it closes when the song changes, the player closes or the screen goes off. Tested on the emulator only; not tested on a real phone, on mobile data, with hardware decoding, with a physical screen rotation or in long sessions. Known issue on the emulator: opening the video again for the same song can leave the picture black, for a few seconds or for the whole video, while the sound keeps playing; the cause was not found.
+- Canvas: when the song has an official video, 7 seconds of it loop without sound behind the player in place of the cover, with a dark shade under the controls and a slow sideways drift. Songs without a video keep the cover. It is cut from the official video, not Spotify's Canvas. It is on by default, can be turned off in Appearance, downloads at 720p (480p on a metered network) and keeps the last 30 clips on the phone (the three checked took 40 to 240 KB each; clips with more movement will take more). The notification and the lock screen keep the still cover: Android's media controls only take an image there. Seen on the emulator only.
 - The artist name in the player and on the lyrics screen opens that artist's page with their songs. A song with several artists asks which one; the song menu has the same choice under Open artist.
 - The mini player comes in four styles, picked in Appearance with a live preview: card (floating, with a progress ring), bar (edge to edge above the navigation, with a thin progress line), pill (round spinning cover) and expressive (song color, cookie play button and a wavy progress line).
 
@@ -119,8 +120,8 @@
 - Tested on the emulator with a real song (715 beats at 117 BPM, 981 possible jumps, about 7 jumps in the first minute with Normal), a jump by tap, by Jump now and with Few jumps. The sound was not listened to (the emulator has no sound path I could hear), so how the jumps sound is only known from the numbers above. Not run on a phone or with songs close to 9 minutes, whose memory use is the main risk (the beat comparison keeps a table of every pair of beats). The tempo can come out as half or double of the felt tempo.
 
 ### Home screen widget
-- A 4x2 widget with the cover, title, artist and previous, play or pause, and next buttons. It follows the light or dark system theme and can be resized, and tapping it opens the app. It says there is nothing playing until a song starts, and the app redraws it when it opens.
-- Tested on the emulator's launcher (adding it, the buttons, light and dark). Not tested on a physical phone or other launchers.
+- The widget takes its colors from the cover and changes shape with its size: a single row (cover, title, play or pause, and next when it is wide enough), a small square with the cover as background, and the 4x2 player with cover, title, artist, previous, play or pause, next and like. The like button shows while Kiri is running. Tapping the widget opens the app, and it says there is nothing playing until a song starts.
+- Tested on the emulator's launcher (adding and resizing it, play, pause, next and like). Not tested on a physical phone or other launchers.
 
 ### Android Auto and car controls
 - Kiri is a media browser: a car screen or the Google Assistant sees Recently played, Liked songs (with an account), Playlists (the app's and your YouTube Music ones) and Downloads, and plays from them with the whole list queued, starting at the chosen song.
@@ -143,7 +144,6 @@
 - Back up app playlists, history, recent searches and all settings to a JSON file, and restore it on another phone.
 - Storage screen with the space used by kept songs, lyrics and downloads, and buttons to clear them.
 - Settings > Updates looks for a newer GitHub release, on demand and when the app opens (at most every 6 hours, with a dot on the Settings tab). Kiri downloads the release APK, checks its size, SHA-256, package name and signing key, and hands it to Android's installer. Android asks once to let Kiri install apps, and asks to confirm each update.
-- For a private repository, paste a read-only fine-grained GitHub token (Contents: read) in the same screen. It is encrypted with the Android Keystore and never goes into a backup.
 
 ### Performance
 - Covers in lists are requested at the size they are shown, not full size.

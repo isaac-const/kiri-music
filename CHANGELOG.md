@@ -6,12 +6,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- Canvas: 7 seconds of the official video loop without sound behind the player, for songs that have a video. Can be turned off in Appearance. Not shown in the notification or on the lock screen, where Android only takes a still image.
 - Player: the music video can be watched full screen, in landscape for wide videos, with play/pause and a seek bar on tap.
+- Views and likes, as an eye and a heart with a short number, in search, playlists, library, history, statistics, Home cards and the queue.
+- A notice confirms each like and unlike.
+- Appearance: round cover shape.
+- Widget: like button, and layouts for one row and for a small square.
 
 ### Changed
+- Sleep timer: a ruler to drag from 1 minute to 3 hours, with the common times catching the thumb, instead of fixed buttons.
+- Widget redrawn with colors taken from the cover.
 - Player: the "Ver o clipe" (watch the video) button is gone. Tapping the cover flips it over and looks for the video.
+- Equalizer: the switch is now labelled "Usar equalizador" (use equalizer) instead of just "Ligado" (on).
+
+### Removed
+- Updates: the field for a GitHub token. The repository is public. A token saved before is deleted.
 
 ### Fixed
+- Retrospective: dark text on a dark background (and light on light) on the pages before the summary.
+- Appearance: the square cover shape looked round.
+- Lyrics: romaji from NetEase or KuGou split into syllables ("a i shi te ru") is joined into words.
 - Player: flipping the cover right after reopening the app did nothing because the restored queue was not loaded yet.
 
 ## [0.12.0] - 2026-12-21
