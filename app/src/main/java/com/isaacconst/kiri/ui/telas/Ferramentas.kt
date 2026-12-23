@@ -109,7 +109,7 @@ fun TelaEqualizador(ajustes: Ajustes, info: InfoEq?, sessaoAudio: Int, aoVoltar:
         CabecalhoVoltar(aoVoltar)
         Titulo("Equalizador")
         Grupo("Geral") {
-            Interruptor("Ligado", "", ajustes.eqLigado) { v -> aoMudar { it.copy(eqLigado = v) } }
+            Interruptor("Usar equalizador", "Ajusta graves, médios e agudos do som", ajustes.eqLigado) { v -> aoMudar { it.copy(eqLigado = v) } }
         }
         if (info == null) {
             Nota("Toque uma música para ver as bandas.")
