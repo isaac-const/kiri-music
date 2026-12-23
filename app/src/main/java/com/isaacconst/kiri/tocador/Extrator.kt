@@ -114,11 +114,11 @@ object Extrator {
     }
 
     /**
-     * O vídeo da maior altura que cabe em [alturaVideo] (ou a menor, se nenhuma couber). Nessa altura, MP4 com H.264 de
+     * O vídeo da maior altura que cabe em [teto] (ou a menor, se nenhuma couber). Nessa altura, MP4 com H.264 de
      * preferência, porque quase todo aparelho decodifica por hardware; senão o que houver (WebM com VP9, por exemplo).
      */
-    fun escolherQualidade(b: SabrBootstrap): SabrBootstrap {
-        val cabem = b.videoVariants.filter { it.height <= alturaVideo }.ifEmpty { listOfNotNull(b.videoVariants.minByOrNull { it.height }) }
+    fun escolherQualidade(b: SabrBootstrap, teto: Int = alturaVideo): SabrBootstrap {
+        val cabem = b.videoVariants.filter { it.height <= teto }.ifEmpty { listOfNotNull(b.videoVariants.minByOrNull { it.height }) }
         val altura = cabem.maxOfOrNull { it.height } ?: return b
         val daAltura = cabem.filter { it.height == altura }
         val v = daAltura.firstOrNull { it.mimeType.contains("avc1", ignoreCase = true) }

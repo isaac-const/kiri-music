@@ -89,6 +89,8 @@ data class Ajustes(
     val playlistNoYt: Boolean = false,
     /** Só baixa músicas em Wi-Fi (rede sem cobrança por dados). Começa desligado. */
     val baixarSoWifi: Boolean = false,
+    /** Trecho do clipe em loop no fundo do player. */
+    val canvas: Boolean = true,
     /** Não mostra músicas marcadas como explícitas vindas do YouTube Music. Começa desligado. */
     val esconderExplicitas: Boolean = false,
     /** A próxima música entra enquanto a atual termina. Começa desligado. */
@@ -133,6 +135,7 @@ class RepositorioAjustes(private val contexto: Context) {
         val bibliotecaGrade = booleanPreferencesKey("biblioteca_grade")
         val playlistNoYt = booleanPreferencesKey("playlist_no_yt")
         val baixarSoWifi = booleanPreferencesKey("baixar_so_wifi")
+        val canvas = booleanPreferencesKey("canvas")
         val esconderExplicitas = booleanPreferencesKey("esconder_explicitas")
         val crossfade = booleanPreferencesKey("crossfade")
         val crossfadeSegundos = intPreferencesKey("crossfade_s")
@@ -175,6 +178,7 @@ class RepositorioAjustes(private val contexto: Context) {
             bibliotecaGrade = p[K.bibliotecaGrade] ?: d.bibliotecaGrade,
             playlistNoYt = p[K.playlistNoYt] ?: d.playlistNoYt,
             baixarSoWifi = p[K.baixarSoWifi] ?: d.baixarSoWifi,
+            canvas = p[K.canvas] ?: d.canvas,
             esconderExplicitas = p[K.esconderExplicitas] ?: d.esconderExplicitas,
             crossfade = p[K.crossfade] ?: d.crossfade,
             crossfadeSegundos = (p[K.crossfadeSegundos] ?: d.crossfadeSegundos).coerceIn(2, 12),
@@ -212,6 +216,7 @@ class RepositorioAjustes(private val contexto: Context) {
             p[K.bibliotecaGrade] = novo.bibliotecaGrade
             p[K.playlistNoYt] = novo.playlistNoYt
             p[K.baixarSoWifi] = novo.baixarSoWifi
+            p[K.canvas] = novo.canvas
             p[K.esconderExplicitas] = novo.esconderExplicitas
             p[K.crossfade] = novo.crossfade
             p[K.crossfadeSegundos] = novo.crossfadeSegundos.coerceIn(2, 12)

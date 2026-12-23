@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.ui.telas
 
+import androidx.compose.ui.semantics.contentDescription
 import com.isaacconst.kiri.EstadoTocador
 import com.isaacconst.kiri.dados.EstiloMini
 import com.isaacconst.kiri.dados.Exemplos
@@ -223,6 +224,15 @@ fun TelaAparencia(ajustes: Ajustes, sementes: Map<String, Paleta>, aoVoltar: () 
                         }
                     }
                 }
+            }
+        }
+        Cartao {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text("Canvas no player", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Trecho do clipe em loop, sem som, no lugar da capa. Baixa só alguns segundos de cada música.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(ajustes.canvas, { v -> aoMudar { it.copy(canvas = v) } }, Modifier.semantics { contentDescription = "Canvas no player" })
             }
         }
     }

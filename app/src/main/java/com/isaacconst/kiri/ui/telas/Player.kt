@@ -1,5 +1,8 @@
 package com.isaacconst.kiri.ui.telas
 
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -47,6 +50,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -199,9 +203,17 @@ private fun BotaoGrupo(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, velocidade: Float, tom: Float, modoFila: ModoFila, clipe: EstadoClipe, telaCheia: Boolean, acoes: AcoesPlayer) {
+fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, velocidade: Float, tom: Float, modoFila: ModoFila, clipe: EstadoClipe, telaCheia: Boolean, canvasLigado: Boolean, coberto: Boolean, esquemaDoCanvas: @Composable () -> ColorScheme, acoes: AcoesPlayer) {
     val musica = estado.atual ?: return
-    val c = MaterialTheme.colorScheme
+    // O canvas só existe com a capa à mostra: virado para o clipe (ou no Jukebox), sai de cena.
+    val trecho = trechoDoCanvas(musica, canvasLigado && clipe == EstadoClipe.Desligado && !musica.id.startsWith(Jukebox.PREFIXO_ID))
+    var comVideo by remember { mutableStateOf(false) }
+    val videoNoFundo = trecho != null && comVideo
+    val c = if (videoNoFundo) esquemaDoCanvas() else MaterialTheme.colorScheme
+    SideEffect { canvasNaTela.value = videoNoFundo }
+    DisposableEffect(Unit) { onDispose { canvasNaTela.value = false } }
+    MaterialTheme(colorScheme = c) {
+    CompositionLocalProvider(LocalContentColor provides c.onSurface) {
     var timer by remember { mutableStateOf(false) }
     var som by remember { mutableStateOf(false) }
     val escopo = rememberCoroutineScope()
@@ -239,6 +251,7 @@ fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, ve
             }
         }
         BackHandler(enabled = filaP > 0f) { moverFila(0f) }
+        if (trecho != null) CanvasDoFundo(trecho, estado.tocando && !coberto, { comVideo = it }, Modifier.graphicsLayer { translationY = descida })
         Column(
             Modifier.fillMaxSize().draggable(arraste, Orientation.Vertical, onDragStarted = { abertaAntes = filaP > .5f }, onDragStopped = { parar(it) })
                 .graphicsLayer { translationY = descida }
@@ -264,7 +277,7 @@ fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, ve
             AnimatedContent(musica, Modifier.weight(1f).fillMaxWidth(), transitionSpec = troca, contentKey = { it.id }, label = "capa") { m ->
                 // O clipe só existe para músicas do YouTube Music, e a música de agora é a única que pode mostrá-lo.
                 val temClipe = m.videoId != null && !m.id.startsWith(Jukebox.PREFIXO_ID)
-                CartaoDaCapa(m, formato, clipe, temClipe, estado.tocando, telaCheia, aoVirar = acoes.alternarClipe, aoAmpliar = acoes.ampliarClipe)
+                CartaoDaCapa(m, formato, clipe, temClipe, estado.tocando, telaCheia, semCapa = videoNoFundo && m.id == musica.id, aoVirar = acoes.alternarClipe, aoAmpliar = acoes.ampliarClipe)
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AnimatedContent(musica, Modifier.weight(1f), transitionSpec = troca, contentKey = { it.id }, label = "titulo") { m ->
@@ -349,6 +362,8 @@ fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, ve
     }
     if (som) ModalBottomSheet(onDismissRequest = { som = false }) {
         FolhaSom(velocidade, tom, acoes.mudarSom) { som = false; acoes.abrirEqualizador() }
+    }
+    }
     }
 }
 

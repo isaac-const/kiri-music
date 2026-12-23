@@ -50,6 +50,17 @@ private class ExtratorComInicio(base: Extractor, private val inicioUs: Long) : F
     }
 }
 
+/** Leitor de um trecho já no aparelho que começa no ponto [inicioMs] do clipe, para o relógio dele valer 0 ali. */
+@OptIn(UnstableApi::class)
+internal fun extratoresDoClipe(inicioMs: Long, mp4: Boolean) = ExtractorsFactory {
+    arrayOf<Extractor>(
+        ExtratorComInicio(
+            if (mp4) FragmentedMp4Extractor(SubtitleParser.Factory.UNSUPPORTED) else MatroskaExtractor(SubtitleParser.Factory.UNSUPPORTED),
+            inicioMs * 1000,
+        ),
+    )
+}
+
 @OptIn(UnstableApi::class)
 private object ExtratoresDoClipe : ExtractorsFactory {
     override fun createExtractors(): Array<Extractor> = createExtractors(Uri.EMPTY, emptyMap())

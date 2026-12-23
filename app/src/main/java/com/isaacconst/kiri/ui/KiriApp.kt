@@ -79,6 +79,7 @@ import androidx.navigation.compose.rememberNavController
 import com.isaacconst.kiri.KiriViewModel
 import com.isaacconst.kiri.PlaylistAberta
 import com.isaacconst.kiri.ui.telas.iconesDoSistema
+import com.isaacconst.kiri.ui.telas.canvasNaTela
 import com.isaacconst.kiri.ui.telas.AcoesPlayer
 import com.isaacconst.kiri.ui.telas.TelaAparencia
 import com.isaacconst.kiri.ui.telas.TelaAjustesLetras
@@ -276,7 +277,9 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
 
     val vista = LocalView.current
     val escuro = ajustes.escuro()
-    val iconesClaros = iconesDoSistema.value ?: escuro
+    // Com o canvas no fundo do player (e nada por cima dele), os ícones do sistema ficam claros mesmo no tema claro.
+    val videoNoTopo = canvasNaTela.value && playerAberto && !letraAberta
+    val iconesClaros = iconesDoSistema.value ?: (escuro || videoNoTopo)
     SideEffect {
         (vista.context as? Activity)?.window?.let { w ->
             WindowCompat.getInsetsController(w, vista).apply { isAppearanceLightStatusBars = !iconesClaros; isAppearanceLightNavigationBars = !iconesClaros }
@@ -550,7 +553,8 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                 ) {
                     BackHandler { playerAberto = false }
                     TelaPlayer(
-                        estado, estado.atual?.id?.removePrefix(Jukebox.PREFIXO_ID) in curtidas, ajustes.formatoCapa, ajustes.velocidade, ajustes.tom, ajustes.modoFila, clipe, telaCheia,
+                        estado, estado.atual?.id?.removePrefix(Jukebox.PREFIXO_ID) in curtidas, ajustes.formatoCapa, ajustes.velocidade, ajustes.tom, ajustes.modoFila, clipe, telaCheia, ajustes.canvas, letraAberta,
+                        esquemaDoCanvas = { paleta.esquema(ajustes, escuro = true) },
                         AcoesPlayer(
                             fechar = { playerAberto = false }, tocarPausar = vm::tocarPausar, proxima = vm::proxima, anterior = vm::anterior,
                             buscar = vm::buscar, aleatorio = vm::alternarAleatorio, repetir = vm::alternarRepetir, curtir = vm::curtir,

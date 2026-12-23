@@ -82,6 +82,8 @@ import kotlinx.coroutines.flow.StateFlow
 internal fun CartaoDaCapa(
     m: Musica, formato: FormatoCapa, clipe: EstadoClipe, temClipe: Boolean, tocando: Boolean, emTelaCheia: Boolean,
     aoVirar: () -> Unit, aoAmpliar: () -> Unit,
+    /** O canvas está no fundo: a capa sai da frente, mas o toque continua virando para o clipe. */
+    semCapa: Boolean = false,
 ) {
     val ligado = (clipe as? EstadoClipe.Ligado)?.takeIf { it.musicaId == m.id }
     val procurando = clipe is EstadoClipe.Procurando && clipe.musicaId == m.id
@@ -98,7 +100,7 @@ internal fun CartaoDaCapa(
             if (giro <= 90f) {
                 val forma: Shape = formato.forma()
                 Box(Modifier.fillMaxSize().clip(forma).then(if (temClipe) Modifier.clickable(onClickLabel = "Ver o clipe", onClick = aoVirar) else Modifier)) {
-                    Capa(m, Modifier.fillMaxSize(), forma)
+                    if (!semCapa) Capa(m, Modifier.fillMaxSize(), forma)
                 }
             } else {
                 val verso = Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)).background(Color.Black)
