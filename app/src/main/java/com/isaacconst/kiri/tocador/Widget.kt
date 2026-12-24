@@ -47,6 +47,8 @@ class WidgetKiri : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         // O Android pede a primeira imagem e as seguintes (rotação, redimensionar) por aqui.
         WidgetTocador.desenhar(context, manager, ids)
+        // Um widget recém-colocado ainda não tem a capa: só o serviço sabe pedir.
+        if (Ponte.servicoAtivo) Ponte.comandoWidget.tryEmit(WidgetTocador.REDESENHAR)
     }
 }
 
@@ -70,6 +72,8 @@ object WidgetTocador {
     const val TOCAR_PAUSAR = "com.isaacconst.kiri.widget.TOCAR_PAUSAR"
     const val PROXIMA = "com.isaacconst.kiri.widget.PROXIMA"
     const val CURTIR = "com.isaacconst.kiri.widget.CURTIR"
+    /** Pedido interno, não vem de botão. */
+    const val REDESENHAR = "com.isaacconst.kiri.widget.REDESENHAR"
     val ACOES = setOf(ANTERIOR, TOCAR_PAUSAR, PROXIMA, CURTIR)
     private const val LADO = 384
 

@@ -302,6 +302,7 @@ class ServicoTocador : MediaLibraryService() {
                 when (acao) {
                     WidgetTocador.ANTERIOR -> player.seekToPrevious()
                     WidgetTocador.PROXIMA -> player.seekToNext()
+                    WidgetTocador.REDESENHAR -> atualizarWidget()
                     WidgetTocador.CURTIR -> player.currentMediaItem?.mediaId?.let { Ponte.curtir.tryEmit(it) }
                     WidgetTocador.TOCAR_PAUSAR -> if (player.playWhenReady && player.playbackState != Player.STATE_ENDED) player.pause() else {
                         if (player.playbackState == Player.STATE_IDLE) player.prepare()
