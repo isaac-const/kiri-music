@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- Player: the menu (three dots) turns the canvas on and off.
+
+### Changed
+- Canvas starts off, also for who had it on in 0.13.0.
+
+### Fixed
+- Widget: one added while a song was loaded showed the app mascot instead of the cover.
+
 ## [0.13.0] - 2026-12-23
 
 ### Added
