@@ -53,6 +53,9 @@ private val CHUVA = Color(0xFF8489B4)
 private val FAISCA = Color(0xFFF2B63D)
 private val CORACAO = Color(0xFFE8609B)
 
+/** Velocidade das animações: os períodos abaixo são escritos em tempo normal. */
+private const val RITMO = 1.5f
+
 /** Com as animações desligadas no Android, o mascote fica parado numa pose que já conta o que houve. */
 @Composable
 fun Mascote(humor: HumorMascote, modifier: Modifier = Modifier) {
@@ -62,7 +65,7 @@ fun Mascote(humor: HumorMascote, modifier: Modifier = Modifier) {
     LaunchedEffect(animar, humor) {
         if (!animar) return@LaunchedEffect
         val inicio = withFrameNanos { it }
-        while (true) withFrameNanos { t = (it - inicio) / 1e9f }
+        while (true) withFrameNanos { t = (it - inicio) / 1e9f * RITMO }
     }
     val destaque = MaterialTheme.colorScheme.primary
     val apagado = MaterialTheme.colorScheme.onSurfaceVariant
