@@ -1,5 +1,12 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.idioma.txt
+import com.isaacconst.kiri.idioma.tr
+import androidx.compose.foundation.layout.width
+import com.isaacconst.kiri.ui.Mascote
+import com.isaacconst.kiri.ui.HumorMascote
+import com.isaacconst.kiri.ui.Falhou
+import com.isaacconst.kiri.ui.Esperando
 import com.isaacconst.kiri.ui.NumerosDaMusica
 import com.isaacconst.kiri.dados.ItemYt
 import androidx.compose.ui.graphics.Shape
@@ -99,7 +106,7 @@ fun Modifier.clickableSemCor(aoClicar: () -> Unit): Modifier = composed {
     clickable(remember { MutableInteractionSource() }, indication = androidx.compose.material3.ripple(), onClick = aoClicar)
 }
 
-private val abas = listOf("Playlists", "Baixadas", "No aparelho", "Álbuns", "Artistas")
+private val abas = listOf(txt("Playlists"), txt("Baixadas"), txt("No aparelho"), txt("Álbuns"), txt("Artistas"))
 
 @Composable
 fun TelaBiblioteca(
@@ -138,10 +145,10 @@ fun TelaBiblioteca(
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.statusBarsPadding()) {
                 Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Biblioteca", Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                    Text(tr("Biblioteca"), Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
                     // Grade ou lista só faz sentido onde há músicas soltas.
                     if (aba == 1 || aba == 2) IconButton(onClick = { local.aoMudarGrade(!local.grade) }) {
-                        Icon(if (local.grade) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView, if (local.grade) "Ver em lista" else "Ver em grade")
+                        Icon(if (local.grade) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView, if (local.grade) tr("Ver em lista") else tr("Ver em grade"))
                     }
                 }
                 Row(Modifier.padding(top = 14.dp, bottom = 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -151,7 +158,7 @@ fun TelaBiblioteca(
                             onClick = { aoAba(i) }, shape = RoundedCornerShape(19.dp),
                             color = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
                             contentColor = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        ) { Text(nome, Modifier.padding(horizontal = 16.dp, vertical = 9.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false) }
+                        ) { Text(tr(nome), Modifier.padding(horizontal = 16.dp, vertical = 9.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false) }
                     }
                 }
             }
@@ -159,61 +166,56 @@ fun TelaBiblioteca(
         when (aba) {
             0 -> if (conta != null) {
                 item {
-                    BlocoGostei(if (yt.carregando && yt.curtidas.isEmpty()) "Carregando" else if (yt.curtidas.size == 1) "1 música" else "${yt.curtidas.size} músicas") {
-                        aoAbrirPlaylist(Playlist("Gostei", "", 0, Origem.YtMusic, yt.curtidas.size, id = "LM"))
+                    BlocoGostei(if (yt.carregando && yt.curtidas.isEmpty()) tr("Carregando") else if (yt.curtidas.size == 1) tr("1 música") else tr("{0} músicas", yt.curtidas.size)) {
+                        aoAbrirPlaylist(Playlist(tr("Gostei"), "", 0, Origem.YtMusic, yt.curtidas.size, id = "LM"))
                     }
                 }
                 playlistsApp()
                 items(yt.playlists, key = { it.id ?: it.nome }) { p -> BlocoPlaylist(p) { aoAbrirPlaylist(p) } }
                 if (yt.carregando && yt.playlists.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-                    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    Esperando()
                 }
-                if (yt.erro != null) item(span = { GridItemSpan(maxLineSpan) }) {
-                    Column(Modifier.padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(yt.erro, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                        TextButton(onClick = aoRecarregar) { Text("Tentar de novo") }
-                    }
-                }
+                if (yt.erro != null) item(span = { GridItemSpan(maxLineSpan) }) { Falhou(yt.erro, aoTentar = aoRecarregar) }
             } else {
                 item(span = { GridItemSpan(maxLineSpan) }) { CartaoConectar(aoConectar) }
                 if (yt.curtidas.isNotEmpty()) item {
-                    BlocoGostei(if (yt.curtidas.size == 1) "1 música" else "${yt.curtidas.size} músicas") {
-                        aoAbrirPlaylist(Playlist("Gostei", "", 0, Origem.NoApp, yt.curtidas.size, id = "LM"))
+                    BlocoGostei(if (yt.curtidas.size == 1) tr("1 música") else tr("{0} músicas", yt.curtidas.size)) {
+                        aoAbrirPlaylist(Playlist(tr("Gostei"), "", 0, Origem.NoApp, yt.curtidas.size, id = "LM"))
                     }
                 }
                 playlistsApp()
             }
             1 -> listaMusicas(
-                local.baixadas, "Baixadas", local,
+                local.baixadas, tr("Baixadas"), local,
                 cabecalho = buildString {
-                    append(qtd(local.baixadas.size)); if (local.espacoMb > 0) append(" · ${local.espacoMb} MB")
-                    if (local.baixando > 0) append(" · baixando ${local.baixando}")
+                    append(qtd(local.baixadas.size)); if (local.espacoMb > 0) append(tr(" · {0} MB", local.espacoMb))
+                    if (local.baixando > 0) append(tr(" · baixando {0}", local.baixando))
                 },
-                vazio = { Vazio("Nenhuma música baixada", "Segure uma música e toque em Baixar para ouvir sem internet.") },
+                vazio = { Vazio(tr("Nenhuma música baixada"), tr("Segure uma música e toque em Baixar para ouvir sem internet.")) },
             )
             2 -> if (!podeLer) item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Vazio("Músicas do aparelho", "Permita o acesso às músicas do aparelho.")
-                    Button(onClick = { pedir.launch(permissao) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Permitir acesso") }
+                    Vazio(tr("Músicas do aparelho"), tr("Permita o acesso às músicas do aparelho."))
+                    Button(onClick = { pedir.launch(permissao) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Permitir acesso")) }
                 }
             } else if (local.aparelho == null) item(span = { GridItemSpan(maxLineSpan) }) {
-                Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                Esperando()
             } else listaMusicas(
-                local.aparelho, "No aparelho", local, cabecalho = qtd(local.aparelho.size),
-                vazio = { Vazio("Nenhuma música no aparelho", "Arquivos de áudio com mais de 30 segundos aparecem aqui.") },
+                local.aparelho, tr("No aparelho"), local, cabecalho = qtd(local.aparelho.size),
+                vazio = { Vazio(tr("Nenhuma música no aparelho"), tr("Arquivos de áudio com mais de 30 segundos aparecem aqui.")) },
             )
             3 -> if (conta != null && yt.albuns.isNotEmpty()) {
                 items(yt.albuns, key = { "al-" + it.id }) { a -> BlocoItem(a, null) { aoAbrirItem(a) } }
             } else item(span = { GridItemSpan(maxLineSpan) }) {
-                if (conta != null) Vazio("Nenhum álbum salvo ainda", if (yt.carregando) "Carregando seus álbuns." else "Os álbuns que você salvar no YouTube Music aparecem aqui.")
-                else Vazio("Nenhum álbum salvo ainda", "Quando você conectar o YouTube Music em Configurações, seus álbuns aparecem aqui.")
+                if (conta != null) Vazio(tr("Nenhum álbum salvo ainda"), if (yt.carregando) tr("Carregando seus álbuns.") else tr("Os álbuns que você salvar no YouTube Music aparecem aqui."))
+                else Vazio(tr("Nenhum álbum salvo ainda"), tr("Quando você conectar o YouTube Music em Configurações, seus álbuns aparecem aqui."))
             }
             else -> if (conta != null && yt.artistas.isNotEmpty()) {
                 items(yt.artistas, key = { "ar-" + it.id }) { a -> BlocoItem(a, CircleShape) { aoAbrirItem(a) } }
             } else if (conta != null) item(span = { GridItemSpan(maxLineSpan) }) {
-                Vazio("Nenhum artista seguido ainda", "Os artistas em que você se inscrever no YouTube Music aparecem aqui.")
+                Vazio(tr("Nenhum artista seguido ainda"), tr("Os artistas em que você se inscrever no YouTube Music aparecem aqui."))
             } else item(span = { GridItemSpan(maxLineSpan) }) {
-                Vazio("Nenhum artista seguido ainda", "Quando você conectar o YouTube Music em Configurações, seus artistas aparecem aqui.")
+                Vazio(tr("Nenhum artista seguido ainda"), tr("Quando você conectar o YouTube Music em Configurações, seus artistas aparecem aqui."))
             }
         }
     }
@@ -243,7 +245,7 @@ private fun LazyGridScope.listaMusicas(ms: List<Musica>, nome: String, local: Bi
             Text(cabecalho, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Button(onClick = { local.aoTocar(ms, 0, nome) }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Icon(Icons.Rounded.PlayArrow, null)
-                Text("Tocar tudo", Modifier.padding(start = 6.dp))
+                Text(tr("Tocar tudo"), Modifier.padding(start = 6.dp))
             }
         }
     }
@@ -266,7 +268,7 @@ private fun BlocoMusica(m: Musica, tocandoAgora: Boolean, aoSegurar: () -> Unit,
             aoSegurar = if (selecionando) ({ sel.alternar(m) }) else aoSegurar,
             aoClicar = { if (selecionando) sel.alternar(m) else aoClicar() },
         ).background(if (marcada) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-            .semantics { if (selecionando) stateDescription = if (marcada) "Selecionada" else "Não selecionada" }
+            .semantics { if (selecionando) stateDescription = if (marcada) tr("Selecionada") else tr("Não selecionada") }
             .padding(6.dp),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
@@ -283,7 +285,7 @@ private fun BlocoMusica(m: Musica, tocandoAgora: Boolean, aoSegurar: () -> Unit,
 }
 
 @Composable
-private fun BlocoNova(modifier: Modifier = Modifier, texto: String = "Nova playlist", icone: ImageVector = Icons.Rounded.Add, aoClicar: () -> Unit) {
+private fun BlocoNova(modifier: Modifier = Modifier, texto: String = tr("Nova playlist"), icone: ImageVector = Icons.Rounded.Add, aoClicar: () -> Unit) {
     Surface(onClick = aoClicar, shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = modifier.aspectRatio(1f)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Icon(icone, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
@@ -307,7 +309,7 @@ private fun BlocoGostei(detalhe: String, aoClicar: () -> Unit) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Icon(Icons.Rounded.Favorite, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
             Column {
-                Text("Gostei", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text(tr("Gostei"), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 Text(detalhe, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
             }
         }
@@ -319,12 +321,12 @@ private fun BlocoGostei(detalhe: String, aoClicar: () -> Unit) {
 fun CartaoConectar(aoConectar: () -> Unit, modifier: Modifier = Modifier) {
     Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Traga sua música do YouTube Music", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(tr("Traga sua música do YouTube Music"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(
-                "Entre na sua conta para trazer as curtidas e playlists de lá.",
+                tr("Entre na sua conta para trazer as curtidas e playlists de lá."),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Button(onClick = aoConectar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Conectar YouTube Music") }
+            Button(onClick = aoConectar, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Conectar YouTube Music")) }
         }
     }
 }
@@ -333,7 +335,7 @@ fun CartaoConectar(aoConectar: () -> Unit, modifier: Modifier = Modifier) {
 private fun BlocoPlaylist(p: Playlist, aoClicar: () -> Unit) {
     Box(Modifier.aspectRatio(1f).clicavelAnimado(RoundedCornerShape(26.dp), aoClicar = aoClicar)) {
         Capa(p.capaUrl, p.capa, Modifier.fillMaxSize(), RoundedCornerShape(0.dp))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = .78f))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.3f to Color.Transparent, 0.65f to Color.Black.copy(alpha = .62f), 1f to Color.Black.copy(alpha = .86f))))
         Row(
             Modifier.padding(10.dp).clip(RoundedCornerShape(13.dp)).background(Color.Black.copy(alpha = .55f)).padding(horizontal = 10.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -354,12 +356,9 @@ private fun BlocoPlaylist(p: Playlist, aoClicar: () -> Unit) {
 }
 
 @Composable
-fun Vazio(titulo: String, texto: String) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 48.dp, horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        androidx.compose.foundation.Image(
-            androidx.compose.ui.res.painterResource(com.isaacconst.kiri.R.drawable.ic_mascote), null,
-            Modifier.size(width = 120.dp, height = 105.dp),
-        )
+fun Vazio(titulo: String, texto: String, humor: HumorMascote = HumorMascote.Dormindo) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 40.dp, horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Mascote(humor, Modifier.width(150.dp))
         Text(titulo, Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Text(texto, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }

@@ -1,5 +1,8 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.idioma.Textos
+import com.isaacconst.kiri.idioma.txt
+import com.isaacconst.kiri.idioma.tr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.DisposableEffect
@@ -125,9 +128,12 @@ import java.io.File
 import java.text.NumberFormat
 import java.util.Calendar
 
-private enum class TipoRetro(val rotulo: String) { Ano("Ano"), Mes("Mês"), Tudo("Tudo") }
+private enum class TipoRetro(private val pt: String) { Ano(txt("Ano")), Mes(txt("Mês")), Tudo(txt("Tudo"));
 
-private val nomesMes = listOf("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro")
+    val rotulo: String get() = tr(pt)
+}
+
+private val nomesMes = listOf(txt("janeiro"), txt("fevereiro"), txt("março"), txt("abril"), txt("maio"), txt("junho"), txt("julho"), txt("agosto"), txt("setembro"), txt("outubro"), txt("novembro"), txt("dezembro"))
 
 private fun inicioMes(ano: Int, mes: Int): Long = Calendar.getInstance().apply { clear(); set(ano, mes, 1) }.timeInMillis
 
@@ -144,12 +150,12 @@ private data class PeriodoRetro(val tipo: TipoRetro, val ano: Int = 0, val mes: 
         TipoRetro.Mes -> if (mes == 0) PeriodoRetro(TipoRetro.Mes, ano - 1, 11) else PeriodoRetro(TipoRetro.Mes, ano, mes - 1)
         TipoRetro.Tudo -> null
     }
-    val rotulo: String get() = when (tipo) { TipoRetro.Ano -> "$ano"; TipoRetro.Mes -> "${nomesMes[mes].replaceFirstChar { it.uppercase() }} de $ano"; TipoRetro.Tudo -> "Desde o começo" }
-    val curto: String get() = when (tipo) { TipoRetro.Ano -> "$ano"; TipoRetro.Mes -> "${nomesMes[mes].take(3)} $ano"; TipoRetro.Tudo -> "Tudo" }
+    val rotulo: String get() = when (tipo) { TipoRetro.Ano -> "$ano"; TipoRetro.Mes -> tr("{0} de {1}", tr(nomesMes[mes]).replaceFirstChar { it.uppercase() }, ano); TipoRetro.Tudo -> tr("Desde o começo") }
+    val curto: String get() = when (tipo) { TipoRetro.Ano -> "$ano"; TipoRetro.Mes -> "${tr(nomesMes[mes]).take(3)} $ano"; TipoRetro.Tudo -> tr("Tudo") }
     val serie: Retro.Companion.Serie get() = when (tipo) { TipoRetro.Ano -> Retro.Companion.Serie.Meses; TipoRetro.Mes -> Retro.Companion.Serie.Dias; TipoRetro.Tudo -> Retro.Companion.Serie.Anos }
 
     fun calcular(h: List<Armazem.Audicao>, nome: String) =
-        Retro.calcular(h, inicio, nome, rotulo, fim, serie, anterior?.inicio, anterior?.let { if (it.tipo == TipoRetro.Mes) nomesMes[it.mes] else it.rotulo })
+        Retro.calcular(h, inicio, nome, rotulo, fim, serie, anterior?.inicio, anterior?.let { if (it.tipo == TipoRetro.Mes) tr(nomesMes[it.mes]) else it.rotulo })
 }
 
 /** Uma tela com fundo próprio pede ícones de sistema claros (true) ou escuros (false); null segue o tema. */
@@ -157,9 +163,9 @@ internal val iconesDoSistema = mutableStateOf<Boolean?>(null)
 
 private enum class Pagina { Abertura, Minutos, Grafico, Artista, Musica, Descobertas, Jeito, Resumo }
 
-private val diasSemana = listOf("", "domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado")
+private val diasSemana = listOf("", txt("domingo"), txt("segunda"), txt("terça"), txt("quarta"), txt("quinta"), txt("sexta"), txt("sábado"))
 
-private fun numero(n: Long) = NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag("pt-BR")).format(n)
+private fun numero(n: Long) = NumberFormat.getIntegerInstance(Textos.locale).format(n)
 
 /** Cores de cada página: fundo e texto do mesmo par do tema, para o contraste ficar certo. */
 @Composable
@@ -294,7 +300,7 @@ fun TelaRetro(
                         pg == Pagina.Minutos -> PaginaMinutos(retro, texto, fundo, ativo)
                         pg == Pagina.Grafico -> PaginaGrafico(retro, periodo, texto, ativo)
                         pg == Pagina.Artista -> PaginaArtistas(retro, texto, ativo)
-                        pg == Pagina.Musica -> PaginaMusicas(retro, texto, ativo) { aoTocar(retro.topMusicas.filter { it.videoId != null }.map { it.paraMusica() }, "Retrospectiva ${retro.periodo}") }
+                        pg == Pagina.Musica -> PaginaMusicas(retro, texto, ativo) { aoTocar(retro.topMusicas.filter { it.videoId != null }.map { it.paraMusica() }, tr("Retrospectiva {0}", retro.periodo)) }
                         pg == Pagina.Descobertas -> PaginaDescobertas(retro, texto, ativo)
                         pg == Pagina.Jeito -> PaginaJeito(retro, texto, fundo, ativo)
                         else -> PaginaResumo(retro, texto, aoColar = { colando = true })
@@ -313,7 +319,7 @@ fun TelaRetro(
                     }
                 }
             }
-            IconButton(onClick = aoVoltar) { Icon(Icons.Rounded.Close, "Fechar", tint = texto) }
+            IconButton(onClick = aoVoltar) { Icon(Icons.Rounded.Close, tr("Fechar"), tint = texto) }
         }
     }
     if (colando) DialogoCodigo(aoFechar = { colando = false }) { t -> aoCodigoAmigo(t).also { if (it) colando = false } }
@@ -381,33 +387,33 @@ private fun EscolhaPeriodo(atual: PeriodoRetro, cor: Color, fundo: Color, anos: 
 
 @Composable
 private fun PaginaVazia(cor: Color, fundo: Color, p: PeriodoRetro, anos: List<Int>, meses: List<Pair<Int, Int>>, ativo: Boolean, aoMudar: (PeriodoRetro) -> Unit) {
-    Text("Ainda não dá", Modifier.surgir(ativo, 0), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = cor)
-    Text("Ouça algumas músicas e volte aqui.", Modifier.padding(top = 12.dp).surgir(ativo, 1), style = MaterialTheme.typography.titleMedium, color = cor)
+    Text(tr("Ainda não dá"), Modifier.surgir(ativo, 0), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = cor)
+    Text(tr("Ouça algumas músicas e volte aqui."), Modifier.padding(top = 12.dp).surgir(ativo, 1), style = MaterialTheme.typography.titleMedium, color = cor)
     EscolhaPeriodo(p, cor, fundo, anos, meses, aoMudar)
 }
 
 @Composable
 private fun PaginaAbertura(r: Retro, cor: Color, fundo: Color, p: PeriodoRetro, anos: List<Int>, meses: List<Pair<Int, Int>>, ativo: Boolean, aoMudar: (PeriodoRetro) -> Unit, aoComecar: () -> Unit) {
     Rotulo("Kiri Music", cor, Modifier.surgir(ativo, 0))
-    Text("Sua retrospectiva", Modifier.surgir(ativo, 1), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Black, color = cor, lineHeight = 52.sp)
+    Text(tr("Sua retrospectiva"), Modifier.surgir(ativo, 1), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Black, color = cor, lineHeight = 52.sp)
     Text(r.periodo, Modifier.padding(top = 4.dp).surgir(ativo, 2), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Light, color = cor)
     Column(Modifier.surgir(ativo, 3)) { EscolhaPeriodo(p, cor, fundo, anos, meses, aoMudar) }
-    Button(onClick = aoComecar, Modifier.padding(top = 28.dp).heightIn(min = 52.dp).surgir(ativo, 4)) { Text("Começar", style = MaterialTheme.typography.titleMedium) }
+    Button(onClick = aoComecar, Modifier.padding(top = 28.dp).heightIn(min = 52.dp).surgir(ativo, 4)) { Text(tr("Começar"), style = MaterialTheme.typography.titleMedium) }
 }
 
 @Composable
 private fun PaginaMinutos(r: Retro, cor: Color, fundo: Color, ativo: Boolean) {
-    Rotulo("Você ouviu", cor, Modifier.surgir(ativo, 0))
+    Rotulo(tr("Você ouviu"), cor, Modifier.surgir(ativo, 0))
     Text(
         numero(contar(r.minutos, ativo)), Modifier.surgir(ativo, 1),
         style = MaterialTheme.typography.displayLarge.copy(fontSize = 88.sp, lineHeight = 92.sp), fontWeight = FontWeight.Black, color = cor,
     )
-    Text(if (r.minutos == 1L) "minuto de música" else "minutos de música", Modifier.surgir(ativo, 2), style = MaterialTheme.typography.headlineSmall, color = cor)
+    Text(if (r.minutos == 1L) tr("minuto de música") else tr("minutos de música"), Modifier.surgir(ativo, 2), style = MaterialTheme.typography.headlineSmall, color = cor)
     val horas = r.minutos / 60
     Text(
         buildString {
-            if (horas >= 1) append("São ${numero(horas)} ${if (horas == 1L) "hora" else "horas"}, em ") else append("Em ")
-            append("${numero(r.audicoes.toLong())} ${if (r.audicoes == 1) "audição" else "audições"}.")
+            if (horas >= 1) append(if (horas == 1L) tr("São {0} hora, em ", numero(horas)) else tr("São {0} horas, em ", numero(horas))) else append(tr("Em "))
+            append(if (r.audicoes == 1) tr("1 audição.") else tr("{0} audições.", numero(r.audicoes.toLong())))
         },
         Modifier.padding(top = 24.dp).surgir(ativo, 3), style = MaterialTheme.typography.titleMedium, color = cor,
     )
@@ -417,9 +423,9 @@ private fun PaginaMinutos(r: Retro, cor: Color, fundo: Color, ativo: Boolean) {
         Surface(Modifier.padding(top = 20.dp).surgir(ativo, 4), shape = RoundedCornerShape(20.dp), color = cor, contentColor = fundo) {
             Text(
                 when {
-                    dif > 0 -> "$dif% a mais que em ${r.rotuloAnterior}"
-                    dif < 0 -> "${-dif}% a menos que em ${r.rotuloAnterior}"
-                    else -> "O mesmo tanto que em ${r.rotuloAnterior}"
+                    dif > 0 -> tr("{0}% a mais que em {1}", dif, r.rotuloAnterior)
+                    dif < 0 -> tr("{0}% a menos que em {1}", -dif, r.rotuloAnterior)
+                    else -> tr("O mesmo tanto que em {0}", r.rotuloAnterior)
                 },
                 Modifier.padding(horizontal = 16.dp, vertical = 10.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
             )
@@ -433,25 +439,25 @@ private fun PaginaGrafico(r: Retro, p: PeriodoRetro, cor: Color, ativo: Boolean)
     val maior = r.serie.indices.maxByOrNull { r.serie[it].second } ?: return
     val (nome, min) = r.serie[maior]
     Rotulo(
-        when (p.tipo) { TipoRetro.Ano -> "Seu ano mês a mês"; TipoRetro.Mes -> "Seu mês dia a dia"; TipoRetro.Tudo -> "Ano a ano" },
+        when (p.tipo) { TipoRetro.Ano -> tr("Seu ano mês a mês"); TipoRetro.Mes -> tr("Seu mês dia a dia"); TipoRetro.Tudo -> tr("Ano a ano") },
         cor, Modifier.surgir(ativo, 0),
     )
     Text(
         when (p.tipo) {
-            TipoRetro.Ano -> nomesMes.getOrElse(maior) { nome }.replaceFirstChar { it.uppercase() } + " foi o mais forte"
-            TipoRetro.Mes -> "O dia $nome foi o mais forte"
-            TipoRetro.Tudo -> "$nome foi o ano mais forte"
+            TipoRetro.Ano -> tr(nomesMes.getOrElse(maior) { nome }).replaceFirstChar { it.uppercase() } + tr(" foi o mais forte")
+            TipoRetro.Mes -> tr("O dia {0} foi o mais forte", nome)
+            TipoRetro.Tudo -> tr("{0} foi o ano mais forte", nome)
         },
         Modifier.surgir(ativo, 1), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black, color = cor,
     )
-    Text("${numero(min)} minutos", Modifier.padding(top = 4.dp).surgir(ativo, 2), style = MaterialTheme.typography.titleMedium, color = cor)
+    Text(tr("{0} minutos", numero(min)), Modifier.padding(top = 4.dp).surgir(ativo, 2), style = MaterialTheme.typography.titleMedium, color = cor)
     val anim = remember { Animatable(0f) }
     LaunchedEffect(ativo) { if (ativo) { anim.snapTo(0f); delay(500); anim.animateTo(1f, tween(1600, easing = FastOutSlowInEasing)) } else anim.snapTo(0f) }
     val medidor = rememberTextMeasurer()
     val estilo = MaterialTheme.typography.labelSmall.copy(color = cor)
     val n = r.serie.size
     val topo = r.serie.maxOf { it.second }.coerceAtLeast(1)
-    Canvas(Modifier.padding(top = 28.dp).fillMaxWidth().height(220.dp).semantics { contentDescription = r.serie.joinToString { "${it.first}: ${it.second} minutos" } }) {
+    Canvas(Modifier.padding(top = 28.dp).fillMaxWidth().height(220.dp).semantics { contentDescription = r.serie.joinToString { tr("{0}: {1} minutos", it.first, it.second) } }) {
         val rotulos = 18.dp.toPx()
         val alto = size.height - rotulos
         val passo = size.width / n
@@ -474,10 +480,10 @@ private fun PaginaGrafico(r: Retro, p: PeriodoRetro, cor: Color, ativo: Boolean)
 @Composable
 private fun PaginaArtistas(r: Retro, cor: Color, ativo: Boolean) {
     val top = r.topArtistas.firstOrNull() ?: return
-    Rotulo("Seu artista nº 1", cor, Modifier.surgir(ativo, 0))
+    Rotulo(tr("Seu artista nº 1"), cor, Modifier.surgir(ativo, 0))
     Capa(top.capaUrl, 0, Modifier.padding(vertical = 20.dp).size(180.dp).surgir(ativo, 1), CircleShape)
     Text(top.nome, Modifier.surgir(ativo, 2), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black, color = cor)
-    Text(if (top.vezes == 1) "Tocou 1 vez" else "Tocou ${contar(top.vezes.toLong(), ativo)} vezes", Modifier.surgir(ativo, 3), style = MaterialTheme.typography.titleMedium, color = cor)
+    Text(if (top.vezes == 1) tr("Tocou 1 vez") else tr("Tocou {0} vezes", contar(top.vezes.toLong(), ativo)), Modifier.surgir(ativo, 3), style = MaterialTheme.typography.titleMedium, color = cor)
     Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         r.topArtistas.drop(1).take(4).forEachIndexed { n, a ->
             Row(Modifier.surgir(ativo, 4 + n), verticalAlignment = Alignment.CenterVertically) {
@@ -492,10 +498,10 @@ private fun PaginaArtistas(r: Retro, cor: Color, ativo: Boolean) {
 @Composable
 private fun PaginaMusicas(r: Retro, cor: Color, ativo: Boolean, aoTocar: () -> Unit) {
     val top = r.topMusicas.firstOrNull() ?: return
-    Rotulo("A que mais tocou", cor, Modifier.surgir(ativo, 0))
+    Rotulo(tr("A que mais tocou"), cor, Modifier.surgir(ativo, 0))
     Capa(top.capaUrl, 0, Modifier.padding(vertical = 20.dp).size(180.dp).surgir(ativo, 1), RoundedCornerShape(28.dp))
     Text(top.titulo, Modifier.surgir(ativo, 2), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, color = cor)
-    Text("${top.artista} · ${if (top.vezes == 1) "1 vez" else "${top.vezes} vezes"}", Modifier.surgir(ativo, 3), style = MaterialTheme.typography.titleMedium, color = cor)
+    Text("${top.artista} · " + (if (top.vezes == 1) tr("1 vez") else tr("{0} vezes", top.vezes)), Modifier.surgir(ativo, 3), style = MaterialTheme.typography.titleMedium, color = cor)
     Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         r.topMusicas.drop(1).take(4).forEachIndexed { n, m ->
             Row(Modifier.surgir(ativo, 4 + n), verticalAlignment = Alignment.CenterVertically) {
@@ -508,22 +514,22 @@ private fun PaginaMusicas(r: Retro, cor: Color, ativo: Boolean, aoTocar: () -> U
         }
     }
     if (r.topMusicas.any { it.videoId != null }) FilledTonalButton(onClick = aoTocar, Modifier.padding(top = 24.dp).heightIn(min = 48.dp).surgir(ativo, 8)) {
-        Icon(Icons.Rounded.PlayArrow, null); Text("Tocar as favoritas", Modifier.padding(start = 8.dp))
+        Icon(Icons.Rounded.PlayArrow, null); Text(tr("Tocar as favoritas"), Modifier.padding(start = 8.dp))
     }
 }
 
 @Composable
 private fun PaginaDescobertas(r: Retro, cor: Color, ativo: Boolean) {
-    Rotulo("Você conheceu", cor, Modifier.surgir(ativo, 0))
+    Rotulo(tr("Você conheceu"), cor, Modifier.surgir(ativo, 0))
     Text(numero(contar(r.novosArtistas.toLong(), ativo)), Modifier.surgir(ativo, 1), style = MaterialTheme.typography.displayLarge.copy(fontSize = 88.sp, lineHeight = 92.sp), fontWeight = FontWeight.Black, color = cor)
-    Text(if (r.novosArtistas == 1) "artista novo" else "artistas novos", Modifier.surgir(ativo, 2), style = MaterialTheme.typography.headlineSmall, color = cor)
+    Text(if (r.novosArtistas == 1) tr("artista novo") else tr("artistas novos"), Modifier.surgir(ativo, 2), style = MaterialTheme.typography.headlineSmall, color = cor)
     r.artistaNovo?.let { a ->
         Row(Modifier.padding(top = 28.dp).surgir(ativo, 3), verticalAlignment = Alignment.CenterVertically) {
             Capa(a.capaUrl, 0, Modifier.size(72.dp), CircleShape)
             Column(Modifier.padding(start = 16.dp)) {
-                Text("A maior descoberta", style = MaterialTheme.typography.labelLarge, color = cor)
+                Text(tr("A maior descoberta"), style = MaterialTheme.typography.labelLarge, color = cor)
                 Text(a.nome, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = cor)
-                Text(if (a.vezes == 1) "Tocou 1 vez" else "Tocou ${a.vezes} vezes", style = MaterialTheme.typography.bodyMedium, color = cor)
+                Text(if (a.vezes == 1) tr("Tocou 1 vez") else tr("Tocou {0} vezes", a.vezes), style = MaterialTheme.typography.bodyMedium, color = cor)
             }
         }
     }
@@ -531,18 +537,18 @@ private fun PaginaDescobertas(r: Retro, cor: Color, ativo: Boolean) {
 
 @Composable
 private fun PaginaJeito(r: Retro, cor: Color, fundo: Color, ativo: Boolean) {
-    Rotulo("Você ouve mais", cor, Modifier.surgir(ativo, 0))
+    Rotulo(tr("Você ouve mais"), cor, Modifier.surgir(ativo, 0))
     Text(r.turno, Modifier.surgir(ativo, 1), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Black, color = cor)
-    Text("Pico às ${r.horaPico}h, e o dia favorito é ${diasSemana.getOrElse(r.diaPico) { "" }}.", Modifier.padding(top = 8.dp).surgir(ativo, 2), style = MaterialTheme.typography.titleMedium, color = cor)
+    Text(tr("Pico às {0}h, e o dia favorito é {1}.", r.horaPico, tr(diasSemana.getOrElse(r.diaPico) { "" })), Modifier.padding(top = 8.dp).surgir(ativo, 2), style = MaterialTheme.typography.titleMedium, color = cor)
     Surface(Modifier.padding(top = 28.dp).fillMaxWidth().surgir(ativo, 3), shape = RoundedCornerShape(28.dp), color = cor, contentColor = fundo) {
         Column(Modifier.padding(22.dp)) {
-            Text("Seu jeito de ouvir", style = MaterialTheme.typography.labelLarge)
+            Text(tr("Seu jeito de ouvir"), style = MaterialTheme.typography.labelLarge)
             Text(r.perfil.first, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
             Text(r.perfil.second, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge)
         }
     }
     Text(
-        "${numero(r.musicasDistintas.toLong())} músicas diferentes de ${numero(r.artistasDistintos.toLong())} artistas.",
+        tr("{0} músicas diferentes de {1} artistas.", numero(r.musicasDistintas.toLong()), numero(r.artistasDistintos.toLong())),
         Modifier.padding(top = 20.dp).surgir(ativo, 4), style = MaterialTheme.typography.titleMedium, color = cor,
     )
 }
@@ -571,17 +577,17 @@ private fun PaginaResumo(r: Retro, cor: Color, aoColar: () -> Unit) {
             Modifier.weight(1f).heightIn(min = 52.dp),
         ) {
             if (gerando) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-            else { Icon(Icons.Rounded.Share, null); Text("Compartilhar", Modifier.padding(start = 8.dp)) }
+            else { Icon(Icons.Rounded.Share, null); Text(tr("Compartilhar"), Modifier.padding(start = 8.dp)) }
         }
         FilledTonalButton(onClick = { convidar(ctx, r) }, Modifier.weight(1f).heightIn(min = 52.dp)) {
-            Icon(Icons.Rounded.GroupAdd, null); Text("Convidar", Modifier.padding(start = 8.dp))
+            Icon(Icons.Rounded.GroupAdd, null); Text(tr("Convidar"), Modifier.padding(start = 8.dp))
         }
     }
     OutlinedButton(
         onClick = aoColar, Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 52.dp),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = cor), border = BorderStroke(1.dp, cor.copy(alpha = .75f)),
     ) {
-        Icon(Icons.Rounded.ContentPaste, null); Text("Comparar com o código de alguém", Modifier.padding(start = 8.dp))
+        Icon(Icons.Rounded.ContentPaste, null); Text(tr("Comparar com o código de alguém"), Modifier.padding(start = 8.dp))
     }
 }
 
@@ -590,20 +596,20 @@ private fun CartaoResumo(r: Retro) {
     val c = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(32.dp), color = c.primary, contentColor = c.onPrimary) {
         Column(Modifier.padding(22.dp)) {
-            Text("Kiri Music · ${r.periodo}", style = MaterialTheme.typography.labelLarge)
-            Text("Retrospectiva de ${r.nome}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(tr("Kiri Music · {0}", r.periodo), style = MaterialTheme.typography.labelLarge)
+            Text(tr("Retrospectiva de {0}", r.nome), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Capa(r.topArtistas.firstOrNull()?.capaUrl ?: r.topMusicas.firstOrNull()?.capaUrl, 0, Modifier.padding(vertical = 16.dp).fillMaxWidth().aspectRatio(2f), RoundedCornerShape(20.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                ListaResumo("Artistas", r.topArtistas.take(5).map { it.nome }, Modifier.weight(1f))
-                ListaResumo("Músicas", r.topMusicas.take(5).map { it.titulo }, Modifier.weight(1f))
+                ListaResumo(tr("Artistas"), r.topArtistas.take(5).map { it.nome }, Modifier.weight(1f))
+                ListaResumo(tr("Músicas"), r.topMusicas.take(5).map { it.titulo }, Modifier.weight(1f))
             }
             Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.weight(1f)) {
-                    Text("Minutos", style = MaterialTheme.typography.labelLarge)
+                    Text(tr("Minutos"), style = MaterialTheme.typography.labelLarge)
                     Text(numero(r.minutos), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("Jeito", style = MaterialTheme.typography.labelLarge)
+                    Text(tr("Jeito"), style = MaterialTheme.typography.labelLarge)
                     Text(r.perfil.first, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
                 }
             }
@@ -619,7 +625,7 @@ private fun ListaResumo(titulo: String, itens: List<String>, modifier: Modifier)
     }
 }
 
-internal suspend fun compartilharImagem(ctx: Context, bmp: Bitmap, titulo: String = "Compartilhar retrospectiva", arquivoNome: String = "retrospectiva.png") {
+internal suspend fun compartilharImagem(ctx: Context, bmp: Bitmap, titulo: String = tr("Compartilhar retrospectiva"), arquivoNome: String = "retrospectiva.png") {
     val arquivo = withContext(Dispatchers.IO) {
         File(ctx.cacheDir, "compartilhar").apply { mkdirs() }.let { File(it, arquivoNome) }.also { f -> f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) } }
     }
@@ -631,13 +637,13 @@ internal suspend fun compartilharImagem(ctx: Context, bmp: Bitmap, titulo: Strin
 
 private fun convidar(ctx: Context, r: Retro) {
     val texto = buildString {
-        append("Minha retrospectiva no Kiri Music: ")
-        r.topArtistas.firstOrNull()?.let { append("${it.nome} no topo, ") }
-        append("${numero(r.minutos)} minutos ouvidos. ")
-        append("Compartilhe este texto com o Kiri (ou cole o código na retrospectiva) para ver o quanto a gente combina:\n\n")
+        append(tr("Minha retrospectiva no Kiri Music: "))
+        r.topArtistas.firstOrNull()?.let { append(tr("{0} no topo, ", it.nome)) }
+        append(tr("{0} minutos ouvidos. ", numero(r.minutos)))
+        append(tr("Compartilhe este texto com o Kiri (ou cole o código na retrospectiva) para ver o quanto a gente combina:\n\n"))
         append(r.codigo())
     }
-    ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto), "Chamar amigos"))
+    ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto), tr("Chamar amigos")))
 }
 
 @Composable
@@ -646,24 +652,24 @@ private fun DialogoCodigo(aoFechar: () -> Unit, aoComparar: (String) -> Boolean)
     var erro by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = aoFechar,
-        title = { Text("Código de amigo") },
+        title = { Text(tr("Código de amigo")) },
         text = {
             OutlinedTextField(
-                texto, { texto = it; erro = false }, Modifier.fillMaxWidth(), label = { Text("Cole aqui a mensagem ou o código") },
-                isError = erro, supportingText = if (erro) { { Text("Esse código não abriu. Copie a mensagem inteira.") } } else null, maxLines = 4,
+                texto, { texto = it; erro = false }, Modifier.fillMaxWidth(), label = { Text(tr("Cole aqui a mensagem ou o código")) },
+                isError = erro, supportingText = if (erro) { { Text(tr("Esse código não abriu. Copie a mensagem inteira.")) } } else null, maxLines = 4,
             )
         },
-        confirmButton = { TextButton(onClick = { erro = !aoComparar(texto) }, enabled = texto.isNotBlank()) { Text("Comparar") } },
-        dismissButton = { TextButton(onClick = aoFechar) { Text("Cancelar") } },
+        confirmButton = { TextButton(onClick = { erro = !aoComparar(texto) }, enabled = texto.isNotBlank()) { Text(tr("Comparar")) } },
+        dismissButton = { TextButton(onClick = aoFechar) { Text(tr("Cancelar")) } },
     )
 }
 
 private fun frase(p: Int) = when {
-    p >= 80 -> "Almas gêmeas musicais"
-    p >= 60 -> "Combinam muito"
-    p >= 40 -> "Bastante coisa em comum"
-    p >= 20 -> "Dá para trocar playlists"
-    else -> "Mundos diferentes"
+    p >= 80 -> tr("Almas gêmeas musicais")
+    p >= 60 -> tr("Combinam muito")
+    p >= 40 -> tr("Bastante coisa em comum")
+    p >= 20 -> tr("Dá para trocar playlists")
+    else -> tr("Mundos diferentes")
 }
 
 /** Você e um amigo: quanto combinam, o que têm em comum e um mix dos dois. */
@@ -672,18 +678,18 @@ private fun frase(p: Int) = when {
 fun TelaAmigo(historico: List<Armazem.Audicao>, nome: String, amigo: Retro?, rodape: PaddingValues, aoVoltar: () -> Unit, aoTocar: (List<Musica>, String) -> Unit) {
     if (amigo == null) return
     val ctx = LocalContext.current
-    val eu = remember(historico) { Retro.calcular(historico, 0L, nome, "Desde o começo") }
+    val eu = remember(historico, Textos.atual) { Retro.calcular(historico, 0L, nome, tr("Desde o começo")) }
     val comp = remember(eu, amigo) { eu?.let { comparar(it, amigo) } }
     val c = MaterialTheme.colorScheme
     LazyColumn(Modifier.fillMaxSize(), contentPadding = rodape) {
         item {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = aoVoltar) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Voltar") }
-                Text("Você e ${amigo.nome}", Modifier.weight(1f).padding(start = 6.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                IconButton(onClick = aoVoltar) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Voltar")) }
+                Text(tr("Você e {0}", amigo.nome), Modifier.weight(1f).padding(start = 6.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             }
         }
         if (eu == null || comp == null) {
-            item { Text("Ouça algumas músicas no Kiri para comparar.", Modifier.padding(24.dp), style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant) }
+            item { Text(tr("Ouça algumas músicas no Kiri para comparar."), Modifier.padding(24.dp), style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant) }
             return@LazyColumn
         }
         item {
@@ -691,19 +697,19 @@ fun TelaAmigo(historico: List<Armazem.Audicao>, nome: String, amigo: Retro?, rod
                 Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(progress = { comp.pontos / 100f }, modifier = Modifier.size(168.dp), strokeWidth = 14.dp, color = c.primary, trackColor = c.onPrimaryContainer.copy(alpha = .12f))
-                        Text("${comp.pontos}%", Modifier.semantics { contentDescription = "${comp.pontos} por cento" }, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Black)
+                        Text("${comp.pontos}%", Modifier.semantics { contentDescription = tr("{0} por cento", comp.pontos) }, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Black)
                     }
                     Text(frase(comp.pontos), Modifier.padding(top = 16.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                    Text("${numero(eu.minutos)} min seus · ${numero(amigo.minutos)} min de ${amigo.nome}", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-                    if (comp.mix.isNotEmpty()) Button(onClick = { aoTocar(comp.mix, "Mix com ${amigo.nome}") }, Modifier.padding(top = 20.dp).heightIn(min = 52.dp)) {
-                        Icon(Icons.Rounded.PlayArrow, null); Text("Tocar o mix de vocês", Modifier.padding(start = 8.dp))
+                    Text(tr("{0} min seus · {1} min de {2}", numero(eu.minutos), numero(amigo.minutos), amigo.nome), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                    if (comp.mix.isNotEmpty()) Button(onClick = { aoTocar(comp.mix, tr("Mix com {0}", amigo.nome)) }, Modifier.padding(top = 20.dp).heightIn(min = 52.dp)) {
+                        Icon(Icons.Rounded.PlayArrow, null); Text(tr("Tocar o mix de vocês"), Modifier.padding(start = 8.dp))
                     }
                 }
             }
         }
         item {
-            Text("Artistas em comum", Modifier.padding(start = 20.dp, top = 12.dp, bottom = 8.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            if (comp.artistas.isEmpty()) Text("Nenhum ainda. Boa hora para trocar indicações.", Modifier.padding(horizontal = 20.dp), color = c.onSurfaceVariant)
+            Text(tr("Artistas em comum"), Modifier.padding(start = 20.dp, top = 12.dp, bottom = 8.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            if (comp.artistas.isEmpty()) Text(tr("Nenhum ainda. Boa hora para trocar indicações."), Modifier.padding(horizontal = 20.dp), color = c.onSurfaceVariant)
             else FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 comp.artistas.forEach { a ->
                     Surface(shape = RoundedCornerShape(12.dp), color = c.secondaryContainer, contentColor = c.onSecondaryContainer) {
@@ -713,18 +719,18 @@ fun TelaAmigo(historico: List<Armazem.Audicao>, nome: String, amigo: Retro?, rod
             }
         }
         if (comp.musicas.isNotEmpty()) item {
-            Text("Músicas em comum", Modifier.padding(start = 20.dp, top = 20.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(tr("Músicas em comum"), Modifier.padding(start = 20.dp, top = 20.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             comp.musicas.forEach { m -> Text("${m.titulo} · ${m.artista}", Modifier.padding(horizontal = 20.dp, vertical = 4.dp), style = MaterialTheme.typography.bodyLarge) }
         }
         item {
             Row(Modifier.padding(16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ColunaTop("Seu top", eu.topArtistas.take(5).map { it.nome }, Modifier.weight(1f))
-                ColunaTop("Top de ${amigo.nome}", amigo.topArtistas.take(5).map { it.nome }, Modifier.weight(1f))
+                ColunaTop(tr("Seu top"), eu.topArtistas.take(5).map { it.nome }, Modifier.weight(1f))
+                ColunaTop(tr("Top de {0}", amigo.nome), amigo.topArtistas.take(5).map { it.nome }, Modifier.weight(1f))
             }
         }
         item {
             OutlinedButton(onClick = { convidar(ctx, eu) }, Modifier.padding(horizontal = 16.dp).fillMaxWidth().heightIn(min = 52.dp)) {
-                Icon(Icons.Rounded.Share, null); Text("Mandar o meu código", Modifier.padding(start = 8.dp))
+                Icon(Icons.Rounded.Share, null); Text(tr("Mandar o meu código"), Modifier.padding(start = 8.dp))
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -752,8 +758,8 @@ fun CartaoRetro(aoAbrir: () -> Unit, modifier: Modifier = Modifier) {
                 Box(Modifier.align(Alignment.CenterEnd).offset(x = 30.dp).size(130.dp).rotate(18f).background(c.onTertiaryContainer.copy(alpha = .08f), MaterialShapes.Sunny.toShape()))
             }
             Column(Modifier.padding(20.dp)) {
-                Text("Sua retrospectiva ${Calendar.getInstance().get(Calendar.YEAR)}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
-                Text("Favoritas, minutos e quem combina com você", Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium)
+                Text(tr("Sua retrospectiva {0}", Calendar.getInstance().get(Calendar.YEAR)), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+                Text(tr("Favoritas, minutos e quem combina com você"), Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

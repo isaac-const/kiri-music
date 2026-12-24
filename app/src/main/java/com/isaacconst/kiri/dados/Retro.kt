@@ -1,5 +1,7 @@
 package com.isaacconst.kiri.dados
 
+import com.isaacconst.kiri.idioma.txt
+import com.isaacconst.kiri.idioma.tr
 import android.util.Base64
 import com.isaacconst.kiri.letras.Lrc
 import org.json.JSONArray
@@ -50,19 +52,19 @@ data class Retro(
             val fatiaTop = topArtistas.firstOrNull()?.vezes?.toFloat()?.div(audicoes.coerceAtLeast(1)) ?: 0f
             val variedade = musicasDistintas.toFloat() / audicoes.coerceAtLeast(1)
             return when {
-                fatiaTop >= .35f -> "Fiel ao favorito" to "${topArtistas.first().nome} tocou em mais de um terço do tempo."
-                variedade >= .75f -> "Sempre descobrindo" to "Quase toda música foi uma música nova."
-                variedade <= .3f -> "No repeat" to "Quando gosta, ouve de novo e de novo."
-                else -> "Equilíbrio" to "Um pouco de tudo: favoritas e novidades."
+                fatiaTop >= .35f -> tr("Fiel ao favorito") to tr("{0} tocou em mais de um terço do tempo.", topArtistas.first().nome)
+                variedade >= .75f -> tr("Sempre descobrindo") to tr("Quase toda música foi uma música nova.")
+                variedade <= .3f -> tr("No repeat") to tr("Quando gosta, ouve de novo e de novo.")
+                else -> tr("Equilíbrio") to tr("Um pouco de tudo: favoritas e novidades.")
             }
         }
 
     val turno: String
         get() = when (horaPico) {
-            in 5..11 -> "de manhã"
-            in 12..17 -> "à tarde"
-            in 18..23 -> "à noite"
-            else -> "de madrugada"
+            in 5..11 -> tr("de manhã")
+            in 12..17 -> tr("à tarde")
+            in 18..23 -> tr("à noite")
+            else -> tr("de madrugada")
         }
 
     fun codigo(): String {
@@ -96,7 +98,7 @@ data class Retro(
             val o = JSONObject(saida.toString(Charsets.UTF_8.name()))
             val tm = o.getJSONArray("tm"); val ta = o.getJSONArray("ta")
             Retro(
-                o.optString("n", "Amigo"), o.optString("p"), o.optLong("m"), o.optInt("a"), o.optInt("md"), o.optInt("ad"),
+                o.optString("n", tr("Amigo")), o.optString("p"), o.optLong("m"), o.optInt("a"), o.optInt("md"), o.optInt("ad"),
                 (0 until tm.length()).map { i ->
                     val a = tm.getJSONArray(i)
                     val id = a.optString(2).ifBlank { null }
@@ -109,7 +111,7 @@ data class Retro(
 
         enum class Serie { Meses, Dias, Anos }
 
-        private val meses = listOf("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
+        private val meses = listOf(txt("jan"), txt("fev"), txt("mar"), txt("abr"), txt("mai"), txt("jun"), txt("jul"), txt("ago"), txt("set"), txt("out"), txt("nov"), txt("dez"))
 
         fun calcular(
             historico: List<Armazem.Audicao>, desde: Long, nome: String, periodo: String,
@@ -134,7 +136,7 @@ data class Retro(
                 Serie.Meses -> {
                     val m = LongArray(12)
                     dados.forEach { c.timeInMillis = it.em; m[c.get(Calendar.MONTH)] += it.ouvidoMs }
-                    m.indices.map { meses[it] to m[it] / 60_000 }
+                    m.indices.map { tr(meses[it]) to m[it] / 60_000 }
                 }
                 Serie.Dias -> {
                     c.timeInMillis = desde

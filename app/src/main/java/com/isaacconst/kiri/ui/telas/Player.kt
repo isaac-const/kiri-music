@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.idioma.tr
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
@@ -65,7 +66,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
+import com.isaacconst.kiri.ui.topoTingido
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -114,7 +115,11 @@ import com.isaacconst.kiri.dados.FormatoCapa
 import androidx.compose.foundation.clickable
 import com.isaacconst.kiri.tocador.EstadoClipe
 import com.isaacconst.kiri.jukebox.Jukebox
-import com.isaacconst.kiri.ui.BarraOndulada
+import com.isaacconst.kiri.ui.BarraProgresso
+import com.isaacconst.kiri.ui.ControlesPlayer
+import com.isaacconst.kiri.ui.AcoesControles
+import com.isaacconst.kiri.dados.BotoesPlayer
+import com.isaacconst.kiri.dados.LinhaProgresso
 import com.isaacconst.kiri.ui.Capa
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -179,31 +184,12 @@ class AcoesPlayer(
 @Composable
 fun fundoTingido(): Brush {
     val c = MaterialTheme.colorScheme
-    return Brush.verticalGradient(0f to c.primaryContainer.copy(alpha = .55f).compositeOver(c.surface), 0.58f to c.surface)
-}
-
-/** Botão do grupo de controles: muda a curvatura quando é apertado, como pede o Material 3 Expressive. */
-@Composable
-private fun BotaoGrupo(
-    icone: ImageVector, descricao: String, largura: Dp, altura: Dp, raio: Dp, fundo: Color, cor: Color, tamanhoIcone: Dp, aoClicar: () -> Unit,
-) {
-    val toque = remember { MutableInteractionSource() }
-    val apertado by toque.collectIsPressedAsState()
-    val r by animateDpAsState(if (apertado) raio / 2 else raio, label = "raio")
-    Surface(onClick = aoClicar, interactionSource = toque, shape = RoundedCornerShape(r), color = fundo, contentColor = cor, modifier = Modifier.size(largura, altura)) {
-        Box(contentAlignment = Alignment.Center) {
-            // O ícone novo cresce com mola e o antigo encolhe rápido (play vira pausa sem esmaecer).
-            AnimatedContent(
-                icone, label = "icone",
-                transitionSpec = { (scaleIn(spring(dampingRatio = .6f, stiffness = 600f), .5f)) togetherWith scaleOut(tween(90), .5f) },
-            ) { Icon(it, descricao, Modifier.size(tamanhoIcone)) }
-        }
-    }
+    return Brush.verticalGradient(0f to c.topoTingido(), 0.58f to c.surface)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, velocidade: Float, tom: Float, modoFila: ModoFila, clipe: EstadoClipe, telaCheia: Boolean, canvasLigado: Boolean, coberto: Boolean, esquemaDoCanvas: @Composable () -> ColorScheme, acoes: AcoesPlayer) {
+fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, velocidade: Float, tom: Float, modoFila: ModoFila, clipe: EstadoClipe, telaCheia: Boolean, canvasLigado: Boolean, coberto: Boolean, botoes: BotoesPlayer, linha: LinhaProgresso, esquemaDoCanvas: @Composable () -> ColorScheme, acoes: AcoesPlayer) {
     val musica = estado.atual ?: return
     // O canvas só existe com a capa à mostra: virado para o clipe (ou no Jukebox), sai de cena.
     val trecho = trechoDoCanvas(musica, canvasLigado && clipe == EstadoClipe.Desligado && !musica.id.startsWith(Jukebox.PREFIXO_ID))
@@ -259,12 +245,12 @@ fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, ve
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = acoes.fechar) { Icon(Icons.Rounded.KeyboardArrowDown, "Fechar o player") }
+                IconButton(onClick = acoes.fechar) { Icon(Icons.Rounded.KeyboardArrowDown, tr("Fechar o player")) }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("TOCANDO DE", fontSize = 12.5.sp, letterSpacing = .3.sp, color = c.onSurfaceVariant)
+                    Text(tr("TOCANDO DE"), fontSize = 12.5.sp, letterSpacing = .3.sp, color = c.onSurfaceVariant)
                     Text(estado.origem, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 }
-                IconButton(onClick = acoes.mais) { Icon(Icons.Rounded.MoreVert, "Mais opções") }
+                IconButton(onClick = acoes.mais) { Icon(Icons.Rounded.MoreVert, tr("Mais opções")) }
             }
             // A capa e os títulos saem para um lado e a música nova entra do outro (próxima: da direita; anterior: da esquerda).
             val avanca = estado.indice >= indiceAntes
@@ -293,34 +279,23 @@ fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, ve
                     modifier = Modifier.size(52.dp).graphicsLayer { scaleX = pulo.value; scaleY = pulo.value },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(if (curtida) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (curtida) "Tirar das curtidas" else "Curtir")
+                        Icon(if (curtida) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (curtida) tr("Tirar das curtidas") else tr("Curtir"))
                     }
                 }
             }
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 18.dp)) {
                 // No Jukebox a música não tem fim nem posição para escolher: some a barra e o tempo total.
                 val semFim = musica.id.startsWith(Jukebox.PREFIXO_ID)
-                if (semFim) Spacer(Modifier.height(32.dp)) else BarraOndulada(estado.progresso, estado.tocando, acoes.buscar)
+                if (semFim) Spacer(Modifier.height(32.dp)) else BarraProgresso(linha, estado.progresso, estado.tocando, musica.id.hashCode(), aoBuscar = acoes.buscar)
                 Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
                     Text(tempo(estado.posicaoMs), fontSize = 13.sp, color = c.onSurfaceVariant, modifier = Modifier.weight(1f))
-                    Text(if (semFim) "sem fim" else tempo(musica.duracaoMs), fontSize = 13.sp, color = c.onSurfaceVariant)
+                    Text(if (semFim) tr("sem fim") else tempo(musica.duracaoMs), fontSize = 13.sp, color = c.onSurfaceVariant)
                 }
             }
-            // Os cinco botões somam 384 dp; em telas estreitas encolhem juntos para o aleatório e o repetir nunca saírem da tela.
-            BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 16.dp), contentAlignment = Alignment.Center) {
-                val k = (maxWidth / 384.dp).coerceAtMost(1f)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp * k), verticalAlignment = Alignment.CenterVertically) {
-                    BotaoGrupo(Icons.Rounded.Shuffle, if (estado.aleatorio) "Desligar aleatório" else "Ligar aleatório", 52.dp * k, 64.dp * k, 20.dp * k,
-                        if (estado.aleatorio) c.secondaryContainer else c.surfaceContainerHigh, if (estado.aleatorio) c.onSecondaryContainer else c.onSurfaceVariant, 24.dp * k, acoes.aleatorio)
-                    BotaoGrupo(Icons.Rounded.SkipPrevious, "Música anterior", 72.dp * k, 80.dp * k, 24.dp * k, c.surfaceContainerHighest, c.onSurface, 32.dp * k, acoes.anterior)
-                    BotaoGrupo(if (estado.tocando) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (estado.tocando) "Pausar" else "Tocar", 112.dp * k, 96.dp * k, 32.dp * k, c.primary, c.onPrimary, 44.dp * k, acoes.tocarPausar)
-                    BotaoGrupo(Icons.Rounded.SkipNext, "Próxima música", 72.dp * k, 80.dp * k, 24.dp * k, c.surfaceContainerHighest, c.onSurface, 32.dp * k, acoes.proxima)
-                    val rep = estado.repetir != Repetir.Nao
-                    BotaoGrupo(if (estado.repetir == Repetir.Uma) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                        when (estado.repetir) { Repetir.Nao -> "Repetir a fila"; Repetir.Tudo -> "Repetir só esta música"; Repetir.Uma -> "Desligar repetir" }, 52.dp * k, 64.dp * k, 20.dp * k,
-                        if (rep) c.secondaryContainer else c.surfaceContainerHigh, if (rep) c.onSecondaryContainer else c.onSurfaceVariant, 24.dp * k, acoes.repetir)
-                }
-            }
+            ControlesPlayer(
+                botoes, estado.tocando, estado.aleatorio, estado.repetir, Modifier.padding(horizontal = 12.dp).padding(top = 16.dp),
+                AcoesControles(acoes.aleatorio, acoes.anterior, acoes.tocarPausar, acoes.proxima, acoes.repetir),
+            )
             Spacer(Modifier.height(20.dp))
             // Alça da fila: puxar para cima (ou tocar em Fila) abre a lista das próximas.
             Box(Modifier.size(width = 36.dp, height = 4.dp).clip(CircleShape).background(c.outlineVariant))
@@ -328,10 +303,10 @@ fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, ve
                 Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     val timerLigado = estado.timerFimMs != null || estado.timerFimDaMusica
                     val somMudado = velocidade != 1f || tom != 1f
-                    ItemBarra(Icons.AutoMirrored.Rounded.QueueMusic, "Fila", false, "Fila") { moverFila(1f) }
-                    ItemBarra(Icons.Rounded.Lyrics, "Letra", false, "Letra", acoes.abrirLetra)
-                    ItemBarra(Icons.Rounded.Bedtime, "Timer", timerLigado, if (timerLigado) "Timer ligado" else "Timer") { timer = true }
-                    ItemBarra(Icons.Rounded.Speed, "Som", somMudado, "Velocidade, tom e equalizador") { som = true }
+                    ItemBarra(Icons.AutoMirrored.Rounded.QueueMusic, tr("Fila"), false, tr("Fila")) { moverFila(1f) }
+                    ItemBarra(Icons.Rounded.Lyrics, tr("Letra"), false, tr("Letra"), acoes.abrirLetra)
+                    ItemBarra(Icons.Rounded.Bedtime, tr("Timer"), timerLigado, if (timerLigado) tr("Timer ligado") else tr("Timer")) { timer = true }
+                    ItemBarra(Icons.Rounded.Speed, tr("Som"), somMudado, tr("Velocidade, tom e equalizador")) { som = true }
                 }
             }
         }
@@ -388,8 +363,8 @@ private fun ColumnScope.FolhaFila(estado: EstadoTocador, acoes: AcoesPlayer, mod
     val chaveAtual = remember(estado.fila, estado.indice) { chaves(estado.fila).getOrNull(estado.indice) }
     val alturaPx = with(LocalDensity.current) { 72.dp.toPx() }
     Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Fila · ${estado.origem}", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        IconButton(onClick = { salvando = true }) { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, "Salvar a fila como playlist") }
+        Text(tr("Fila · {0}", estado.origem), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        IconButton(onClick = { salvando = true }) { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, tr("Salvar a fila como playlist")) }
     }
     // O que entra quando a fila acaba: o modo vale para as músicas que o app adiciona sozinho.
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -403,7 +378,7 @@ private fun ColumnScope.FolhaFila(estado: EstadoTocador, acoes: AcoesPlayer, mod
     }
     Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(modoFila.detalhe, Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
-        if (estado.indice + 1 < estado.fila.size) TextButton(onClick = acoes.limparProximas, Modifier.heightIn(min = 48.dp)) { Text("Limpar as próximas") }
+        if (estado.indice + 1 < estado.fila.size) TextButton(onClick = acoes.limparProximas, Modifier.heightIn(min = 48.dp)) { Text(tr("Limpar as próximas")) }
     }
     val lista = rememberLazyListState(initialFirstVisibleItemIndex = estado.indice.coerceAtLeast(0))
     LazyColumn(Modifier.weight(1f).navigationBarsPadding(), state = lista, contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -415,10 +390,10 @@ private fun ColumnScope.FolhaFila(estado: EstadoTocador, acoes: AcoesPlayer, mod
             val auto = m.id in estado.automaticas
             // Rótulos que dizem de onde vem cada trecho da fila.
             val rotulo = when {
-                atual -> "Tocando agora"
-                i == 0 && posAtual > 0 -> "Já tocadas"
-                auto && i > posAtual && (i - 1 == posAtual || itens[i - 1].second.id !in estado.automaticas) -> "Automáticas · ${modoFila.rotulo}"
-                i == posAtual + 1 -> "A seguir"
+                atual -> tr("Tocando agora")
+                i == 0 && posAtual > 0 -> tr("Já tocadas")
+                auto && i > posAtual && (i - 1 == posAtual || itens[i - 1].second.id !in estado.automaticas) -> tr("Automáticas · {0}", modoFila.rotulo)
+                i == posAtual + 1 -> tr("A seguir")
                 else -> null
             }
             Column(
@@ -446,9 +421,9 @@ private fun ColumnScope.FolhaFila(estado: EstadoTocador, acoes: AcoesPlayer, mod
                     leadingContent = { Capa(m, Modifier.size(48.dp), RoundedCornerShape(12.dp)) },
                     trailingContent = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (atual) Icon(Icons.Rounded.GraphicEq, "Tocando agora", tint = c.primary, modifier = Modifier.padding(end = 4.dp))
+                            if (atual) Icon(Icons.Rounded.GraphicEq, tr("Tocando agora"), tint = c.primary, modifier = Modifier.padding(end = 4.dp))
                             Box(
-                                Modifier.size(48.dp).semantics { contentDescription = "Arrastar ${m.titulo}" }.pointerInput(k) {
+                                Modifier.size(48.dp).semantics { contentDescription = tr("Arrastar {0}", m.titulo) }.pointerInput(k) {
                                     detectDragGestures(
                                         onDragStart = { arrastada = k; deslocamento = 0f; de = itens.indexOfFirst { it.first == k } },
                                         onDrag = { mudanca, d ->
@@ -490,11 +465,11 @@ private fun ColumnScope.FolhaFila(estado: EstadoTocador, acoes: AcoesPlayer, mod
         if (estado.carregandoFila) item(key = "carregando") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.5.dp)
-                Text("Buscando músicas para completar a fila", style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+                Text(tr("Buscando músicas para completar a fila"), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
             }
         }
     }
-    if (salvando) DialogoNovaPlaylist(aoFechar = { salvando = false }, titulo = "Salvar a fila", inicial = estado.origem, confirmar = "Salvar") { nome, noYt ->
+    if (salvando) DialogoNovaPlaylist(aoFechar = { salvando = false }, titulo = tr("Salvar a fila"), inicial = estado.origem, confirmar = tr("Salvar")) { nome, noYt ->
         salvando = false; acoes.salvarFila(nome, noYt)
     }
 }
@@ -505,32 +480,32 @@ private fun ColumnScope.FolhaFila(estado: EstadoTocador, acoes: AcoesPlayer, mod
 private fun FolhaSom(velocidade: Float, tom: Float, aoMudar: (Float, Float) -> Unit, aoEqualizador: () -> Unit) {
     val c = MaterialTheme.colorScheme
     Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Som", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-        Text("Velocidade", style = MaterialTheme.typography.titleSmall)
+        Text(tr("Som"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        Text(tr("Velocidade"), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(0.5f, 0.75f, 0.9f, 1f, 1.1f, 1.25f, 1.5f, 2f).forEach { v ->
                 FilterChip(selected = abs(velocidade - v) < 0.01f, onClick = { aoMudar(v, tom) },
-                    label = { Text(if (v == 1f) "Normal" else "${v.toString().removeSuffix(".0")}x") }, modifier = Modifier.heightIn(min = 48.dp))
+                    label = { Text(if (v == 1f) tr("Normal") else "${v.toString().removeSuffix(".0")}x") }, modifier = Modifier.heightIn(min = 48.dp))
             }
         }
         val semitons = (12 * ln(tom.toDouble()) / ln(2.0)).roundToInt()
-        Text("Tom", style = MaterialTheme.typography.titleSmall)
+        Text(tr("Tom"), style = MaterialTheme.typography.titleSmall)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilledTonalIconButton(onClick = { aoMudar(velocidade, 2.0.pow((semitons - 1).coerceAtLeast(-6) / 12.0).toFloat()) }, Modifier.size(48.dp)) {
-                Icon(Icons.Rounded.Remove, "Abaixar o tom")
+                Icon(Icons.Rounded.Remove, tr("Abaixar o tom"))
             }
-            Text(if (semitons == 0) "Original" else "%+d semitons".format(semitons), Modifier.widthIn(min = 110.dp), textAlign = TextAlign.Center)
+            Text(if (semitons == 0) tr("Original") else tr("%+d semitons").format(semitons), Modifier.widthIn(min = 110.dp), textAlign = TextAlign.Center)
             FilledTonalIconButton(onClick = { aoMudar(velocidade, 2.0.pow((semitons + 1).coerceAtMost(6) / 12.0).toFloat()) }, Modifier.size(48.dp)) {
-                Icon(Icons.Rounded.Add, "Subir o tom")
+                Icon(Icons.Rounded.Add, tr("Subir o tom"))
             }
         }
-        if (velocidade != 1f || tom != 1f) TextButton(onClick = { aoMudar(1f, 1f) }, Modifier.heightIn(min = 48.dp)) { Text("Voltar velocidade e tom ao normal") }
+        if (velocidade != 1f || tom != 1f) TextButton(onClick = { aoMudar(1f, 1f) }, Modifier.heightIn(min = 48.dp)) { Text(tr("Voltar velocidade e tom ao normal")) }
         Surface(onClick = aoEqualizador, shape = RoundedCornerShape(20.dp), color = c.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Icon(Icons.Rounded.Equalizer, null)
                 Column(Modifier.weight(1f)) {
-                    Text("Equalizador", style = MaterialTheme.typography.titleSmall)
-                    Text("Graves, agudos e predefinições", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+                    Text(tr("Equalizador"), style = MaterialTheme.typography.titleSmall)
+                    Text(tr("Graves, agudos e predefinições"), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
                 }
             }
         }

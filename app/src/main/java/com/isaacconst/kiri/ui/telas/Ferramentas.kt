@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.idioma.tr
 import android.content.ActivityNotFoundException
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -107,41 +108,41 @@ fun TelaEqualizador(ajustes: Ajustes, info: InfoEq?, sessaoAudio: Int, aoVoltar:
     val ctx = LocalContext.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
         CabecalhoVoltar(aoVoltar)
-        Titulo("Equalizador")
-        Grupo("Geral") {
-            Interruptor("Usar equalizador", "Ajusta graves, médios e agudos do som", ajustes.eqLigado) { v -> aoMudar { it.copy(eqLigado = v) } }
+        Titulo(tr("Equalizador"))
+        Grupo(tr("Geral")) {
+            Interruptor(tr("Usar equalizador"), tr("Ajusta graves, médios e agudos do som"), ajustes.eqLigado) { v -> aoMudar { it.copy(eqLigado = v) } }
         }
         if (info == null) {
-            Nota("Toque uma música para ver as bandas.")
+            Nota(tr("Toque uma música para ver as bandas."))
         } else {
             val salvas = ajustes.eqBandas.split(',').mapNotNull { it.trim().toIntOrNull() }
             val atuais = if (salvas.size == info.frequenciasHz.size) salvas
             else Equalizador.ganhos(ajustes.eqPredefinicao, info.frequenciasHz, info.minMb, info.maxMb)
             val bandas = remember { mutableStateListOf<Int>() }
             LaunchedEffect(atuais) { bandas.clear(); bandas.addAll(atuais) }
-            Grupo("Predefinições") {
+            Grupo(tr("Predefinições")) {
                 FlowRow(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    (Equalizador.predefinicoes.keys + "Personalizado").forEach { nome ->
+                    (Equalizador.predefinicoes.keys + tr("Personalizado")).forEach { nome ->
                         FilterChip(
                             selected = ajustes.eqPredefinicao == nome,
-                            onClick = { if (nome != "Personalizado") aoMudar { it.copy(eqPredefinicao = nome, eqBandas = "", eqLigado = true) } },
-                            enabled = nome != "Personalizado" || ajustes.eqPredefinicao == nome,
-                            label = { Text(nome) }, modifier = Modifier.heightIn(min = 48.dp),
+                            onClick = { if (nome != tr("Personalizado")) aoMudar { it.copy(eqPredefinicao = nome, eqBandas = "", eqLigado = true) } },
+                            enabled = nome != tr("Personalizado") || ajustes.eqPredefinicao == nome,
+                            label = { Text(tr(nome)) }, modifier = Modifier.heightIn(min = 48.dp),
                         )
                     }
                 }
             }
-            Grupo("Curva") {
+            Grupo(tr("Curva")) {
                 GraficoEq(
                     bandas, info,
-                    aoSoltar = { aoMudar { it.copy(eqBandas = bandas.joinToString(","), eqPredefinicao = "Personalizado", eqLigado = true) } },
+                    aoSoltar = { aoMudar { it.copy(eqBandas = bandas.joinToString(","), eqPredefinicao = tr("Personalizado"), eqLigado = true) } },
                 )
             }
             var fino by remember { mutableStateOf(false) }
             TextButton(onClick = { fino = !fino }, Modifier.padding(start = 12.dp, top = 4.dp).heightIn(min = 48.dp)) {
-                Text(if (fino) "Esconder ajuste fino" else "Ajuste fino")
+                Text(if (fino) tr("Esconder ajuste fino") else tr("Ajuste fino"))
             }
-            if (fino) Grupo("Bandas") {
+            if (fino) Grupo(tr("Bandas")) {
                 bandas.forEachIndexed { i, mb ->
                     val hz = info.frequenciasHz.getOrElse(i) { 0 }
                     val rotulo = if (hz >= 1000) "${"%.1f".format(hz / 1000f).removeSuffix(",0").removeSuffix(".0")} kHz" else "$hz Hz"
@@ -151,33 +152,33 @@ fun TelaEqualizador(ajustes: Ajustes, info: InfoEq?, sessaoAudio: Int, aoVoltar:
                         Slider(
                             value = mb.toFloat(), valueRange = info.minMb.toFloat()..info.maxMb.toFloat(),
                             onValueChange = { bandas[i] = it.toInt() },
-                            onValueChangeFinished = { aoMudar { it.copy(eqBandas = bandas.joinToString(","), eqPredefinicao = "Personalizado", eqLigado = true) } },
-                            modifier = Modifier.weight(1f).semantics { contentDescription = "Banda de $rotulo"; stateDescription = db },
+                            onValueChangeFinished = { aoMudar { it.copy(eqBandas = bandas.joinToString(","), eqPredefinicao = tr("Personalizado"), eqLigado = true) } },
+                            modifier = Modifier.weight(1f).semantics { contentDescription = tr("Banda de {0}", rotulo); stateDescription = db },
                         )
                         Text(db, Modifier.widthIn(min = 72.dp).padding(start = 8.dp), style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
-            if (info.temGrave) Grupo("Reforço de grave") {
+            if (info.temGrave) Grupo(tr("Reforço de grave")) {
                 var forca by remember(ajustes.eqGrave) { mutableFloatStateOf(ajustes.eqGrave.toFloat()) }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Slider(
                         value = forca, valueRange = 0f..1000f, onValueChange = { forca = it },
                         onValueChangeFinished = { aoMudar { it.copy(eqGrave = forca.toInt(), eqLigado = true) } },
-                        modifier = Modifier.weight(1f).semantics { contentDescription = "Reforço de grave"; stateDescription = "${(forca / 10).toInt()}%" },
+                        modifier = Modifier.weight(1f).semantics { contentDescription = tr("Reforço de grave"); stateDescription = "${(forca / 10).toInt()}%" },
                     )
                     Text("${(forca / 10).toInt()}%", Modifier.widthIn(min = 56.dp).padding(start = 8.dp), style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
-        Grupo("Do sistema") {
-            LinhaAcao("Equalizador do aparelho", "", "Abrir") {
+        Grupo(tr("Do sistema")) {
+            LinhaAcao(tr("Equalizador do aparelho"), "", tr("Abrir")) {
                 val i = Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL)
                     .putExtra(AudioEffect.EXTRA_AUDIO_SESSION, sessaoAudio)
                     .putExtra(AudioEffect.EXTRA_PACKAGE_NAME, ctx.packageName)
                     .putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
                 try { ctx.startActivity(i) } catch (_: ActivityNotFoundException) {
-                    android.widget.Toast.makeText(ctx, "Nenhum equalizador do sistema neste aparelho.", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(ctx, tr("Nenhum equalizador do sistema neste aparelho."), android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -229,7 +230,7 @@ private fun GraficoEq(bandas: MutableList<Int>, info: InfoEq, aoSoltar: () -> Un
     }
     Canvas(
         Modifier.fillMaxWidth().height(240.dp).padding(horizontal = 8.dp, vertical = 8.dp)
-            .semantics { contentDescription = "Curva do equalizador: " + bandas.indices.joinToString { "${rotuloHz(info.frequenciasHz.getOrElse(it) { 0 })} Hz ${"%+.1f".format(bandas[it] / 100f)} dB" } }
+            .semantics { contentDescription = tr("Curva do equalizador: ") + bandas.indices.joinToString { "${rotuloHz(info.frequenciasHz.getOrElse(it) { 0 })} Hz ${"%+.1f".format(bandas[it] / 100f)} dB" } }
             .pointerInput(n, min, max) {
                 // Só pega o toque que começa perto de um ponto; fora disso a tela rola normalmente.
                 awaitEachGesture {
@@ -307,26 +308,26 @@ fun TelaArmazenamento(
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
         CabecalhoVoltar(aoVoltar)
-        Titulo("Armazenamento")
-        Grupo("Músicas tocadas") {
+        Titulo(tr("Armazenamento"))
+        Grupo(tr("Músicas tocadas")) {
             LinhaAcao(
-                "Áudio guardado", if (espaco == null) "Calculando…" else "${mb(espaco.cacheMb)} de ${if (ajustes.limiteCacheMb > 0) mb(ajustes.limiteCacheMb.toFloat()) else "0 MB"}",
-                "Limpar", (espaco?.cacheMb ?: 0f) > 0.05f, aoLimparCache,
+                tr("Áudio guardado"), if (espaco == null) tr("Calculando…") else tr("{0} usados de {1}", mb(espaco.cacheMb), if (ajustes.limiteCacheMb > 0) mb(ajustes.limiteCacheMb.toFloat()) else "0 MB"),
+                tr("Limpar"), (espaco?.cacheMb ?: 0f) > 0.05f, aoLimparCache,
             )
         }
-        Nota("Músicas guardadas tocam de novo sem gastar dados.")
-        Grupo("Limite") {
-            listOf(0 to "Não guardar", 512 to "512 MB", 1024 to "1 GB", 2048 to "2 GB", 4096 to "4 GB").forEach { (v, r) ->
+        Nota(tr("Músicas guardadas tocam de novo sem gastar dados."))
+        Grupo(tr("Limite")) {
+            listOf(0 to tr("Não guardar"), 512 to "512 MB", 1024 to "1 GB", 2048 to "2 GB", 4096 to "4 GB").forEach { (v, r) ->
                 Opcao(r, "", ajustes.limiteCacheMb == v) { aoMudar { it.copy(limiteCacheMb = v) } }
             }
         }
-        Grupo("Downloads") {
-            Interruptor("Baixar só no Wi-Fi", "Em dados móveis ou rede com limite, o download não começa", ajustes.baixarSoWifi) { v -> aoMudar { it.copy(baixarSoWifi = v) } }
-            Interruptor("Baixar as curtidas", "Sozinho e só no Wi-Fi. Cada música ocupa uns 4 MB", ajustes.baixarCurtidas) { v -> aoMudar { it.copy(baixarCurtidas = v) } }
+        Grupo(tr("Downloads")) {
+            Interruptor(tr("Baixar só no Wi-Fi"), tr("Em dados móveis ou rede com limite, o download não começa"), ajustes.baixarSoWifi) { v -> aoMudar { it.copy(baixarSoWifi = v) } }
+            Interruptor(tr("Baixar as curtidas"), tr("Sozinho e só no Wi-Fi. Cada música ocupa uns 4 MB"), ajustes.baixarCurtidas) { v -> aoMudar { it.copy(baixarCurtidas = v) } }
         }
-        Grupo("Outros") {
-            LinhaAcao("Letras guardadas", if (espaco == null) "Calculando…" else mb(espaco.letrasMb), "Limpar", (espaco?.letrasMb ?: 0f) > 0.005f, aoLimparLetras)
-            LinhaAcao("Downloads", if (espaco == null) "Calculando…" else mb(espaco.downloadsMb), "Ver", true, aoVerDownloads)
+        Grupo(tr("Outros")) {
+            LinhaAcao(tr("Letras guardadas"), if (espaco == null) tr("Calculando…") else mb(espaco.letrasMb), tr("Limpar"), (espaco?.letrasMb ?: 0f) > 0.005f, aoLimparLetras)
+            LinhaAcao(tr("Downloads"), if (espaco == null) tr("Calculando…") else mb(espaco.downloadsMb), tr("Ver"), true, aoVerDownloads)
         }
     }
 }
@@ -341,23 +342,23 @@ fun TelaPrivacidade(
     var confirmar by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
         CabecalhoVoltar(aoVoltar)
-        Titulo("Histórico e privacidade")
-        Grupo("Histórico") {
-            Interruptor("Pausar o histórico", "Não guarda o que você ouvir. Estatísticas e Descobrir param de aprender", ajustes.historicoPausado) { v -> aoMudar { it.copy(historicoPausado = v) } }
-            LinhaAcao("Ver o histórico", if (audicoes == 1) "1 música ouvida" else "$audicoes músicas ouvidas", "Abrir", true, aoVerHistorico)
-            LinhaAcao("Estatísticas", "Mais ouvidas e retrospectiva", "Abrir", true, aoVerEstatisticas)
-            LinhaAcao("Apagar o histórico", "", "Apagar", audicoes > 0) { confirmar = true }
+        Titulo(tr("Histórico e privacidade"))
+        Grupo(tr("Histórico")) {
+            Interruptor(tr("Pausar o histórico"), tr("Não guarda o que você ouvir. Estatísticas e Descobrir param de aprender"), ajustes.historicoPausado) { v -> aoMudar { it.copy(historicoPausado = v) } }
+            LinhaAcao(tr("Ver o histórico"), if (audicoes == 1) tr("1 música ouvida") else tr("{0} músicas ouvidas", audicoes), tr("Abrir"), true, aoVerHistorico)
+            LinhaAcao(tr("Estatísticas"), tr("Mais ouvidas e retrospectiva"), tr("Abrir"), true, aoVerEstatisticas)
+            LinhaAcao(tr("Apagar o histórico"), "", tr("Apagar"), audicoes > 0) { confirmar = true }
         }
-        Grupo("Busca") {
-            LinhaAcao("Apagar as buscas recentes", if (buscas == 1) "1 busca guardada" else "$buscas buscas guardadas", "Apagar", buscas > 0, aoLimparBuscas)
+        Grupo(tr("Busca")) {
+            LinhaAcao(tr("Apagar as buscas recentes"), if (buscas == 1) tr("1 busca guardada") else tr("{0} buscas guardadas", buscas), tr("Apagar"), buscas > 0, aoLimparBuscas)
         }
     }
     if (confirmar) AlertDialog(
         onDismissRequest = { confirmar = false },
-        confirmButton = { TextButton(onClick = { confirmar = false; aoLimparHistorico() }) { Text("Apagar") } },
-        dismissButton = { TextButton(onClick = { confirmar = false }) { Text("Cancelar") } },
-        title = { Text("Apagar o histórico?") },
-        text = { Text("As estatísticas também zeram. Não dá para desfazer, a não ser que você tenha um backup.") },
+        confirmButton = { TextButton(onClick = { confirmar = false; aoLimparHistorico() }) { Text(tr("Apagar")) } },
+        dismissButton = { TextButton(onClick = { confirmar = false }) { Text(tr("Cancelar")) } },
+        title = { Text(tr("Apagar o histórico?")) },
+        text = { Text(tr("As estatísticas também zeram. Não dá para desfazer, a não ser que você tenha um backup.")) },
     )
 }
 
@@ -370,21 +371,21 @@ fun TelaBackup(aoVoltar: () -> Unit, aoSalvar: (android.net.Uri) -> Unit, aoRest
     var confirmar by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
         CabecalhoVoltar(aoVoltar)
-        Titulo("Backup e restauração")
-        Nota("Leva as playlists do app, o histórico, as buscas e os ajustes. Downloads e login ficam de fora.")
+        Titulo(tr("Backup e restauração"))
+        Nota(tr("Leva as playlists do app, o histórico, as buscas e os ajustes. Downloads e login ficam de fora."))
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(
                 onClick = { salvar.launch("kiri-backup-" + SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date()) + ".json") },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            ) { Text("Salvar backup") }
-            OutlinedButton(onClick = { confirmar = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Restaurar de um arquivo") }
+            ) { Text(tr("Salvar backup")) }
+            OutlinedButton(onClick = { confirmar = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(tr("Restaurar de um arquivo")) }
         }
     }
     if (confirmar) AlertDialog(
         onDismissRequest = { confirmar = false },
-        confirmButton = { TextButton(onClick = { confirmar = false; abrir.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }) { Text("Escolher arquivo") } },
-        dismissButton = { TextButton(onClick = { confirmar = false }) { Text("Cancelar") } },
-        title = { Text("Restaurar backup?") },
-        text = { Text("Os ajustes atuais serão trocados pelos do arquivo.") },
+        confirmButton = { TextButton(onClick = { confirmar = false; abrir.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }) { Text(tr("Escolher arquivo")) } },
+        dismissButton = { TextButton(onClick = { confirmar = false }) { Text(tr("Cancelar")) } },
+        title = { Text(tr("Restaurar backup?")) },
+        text = { Text(tr("Os ajustes atuais serão trocados pelos do arquivo.")) },
     )
 }

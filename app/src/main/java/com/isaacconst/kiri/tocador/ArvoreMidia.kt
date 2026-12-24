@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.tocador
 
+import com.isaacconst.kiri.idioma.tr
 import android.content.Context
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
@@ -69,10 +70,10 @@ object ArvoreMidia {
             pai == RAIZ -> {
                 Yt.iniciar(ctx)
                 buildList {
-                    add(pasta(RECENTES, "Tocadas recentemente"))
-                    if (Yt.conta.value != null) add(pasta(GOSTEI, "Gostei"))
-                    add(pasta(PLAYLISTS, "Playlists"))
-                    add(pasta(BAIXADAS, "Baixadas"))
+                    add(pasta(RECENTES, tr("Tocadas recentemente")))
+                    if (Yt.conta.value != null) add(pasta(GOSTEI, tr("Gostei")))
+                    add(pasta(PLAYLISTS, tr("Playlists")))
+                    add(pasta(BAIXADAS, tr("Baixadas")))
                 }
             }
             pai == RECENTES -> faixas(Armazem.recentes.value)
@@ -97,10 +98,10 @@ object ArvoreMidia {
     /** O item [id] (pasta ou música), para o carro pedir um só. */
     fun item(id: String): MediaItem? = when (id) {
         RAIZ -> raiz()
-        RECENTES -> pasta(RECENTES, "Tocadas recentemente")
-        GOSTEI -> pasta(GOSTEI, "Gostei")
-        PLAYLISTS -> pasta(PLAYLISTS, "Playlists")
-        BAIXADAS -> pasta(BAIXADAS, "Baixadas")
+        RECENTES -> pasta(RECENTES, tr("Tocadas recentemente"))
+        GOSTEI -> pasta(GOSTEI, tr("Gostei"))
+        PLAYLISTS -> pasta(PLAYLISTS, tr("Playlists"))
+        BAIXADAS -> pasta(BAIXADAS, tr("Baixadas"))
         else -> achar(id)?.let(::faixa)
     }
 

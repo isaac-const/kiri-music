@@ -1,6 +1,10 @@
 package com.isaacconst.kiri.dados
 
 import android.content.Context
+import com.isaacconst.kiri.idioma.Idioma
+import com.isaacconst.kiri.idioma.Textos
+import com.isaacconst.kiri.idioma.tr
+import com.isaacconst.kiri.idioma.txt
 import androidx.compose.ui.graphics.Color
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -13,43 +17,93 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import org.json.JSONObject
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 
 /** Cores fixas usadas quando a cor da música está desligada. A semente gera o esquema inteiro. */
-enum class CorFixa(val rotulo: String, val semente: Color) {
-    Azul("Azul", Color(0xFF3B3D4B)),
-    Pessego("Pêssego", Color(0xFF845B40)),
-    Verde("Verde", Color(0xFF515A4B)),
-    Ambar("Âmbar", Color(0xFFE9992D)),
+enum class CorFixa(private val pt: String, val semente: Color) {
+    Azul(txt("Azul"), Color(0xFF3B3D4B)),
+    Pessego(txt("Pêssego"), Color(0xFF845B40)),
+    Verde(txt("Verde"), Color(0xFF515A4B)),
+    Ambar(txt("Âmbar"), Color(0xFFE9992D)),
+    /** A cor que a pessoa escolheu ([Ajustes.corPropria]). */
+    Propria(txt("Sua cor"), Color(0xFF3B3D4B));
+
+    val rotulo: String get() = tr(pt)
 }
 
-enum class Intensidade(val rotulo: String, val detalhe: String) {
-    Fiel("Fiel à capa", "A cor da capa como ela é, com fundos e cartões no mesmo tom"),
-    Suave("Suave", "Cores calmas e fundos quase neutros"),
-    Vibrante("Vibrante", "Cores fortes e bem saturadas"),
-    Expressiva("Expressiva", "Mistura de tons para um visual mais ousado"),
+enum class Intensidade(private val pt: String, private val ptDetalhe: String) {
+    Fiel(txt("Fiel à capa"), txt("A cor da capa como ela é, com fundos e cartões no mesmo tom")),
+    Suave(txt("Suave"), txt("Cores calmas e fundos quase neutros")),
+    Vibrante(txt("Vibrante"), txt("Cores fortes e bem saturadas")),
+    Expressiva(txt("Expressiva"), txt("Mistura de tons para um visual mais ousado"));
+
+    val rotulo: String get() = tr(pt)
+    val detalhe: String get() = tr(ptDetalhe)
 }
-enum class Tema(val rotulo: String) { Claro("Claro"), Escuro("Escuro"), Sistema("Do sistema") }
-enum class EstiloMini(val rotulo: String) { Cartao("Cartão"), Barra("Barra"), Pilula("Pílula"), Expressivo("Expressivo") }
-enum class FormatoCapa(val rotulo: String) { Biscoito("Biscoito"), Arco("Arco"), Quadrado("Quadrado"), Redondo("Redondo") }
-enum class ModoLetra(val rotulo: String) { RomajiGrande("Romaji"), KanaGrande("Original") }
+enum class Tema(private val pt: String) {
+    Claro(txt("Claro")), Escuro(txt("Escuro")), Sistema(txt("Do sistema"));
+
+    val rotulo: String get() = tr(pt)
+}
+enum class EstiloMini(private val pt: String) {
+    Cartao(txt("Cartão")), Barra(txt("Barra")), Pilula(txt("Pílula")), Expressivo(txt("Expressivo"));
+
+    val rotulo: String get() = tr(pt)
+}
+enum class FormatoCapa(private val pt: String) {
+    Biscoito(txt("Biscoito")), Arco(txt("Arco")), Quadrado(txt("Quadrado")), Redondo(txt("Redondo"));
+
+    val rotulo: String get() = tr(pt)
+}
+/** Como são os botões de voltar, tocar e avançar do player. */
+enum class BotoesPlayer(private val pt: String) {
+    Juntos(txt("Juntos")), Circulos(txt("Círculos")), Simples(txt("Simples")), Grandes(txt("Grandes"));
+
+    val rotulo: String get() = tr(pt)
+}
+/** O desenho da linha de progresso do player. */
+enum class LinhaProgresso(private val pt: String) {
+    Onda(txt("Onda")), Reta(txt("Reta")), Fina(txt("Fina")), Grossa(txt("Grossa")), Barras(txt("Barras"));
+
+    val rotulo: String get() = tr(pt)
+}
+enum class ModoLetra(private val pt: String) {
+    RomajiGrande("Romaji"), KanaGrande(txt("Original"));
+
+    val rotulo: String get() = tr(pt)
+}
 
 /** Como o Kiri completa a fila: o que entra depois das músicas que você escolheu. */
-enum class ModoFila(val rotulo: String, val detalhe: String) {
-    Padrao("Padrão", "Rádio do YouTube Music"),
-    Descobrir("Descobrir", "Músicas que você ainda não ouviu"),
-    Artista("Mesmo artista", "Mais músicas de quem está tocando"),
-    Favoritas("Favoritas", "O que você marcou com Gostei e mais ouve"),
+enum class ModoFila(private val pt: String, private val ptDetalhe: String) {
+    Padrao(txt("Padrão"), txt("Rádio do YouTube Music")),
+    Descobrir(txt("Descobrir"), txt("Músicas que você ainda não ouviu")),
+    Artista(txt("Mesmo artista"), txt("Mais músicas de quem está tocando")),
+    Favoritas(txt("Favoritas"), txt("O que você marcou com Gostei e mais ouve"));
+
+    val rotulo: String get() = tr(pt)
+    val detalhe: String get() = tr(ptDetalhe)
 }
 
 /** De onde vem a letra. [Auto] tenta na ordem LrcLib, NetEase, KuGou e YouTube Music. */
-enum class FonteLetra(val rotulo: String) { Auto("Automático"), LrcLib("LrcLib"), NetEase("NetEase"), KuGou("KuGou"), YtMusic("YouTube Music") }
+enum class FonteLetra(private val pt: String) {
+    Auto(txt("Automático")), LrcLib("LrcLib"), NetEase("NetEase"), KuGou("KuGou"), YtMusic("YouTube Music");
+
+    val rotulo: String get() = tr(pt)
+}
 
 /** Romaji gerado no aparelho (separado por palavra) ou o que vem pronto da fonte, quando houver. */
-enum class OrigemRomaji(val rotulo: String) { Automatico("Gerado no app"), DaFonte("Da fonte, quando houver") }
+enum class OrigemRomaji(private val pt: String) {
+    Automatico(txt("Gerado no app")), DaFonte(txt("Da fonte, quando houver"));
 
-enum class Qualidade(val rotulo: String, val detalhe: String) {
-    Alta("Alta", "Melhor som, usa mais dados"),
-    Economia("Economia de dados", "Som mais leve, bom para o 4G"),
+    val rotulo: String get() = tr(pt)
+}
+
+enum class Qualidade(private val pt: String, private val ptDetalhe: String) {
+    Alta(txt("Alta"), txt("Melhor som, usa mais dados")),
+    Economia(txt("Economia de dados"), txt("Som mais leve, bom para o 4G"));
+
+    val rotulo: String get() = tr(pt)
+    val detalhe: String get() = tr(ptDetalhe)
 }
 
 data class Ajustes(
@@ -58,6 +112,7 @@ data class Ajustes(
     val intensidade: Intensidade = Intensidade.Fiel,
     val tema: Tema = Tema.Sistema,
     val pretoTotal: Boolean = false,
+    val altoContraste: Boolean = false,
     val formatoCapa: FormatoCapa = FormatoCapa.Biscoito,
     val estiloMini: EstiloMini = EstiloMini.Cartao,
     val modoLetra: ModoLetra = ModoLetra.RomajiGrande,
@@ -78,7 +133,7 @@ data class Ajustes(
     val eqLigado: Boolean = false,
     /** Ganho de cada banda em milibéis, separado por vírgula (vazio = tudo em 0). */
     val eqBandas: String = "",
-    val eqPredefinicao: String = "Plano",
+    val eqPredefinicao: String = txt("Plano"),
     /** Reforço de grave, 0 a 1000. */
     val eqGrave: Int = 0,
     val historicoPausado: Boolean = false,
@@ -103,6 +158,12 @@ data class Ajustes(
     val modoFila: ModoFila = ModoFila.Padrao,
     /** Descobrir, menos conhecidos: views máximas que uma música do artista pode ter. */
     val tetoViews: Int = 5_000_000,
+    /** A cor escolhida em "Sua cor", em ARGB. */
+    val corPropria: Int = 0xFF7E57C2.toInt(),
+    val botoesPlayer: BotoesPlayer = BotoesPlayer.Juntos,
+    val linhaProgresso: LinhaProgresso = LinhaProgresso.Onda,
+    /** Modo de brincadeira: todas as capas viram fotos do Manoel Gomes. */
+    val idioma: Idioma = Idioma.Sistema,
 )
 
 private val Context.loja by preferencesDataStore("ajustes")
@@ -114,6 +175,7 @@ class RepositorioAjustes(private val contexto: Context) {
         val intensidade = stringPreferencesKey("estilo_da_cor") // chave nova: quem já tinha escolhido outro estilo passa a ver o Fiel até escolher de novo
         val tema = stringPreferencesKey("tema")
         val pretoTotal = booleanPreferencesKey("preto_total")
+        val altoContraste = booleanPreferencesKey("alto_contraste")
         val formatoCapa = stringPreferencesKey("formato_capa")
         val estiloMini = stringPreferencesKey("estilo_mini")
         val modoLetra = stringPreferencesKey("modo_letra")
@@ -146,6 +208,10 @@ class RepositorioAjustes(private val contexto: Context) {
         val crossfadeSegundos = intPreferencesKey("crossfade_s")
         val modoFila = stringPreferencesKey("modo_fila")
         val tetoViews = intPreferencesKey("descobrir_teto_views")
+        val corPropria = intPreferencesKey("cor_propria")
+        val botoesPlayer = stringPreferencesKey("botoes_player")
+        val linhaProgresso = stringPreferencesKey("linha_progresso")
+        val idioma = stringPreferencesKey("idioma")
     }
 
     private inline fun <reified E : Enum<E>> Preferences.enum(k: Preferences.Key<String>, padrao: E): E =
@@ -159,6 +225,7 @@ class RepositorioAjustes(private val contexto: Context) {
             intensidade = p.enum(K.intensidade, d.intensidade),
             tema = p.enum(K.tema, d.tema),
             pretoTotal = p[K.pretoTotal] ?: d.pretoTotal,
+            altoContraste = p[K.altoContraste] ?: d.altoContraste,
             formatoCapa = p.enum(K.formatoCapa, d.formatoCapa),
             estiloMini = p.enum(K.estiloMini, d.estiloMini),
             modoLetra = p.enum(K.modoLetra, d.modoLetra),
@@ -191,8 +258,12 @@ class RepositorioAjustes(private val contexto: Context) {
             crossfadeSegundos = (p[K.crossfadeSegundos] ?: d.crossfadeSegundos).coerceIn(2, 12),
             modoFila = p.enum(K.modoFila, d.modoFila),
             tetoViews = p[K.tetoViews] ?: d.tetoViews,
+            corPropria = p[K.corPropria] ?: d.corPropria,
+            botoesPlayer = p.enum(K.botoesPlayer, d.botoesPlayer),
+            linhaProgresso = p.enum(K.linhaProgresso, d.linhaProgresso),
+            idioma = p.enum(K.idioma, d.idioma),
         )
-    }
+    }.onEach { Textos.escolher(it.idioma) }
 
     suspend fun salvar(novo: Ajustes) {
         contexto.loja.edit { p ->
@@ -201,6 +272,7 @@ class RepositorioAjustes(private val contexto: Context) {
             p[K.intensidade] = novo.intensidade.name
             p[K.tema] = novo.tema.name
             p[K.pretoTotal] = novo.pretoTotal
+            p[K.altoContraste] = novo.altoContraste
             p[K.formatoCapa] = novo.formatoCapa.name
             p[K.estiloMini] = novo.estiloMini.name
             p[K.modoLetra] = novo.modoLetra.name
@@ -231,6 +303,10 @@ class RepositorioAjustes(private val contexto: Context) {
             p[K.crossfadeSegundos] = novo.crossfadeSegundos.coerceIn(2, 12)
             p[K.modoFila] = novo.modoFila.name
             p[K.tetoViews] = novo.tetoViews
+            p[K.corPropria] = novo.corPropria
+            p[K.botoesPlayer] = novo.botoesPlayer.name
+            p[K.linhaProgresso] = novo.linhaProgresso.name
+            p[K.idioma] = novo.idioma.name
             p[K.fonteLetra] = novo.fonteLetra.name
             p[K.origemRomaji] = novo.origemRomaji.name
         }

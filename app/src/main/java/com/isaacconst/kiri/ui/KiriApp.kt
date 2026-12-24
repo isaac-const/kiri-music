@@ -1,5 +1,7 @@
 package com.isaacconst.kiri.ui
 
+import com.isaacconst.kiri.idioma.txt
+import com.isaacconst.kiri.idioma.tr
 import kotlinx.coroutines.flow.first
 import com.isaacconst.kiri.dados.EstiloMini
 import androidx.compose.ui.unit.Dp
@@ -145,10 +147,10 @@ import androidx.compose.runtime.remember
 private data class Destino(val rota: String, val nome: String, val icone: ImageVector, val iconeAtivo: ImageVector)
 
 private val destinos = listOf(
-    Destino("inicio", "Início", Icons.Outlined.Home, Icons.Rounded.Home),
-    Destino("explorar", "Explorar", Icons.Outlined.Explore, Icons.Rounded.Explore),
-    Destino("biblioteca", "Biblioteca", Icons.Outlined.LibraryMusic, Icons.Rounded.LibraryMusic),
-    Destino("configuracoes", "Ajustes", Icons.Outlined.Settings, Icons.Rounded.Settings),
+    Destino("inicio", txt("Início"), Icons.Outlined.Home, Icons.Rounded.Home),
+    Destino("explorar", txt("Explorar"), Icons.Outlined.Explore, Icons.Rounded.Explore),
+    Destino("biblioteca", txt("Biblioteca"), Icons.Outlined.LibraryMusic, Icons.Rounded.LibraryMusic),
+    Destino("configuracoes", txt("Ajustes"), Icons.Outlined.Settings, Icons.Rounded.Settings),
 )
 
 private const val DURACAO = 340
@@ -178,7 +180,7 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.saiAba(): ExitTran
 /** Cada tela leva seu próprio fundo, para a que sai não aparecer por trás da que entra. */
 private val ROLAM_SOB_A_BARRA = setOf(
     "configuracoes", "aparencia", "reproducao", "equalizador", "letras-ajustes", "conta", "armazenamento", "privacidade", "backup", "atualizacao", "estatisticas",
-    "playlist", "descobrir",
+    "playlist", "descobrir", "inicio", "explorar", "biblioteca", "artista", "categoria", "historico",
 )
 
 private fun NavGraphBuilder.tela(rota: String, conteudo: @Composable () -> Unit) =
@@ -236,7 +238,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
     LaunchedEffect(aviso) { aviso?.let { avisos.showSnackbar(it); vm.avisoVisto() } }
     // Enquanto a cor da música nova não fica pronta, o tema fica com a anterior: cair para a cor fixa e depois
     // ir para a da capa seriam duas animações do app inteiro a cada troca.
-    val paletaFixa = Paleta(ajustes.corFixa.semente)
+    val paletaFixa = Paleta(ajustes.sementeFixa())
     val ultimaPaleta = remember { arrayOfNulls<Paleta>(1) }
     val atual = estado.atual
     val paletaAlvo = when {
@@ -334,7 +336,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                         destinos.forEach { d ->
                             val sel = rota == d.rota
                             NavigationRailItem(
-                                sel, { irPara(d.rota) }, { IconeAba(d, sel, d.rota == "configuracoes" && ha) }, label = { Text(d.nome) },
+                                sel, { irPara(d.rota) }, { IconeAba(d, sel, d.rota == "configuracoes" && ha) }, label = { Text(tr(d.nome)) },
                                 colors = NavigationRailItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer, selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer),
                             )
                         }
@@ -381,8 +383,8 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                                 LaunchedEffect(Unit) { vm.carregarClimas() }
                                 TelaExplorar(
                                     rodape, focarBusca, busca, vm::buscarOnline,
-                                    aoTocarMusica = { m, fila -> if (m.videoId != null) vm.tocarRadio(m) else vm.tocar(fila, fila.indexOf(m), "Busca") },
-                                    aoTocarFila = { m, fila -> vm.tocar(fila, fila.indexOf(m).coerceAtLeast(0), "Episódios") },
+                                    aoTocarMusica = { m, fila -> if (m.videoId != null) vm.tocarRadio(m) else vm.tocar(fila, fila.indexOf(m), tr("Busca")) },
+                                    aoTocarFila = { m, fila -> vm.tocar(fila, fila.indexOf(m).coerceAtLeast(0), tr("Episódios")) },
                                     aoFiltrar = vm::filtrarBusca, aoMais = vm::buscarMais,
                                     aoTocarDepois = { menuDe = it }, aoAbrirItem = ::abrirItem,
                                     recentes = buscasRecentes, aoEsquecerBusca = { vm.esquecerBusca(it) },
@@ -449,7 +451,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                                 if (p == null || alvo == null) LaunchedEffect(Unit) { nav.popBackStack() }
                                 else CompositionLocalProvider(LocalPorNaFila provides null) { TelaAdicionarMusicas(
                                     p.nome, p.musicas.map { it.id }.toSet(),
-                                    fontes = listOf("Tocadas recentemente" to recentes, "Gostei" to bibliotecaYt.curtidas, "Baixadas" to baixadas, "No aparelho" to aparelho.orEmpty()),
+                                    fontes = listOf(tr("Tocadas recentemente") to recentes, tr("Gostei") to bibliotecaYt.curtidas, tr("Baixadas") to baixadas, tr("No aparelho") to aparelho.orEmpty()),
                                     pesquisar = vm::pesquisarMusicas, aoVoltar = { nav.popBackStack() },
                                 ) { ms -> vm.adicionarAPlaylist(alvo, ms); nav.popBackStack() } }
                             }
@@ -477,16 +479,16 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                             tela("historico") {
                                 TelaHistorico(
                                     historico, estado.atual?.id, rodape, aoVoltar = { nav.popBackStack() },
-                                    aoTocar = { fila, i -> vm.tocar(fila, i, "Histórico") }, aoSegurar = { menuDe = it },
+                                    aoTocar = { fila, i -> vm.tocar(fila, i, tr("Histórico")) }, aoSegurar = { menuDe = it },
                                     aoRemover = { vm.removerDoHistorico(it) }, aoEstatisticas = { nav.navigate("estatisticas") },
                                 )
                             }
                             tela("estatisticas") {
-                                TelaEstatisticas(historico, rodape, aoVoltar = { nav.popBackStack() }, aoRetro = { nav.navigate("retro") }) { fila, i -> vm.tocar(fila, i, "Mais ouvidas") }
+                                TelaEstatisticas(historico, rodape, aoVoltar = { nav.popBackStack() }, aoRetro = { nav.navigate("retro") }) { fila, i -> vm.tocar(fila, i, tr("Mais ouvidas")) }
                             }
                             tela("retro") {
                                 TelaRetro(
-                                    historico, conta?.nome?.substringBefore(' ')?.ifBlank { null } ?: "Você", aoVoltar = { nav.popBackStack() },
+                                    historico, conta?.nome?.substringBefore(' ')?.ifBlank { null } ?: tr("Você"), aoVoltar = { nav.popBackStack() },
                                     aoTocar = { fila, origem -> vm.tocar(fila, 0, origem) }, aoCodigoAmigo = vm::abrirCodigoAmigo,
                                 )
                             }
@@ -502,19 +504,20 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                             }
                             tela("amigo") {
                                 TelaAmigo(
-                                    historico, conta?.nome?.substringBefore(' ')?.ifBlank { null } ?: "Você", amigo, rodape, aoVoltar = { nav.popBackStack() },
+                                    historico, conta?.nome?.substringBefore(' ')?.ifBlank { null } ?: tr("Você"), amigo, rodape, aoVoltar = { nav.popBackStack() },
                                     aoTocar = { fila, origem -> vm.tocar(fila, 0, origem) },
                                 )
                             }
                             tela("backup") { TelaBackup(aoVoltar = { nav.popBackStack() }, aoSalvar = vm::exportarBackup, aoRestaurar = vm::importarBackup) }
                             tela("categoria") { TelaCategoria(categoria, rodape, aoVoltar = { nav.popBackStack() }, aoAbrir = ::abrirItem) }
-                            tela("artista") { TelaArtista(artistaAberto, rodape, aoVoltar = { nav.popBackStack() }, aoAbrir = ::abrirItem) }
+                            tela("artista") { TelaArtista(artistaAberto, rodape, aoVoltar = { nav.popBackStack() }, aoAbrir = ::abrirItem, aoTocar = vm::tocarArtista) }
                             tela("login") { TelaLogin(aoVoltar = { nav.popBackStack() }, aoEntrar = vm::entrar) }
                             tela("configuracoes") {
                                 TelaConfiguracoes(conta, rodape, aoVoltar = null, aoAbrirAparencia = { nav.navigate("aparencia") }, aoConectar = { nav.navigate("login") }, aoAbrirConta = { nav.navigate("conta") }, aoAbrirLetras = { nav.navigate("letras-ajustes") }, aoAbrirReproducao = { nav.navigate("reproducao") },
                                     aoAbrirEqualizador = { nav.navigate("equalizador") }, aoAbrirArmazenamento = { nav.navigate("armazenamento") },
                                     aoAbrirPrivacidade = { nav.navigate("privacidade") }, aoAbrirBackup = { nav.navigate("backup") }, aoAbrirRetro = { nav.navigate("retro") },
-                                    atualizacao = resumoAtualizacao(atualizacao, Atualizador.versaoInstalada(contexto)), haAtualizacao = ha, aoAbrirAtualizacao = { nav.navigate("atualizacao") })
+                                    atualizacao = resumoAtualizacao(atualizacao, Atualizador.versaoInstalada(contexto)), haAtualizacao = ha, aoAbrirAtualizacao = { nav.navigate("atualizacao") },
+                                    idioma = ajustes.idioma, aoIdioma = { i -> vm.salvarAjustes { it.copy(idioma = i) } })
                             }
                             tela("conta") {
                                 TelaConta(
@@ -575,7 +578,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                             destinos.forEach { d ->
                                 val sel = rota == d.rota
                                 NavigationBarItem(
-                                    sel, { irPara(d.rota) }, { IconeAba(d, sel, d.rota == "configuracoes" && ha) }, label = { Text(d.nome) },
+                                    sel, { irPara(d.rota) }, { IconeAba(d, sel, d.rota == "configuracoes" && ha) }, label = { Text(tr(d.nome)) },
                                     colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer, selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer),
                                 )
                             }
@@ -589,7 +592,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                 ) {
                     BackHandler { playerAberto = false }
                     TelaPlayer(
-                        estado, estado.atual?.id?.removePrefix(Jukebox.PREFIXO_ID) in curtidas, ajustes.formatoCapa, ajustes.velocidade, ajustes.tom, ajustes.modoFila, clipe, telaCheia, ajustes.canvas, letraAberta,
+                        estado, estado.atual?.id?.removePrefix(Jukebox.PREFIXO_ID) in curtidas, ajustes.formatoCapa, ajustes.velocidade, ajustes.tom, ajustes.modoFila, clipe, telaCheia, ajustes.canvas, letraAberta, ajustes.botoesPlayer, ajustes.linhaProgresso,
                         esquemaDoCanvas = { paleta.esquema(ajustes, escuro = true) },
                         AcoesPlayer(
                             fechar = { playerAberto = false }, tocarPausar = vm::tocarPausar, proxima = vm::proxima, anterior = vm::anterior,
@@ -650,10 +653,10 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                 removendoYt?.let { (id, ms) ->
                     AlertDialog(
                         onDismissRequest = { removendoYt = null },
-                        title = { Text(if (ms.size == 1) "Tirar a música da playlist?" else "Tirar ${ms.size} músicas da playlist?") },
-                        text = { Text("${if (ms.size == 1) "Ela sai" else "Elas saem"} desta playlist no YouTube Music, em todos os seus aparelhos. ${if (ms.size == 1) "A música continua" else "As músicas continuam"} no YouTube Music.") },
-                        confirmButton = { TextButton(onClick = { removendoYt = null; vm.removerDaPlaylistYt(id, ms) }) { Text("Tirar") } },
-                        dismissButton = { TextButton(onClick = { removendoYt = null }) { Text("Cancelar") } },
+                        title = { Text(if (ms.size == 1) tr("Tirar a música da playlist?") else tr("Tirar {0} músicas da playlist?", ms.size)) },
+                        text = { Text(if (ms.size == 1) tr("Ela sai desta playlist no YouTube Music, em todos os seus aparelhos. A música continua no YouTube Music.") else tr("Elas saem desta playlist no YouTube Music, em todos os seus aparelhos. As músicas continuam no YouTube Music.")) },
+                        confirmButton = { TextButton(onClick = { removendoYt = null; vm.removerDaPlaylistYt(id, ms) }) { Text(tr("Tirar")) } },
+                        dismissButton = { TextButton(onClick = { removendoYt = null }) { Text(tr("Cancelar")) } },
                     )
                 }
                 escolhendoArtista?.let { l ->
@@ -683,18 +686,18 @@ private fun qrDaPlaylist(p: PlaylistAberta?): Pair<String, String>? {
         val ids = p.musicas.mapNotNull { it.videoId }.distinct()
         if (ids.isEmpty()) return null
         val usadas = ids.take(40)
-        val quantas = if (ids.size > 40) "as primeiras 40 músicas" else if (usadas.size == 1) "a música" else "as ${usadas.size} músicas"
+        val quantas = if (ids.size > 40) tr("as primeiras 40 músicas") else if (usadas.size == 1) tr("a música") else tr("as {0} músicas", usadas.size)
         return "https://www.youtube.com/watch_videos?video_ids=${usadas.joinToString(",")}" to
-            "Abre $quantas do YouTube Music desta playlist, numa lista temporária. O Kiri abre esse link também. Músicas só do aparelho ficam de fora."
+            tr("Abre {0} do YouTube Music desta playlist, numa lista temporária. O Kiri abre esse link também. Músicas só do aparelho ficam de fora.", quantas)
     }
     if (p.id == "LM" || p.id.startsWith("descobrir:") || p.id == "compartilhada") return null
-    if (p.ehAlbum) return "https://music.youtube.com/browse/${p.id}" to "Abre o álbum no YouTube Music."
-    return "https://music.youtube.com/playlist?list=${p.id}" to "Abre a playlist no YouTube Music. Playlists privadas só abrem para quem é dono."
+    if (p.ehAlbum) return "https://music.youtube.com/browse/${p.id}" to tr("Abre o álbum no YouTube Music.")
+    return "https://music.youtube.com/playlist?list=${p.id}" to tr("Abre a playlist no YouTube Music. Playlists privadas só abrem para quem é dono.")
 }
 
 /** Abre o compartilhar do Android com o link da música no YouTube Music. */
 private fun compartilhar(ctx: Context, m: Musica) {
     val link = m.videoId?.let { "https://music.youtube.com/watch?v=$it" } ?: return
-    val envio = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${m.titulo} · ${m.artista}\n$link")
-    ctx.startActivity(Intent.createChooser(envio, "Compartilhar música").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    val envio = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, tr("{0} · {1}\n{2}", m.titulo, m.artista, link))
+    ctx.startActivity(Intent.createChooser(envio, tr("Compartilhar música")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }

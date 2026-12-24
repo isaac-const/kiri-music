@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_descricao">Portada, título y botones de la canción que está sonando.</string>
+    <string name="widget_curtir">Me gusta</string>
+    <string name="widget_descurtir">Quitar de tus me gusta</string>
+    <string name="widget_nada">No hay nada sonando</string>
+    <string name="widget_dica">Toca para escuchar</string>
+    <string name="widget_anterior">Canción anterior</string>
+    <string name="widget_tocar">Reproducir</string>
+    <string name="widget_pausar">Pausar</string>
+    <string name="widget_proxima">Canción siguiente</string>
+</resources>

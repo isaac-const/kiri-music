@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.ui
 
+import com.isaacconst.kiri.idioma.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -37,7 +38,7 @@ fun NumerosDaMusica(videoId: String?, modifier: Modifier = Modifier, tamanho: Te
     // A espera evita pedir números de linhas que só passaram numa rolagem rápida.
     LaunchedEffect(videoId) { delay(350); Estatisticas.buscar(videoId) }
     val alto = with(LocalDensity.current) { (tamanho.value * 1.5f).sp.toDp() }
-    val falado = listOfNotNull(e?.visualizacoes?.let { "${EstatVideo.curto(it)} visualizações" }, e?.curtidas?.let { "${EstatVideo.curto(it)} curtidas" }).joinToString(", ")
+    val falado = listOfNotNull(e?.visualizacoes?.let { tr("{0} visualizações", EstatVideo.curto(it)) }, e?.curtidas?.let { tr("{0} curtidas", EstatVideo.curto(it)) }).joinToString(", ")
     Row(
         modifier.defaultMinSize(minHeight = alto).clearAndSetSemantics { contentDescription = falado },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),

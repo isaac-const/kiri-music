@@ -1,5 +1,9 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.idioma.tr
+import androidx.compose.foundation.layout.width
+import com.isaacconst.kiri.ui.HumorMascote
+import com.isaacconst.kiri.ui.Mascote
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
@@ -37,11 +41,11 @@ import com.isaacconst.kiri.atualizacao.VersaoNova
 
 /** Texto curto para a linha de Atualizações em Ajustes. */
 fun resumoAtualizacao(estado: EstadoAtualizacao, versao: String): String = when (estado) {
-    is EstadoAtualizacao.Disponivel, is EstadoAtualizacao.SemPermissao -> "Nova versão disponível"
-    is EstadoAtualizacao.Baixando -> "Baixando a nova versão"
-    is EstadoAtualizacao.Instalando -> "Instalando"
-    is EstadoAtualizacao.EmDia -> "Versão $versao, a mais recente"
-    else -> "Versão $versao"
+    is EstadoAtualizacao.Disponivel, is EstadoAtualizacao.SemPermissao -> tr("Nova versão disponível")
+    is EstadoAtualizacao.Baixando -> tr("Baixando a nova versão")
+    is EstadoAtualizacao.Instalando -> tr("Instalando")
+    is EstadoAtualizacao.EmDia -> tr("Versão {0}, a mais recente", versao)
+    else -> tr("Versão {0}", versao)
 }
 
 fun haAtualizacao(estado: EstadoAtualizacao) =
@@ -62,7 +66,7 @@ fun TelaAtualizacao(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
         CabecalhoVoltar(aoVoltar)
         Text(
-            "Atualizações", Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
+            tr("Atualizações"), Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
             style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold,
         )
         val destaque = haAtualizacao(estado)
@@ -76,63 +80,64 @@ fun TelaAtualizacao(
                 when (estado) {
                     is EstadoAtualizacao.Procurando -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
-                        Text("Procurando uma versão nova", style = MaterialTheme.typography.titleMedium)
+                        Text(tr("Procurando uma versão nova"), style = MaterialTheme.typography.titleMedium)
                     }
                     is EstadoAtualizacao.EmDia -> {
-                        Text("Você está na versão mais recente", style = MaterialTheme.typography.titleMedium)
-                        Text("Versão $versaoAtual", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        OutlinedButton(onClick = aoProcurar, Modifier.heightIn(min = 48.dp)) { Text("Procurar de novo") }
+                        Mascote(HumorMascote.Feliz, Modifier.width(112.dp).align(Alignment.CenterHorizontally))
+                        Text(tr("Você está na versão mais recente"), style = MaterialTheme.typography.titleMedium)
+                        Text(tr("Versão {0}", versaoAtual), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        OutlinedButton(onClick = aoProcurar, Modifier.heightIn(min = 48.dp)) { Text(tr("Procurar de novo")) }
                     }
                     is EstadoAtualizacao.Disponivel -> {
                         Detalhe(estado.versao, versaoAtual)
                         estado.aviso?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                        Button(onClick = { aoAtualizar(estado.versao) }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Baixar e instalar") }
+                        Button(onClick = { aoAtualizar(estado.versao) }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(tr("Baixar e instalar")) }
                     }
                     is EstadoAtualizacao.Baixando -> {
-                        Text("Baixando a versão ${estado.versao.nome}", style = MaterialTheme.typography.titleMedium)
+                        Text(tr("Baixando a versão {0}", estado.versao.nome), style = MaterialTheme.typography.titleMedium)
                         LinearProgressIndicator(progress = { estado.progresso }, Modifier.fillMaxWidth())
                         Text("${(estado.progresso * 100).toInt()}%", style = MaterialTheme.typography.bodyMedium)
                     }
                     is EstadoAtualizacao.Instalando -> {
-                        Text("Confirme a instalação", style = MaterialTheme.typography.titleMedium)
-                        Text("O Android vai pedir para você aceitar a atualização para a versão ${estado.versao.nome}.", style = MaterialTheme.typography.bodyMedium)
-                        TextButton(onClick = aoCancelarInstalacao, Modifier.heightIn(min = 48.dp)) { Text("O pedido não apareceu") }
+                        Text(tr("Confirme a instalação"), style = MaterialTheme.typography.titleMedium)
+                        Text(tr("O Android vai pedir para você aceitar a atualização para a versão {0}.", estado.versao.nome), style = MaterialTheme.typography.bodyMedium)
+                        TextButton(onClick = aoCancelarInstalacao, Modifier.heightIn(min = 48.dp)) { Text(tr("O pedido não apareceu")) }
                     }
                     is EstadoAtualizacao.SemPermissao -> {
-                        Text("Falta uma permissão", style = MaterialTheme.typography.titleMedium)
+                        Text(tr("Falta uma permissão"), style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Para instalar a versão ${estado.versao.nome}, o Android precisa deixar o Kiri instalar apps. Ative na tela que vai abrir e volte aqui.",
+                            tr("Para instalar a versão {0}, o Android precisa deixar o Kiri instalar apps. Ative na tela que vai abrir e volte aqui.", estado.versao.nome),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Button(
                             onClick = { ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${ctx.packageName}".toUri())) },
                             Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                        ) { Text("Abrir a permissão") }
+                        ) { Text(tr("Abrir a permissão")) }
                     }
                     is EstadoAtualizacao.Erro -> {
-                        Text("Não deu certo", style = MaterialTheme.typography.titleMedium)
+                        Text(tr("Não deu certo"), style = MaterialTheme.typography.titleMedium)
                         Text(estado.texto, style = MaterialTheme.typography.bodyMedium)
-                        Button(onClick = { estado.versao?.let(aoAtualizar) ?: aoProcurar() }, Modifier.heightIn(min = 48.dp)) { Text("Tentar de novo") }
+                        Button(onClick = { estado.versao?.let(aoAtualizar) ?: aoProcurar() }, Modifier.heightIn(min = 48.dp)) { Text(tr("Tentar de novo")) }
                     }
                     is EstadoAtualizacao.Ocioso -> {
-                        Text("Versão $versaoAtual", style = MaterialTheme.typography.titleMedium)
-                        Button(onClick = aoProcurar, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Procurar atualização") }
+                        Text(tr("Versão {0}", versaoAtual), style = MaterialTheme.typography.titleMedium)
+                        Button(onClick = aoProcurar, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(tr("Procurar atualização")) }
                     }
                 }
             }
         }
-        Grupo("Avisos") {
-            Interruptor("Avisar de versão nova", "Procura ao abrir o app, no máximo a cada 6 horas", avisar, aoMudarAvisar)
+        Grupo(tr("Avisos")) {
+            Interruptor(tr("Avisar de versão nova"), tr("Procura ao abrir o app, no máximo a cada 6 horas"), avisar, aoMudarAvisar)
         }
     }
 }
 
 @Composable
 private fun Detalhe(v: VersaoNova, atual: String) {
-    Text("Versão ${v.nome} disponível", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+    Text(tr("Versão {0} disponível", v.nome), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
     val mb = v.tamanho / 1_048_576f
     Text(
-        "Você está na $atual" + if (v.tamanho > 0) ". Download de ${"%.0f".format(mb)} MB." else ".",
+        if (v.tamanho > 0) tr("Você está na {0}. Download de {1} MB.", atual, "%.0f".format(mb)) else tr("Você está na {0}.", atual),
         style = MaterialTheme.typography.bodyMedium,
     )
     val notas = v.notas.lines().map { it.trim() }.filter { it.isNotEmpty() }.take(8).joinToString("\n") { it.removePrefix("### ").removePrefix("## ") }

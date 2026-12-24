@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.idioma.tr
 import android.content.pm.ActivityInfo
 import android.view.SurfaceView
 import androidx.activity.compose.BackHandler
@@ -99,7 +100,7 @@ internal fun CartaoDaCapa(
         ) {
             if (giro <= 90f) {
                 val forma: Shape = formato.forma()
-                Box(Modifier.fillMaxSize().clip(forma).then(if (temClipe) Modifier.clickable(onClickLabel = "Ver o clipe", onClick = aoVirar) else Modifier)) {
+                Box(Modifier.fillMaxSize().clip(forma).then(if (temClipe) Modifier.clickable(onClickLabel = tr("Ver o clipe"), onClick = aoVirar) else Modifier)) {
                     if (!semCapa) Capa(m, Modifier.fillMaxSize(), forma)
                 }
             } else {
@@ -108,12 +109,12 @@ internal fun CartaoDaCapa(
                 if (ligado != null && giro == 180f && !emTelaCheia) Box(verso) {
                     VideoDoClipe(ligado.player, ligado.sincronizado, tocando, Modifier.fillMaxSize())
                     // O vídeo é uma view de verdade, que engole o toque; esta camada transparente deixa o toque chegar ao app.
-                    Box(Modifier.fillMaxSize().clickable(onClickLabel = "Voltar para a capa", onClick = aoVirar))
-                    BotaoDoVideo(Icons.Rounded.Fullscreen, "Tela cheia", aoAmpliar, Modifier.align(Alignment.BottomEnd).padding(8.dp))
-                } else Box(verso.clickable(onClickLabel = "Voltar para a capa", onClick = aoVirar), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxSize().clickable(onClickLabel = tr("Voltar para a capa"), onClick = aoVirar))
+                    BotaoDoVideo(Icons.Rounded.Fullscreen, tr("Tela cheia"), aoAmpliar, Modifier.align(Alignment.BottomEnd).padding(8.dp))
+                } else Box(verso.clickable(onClickLabel = tr("Voltar para a capa"), onClick = aoVirar), contentAlignment = Alignment.Center) {
                     if (procurando) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         CircularProgressIndicator(Modifier.size(32.dp), strokeWidth = 3.dp, color = Color.White)
-                        Text("Procurando o clipe", color = Color.White, fontSize = 14.sp)
+                        Text(tr("Procurando o clipe"), color = Color.White, fontSize = 14.sp)
                     }
                 }
             }
@@ -189,12 +190,12 @@ internal fun ClipeTelaCheia(clipe: EstadoClipe.Ligado, estado: EstadoTocador, ao
     }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         VideoDoClipe(clipe.player, clipe.sincronizado, estado.tocando, Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Mostrar controles") { controles = !controles })
+        Box(Modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = tr("Mostrar controles")) { controles = !controles })
         if (controles) Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout).padding(16.dp)) {
-            BotaoDoVideo(Icons.Rounded.FullscreenExit, "Sair da tela cheia", aoSair, Modifier.align(Alignment.TopEnd))
+            BotaoDoVideo(Icons.Rounded.FullscreenExit, tr("Sair da tela cheia"), aoSair, Modifier.align(Alignment.TopEnd))
             Surface(onClick = aoTocarPausar, shape = CircleShape, color = Color.Black.copy(alpha = .6f), contentColor = Color.White, modifier = Modifier.align(Alignment.Center).size(72.dp)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(if (estado.tocando) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (estado.tocando) "Pausar" else "Tocar", Modifier.size(40.dp))
+                    Icon(if (estado.tocando) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (estado.tocando) tr("Pausar") else tr("Tocar"), Modifier.size(40.dp))
                 }
             }
             val duracao = estado.atual?.duracaoMs ?: 0L

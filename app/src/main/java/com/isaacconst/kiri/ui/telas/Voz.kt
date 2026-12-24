@@ -1,5 +1,7 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.idioma.txt
+import com.isaacconst.kiri.idioma.tr
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -67,7 +69,7 @@ import kotlinx.coroutines.launch
 private enum class Fase { Ouvindo, Pensando, Parado }
 
 /** Idiomas que o reconhecimento de voz aceita para o que a pessoa canta. */
-private val idiomas = listOf("Automático" to null, "Português" to "pt-BR", "English" to "en-US", "日本語" to "ja-JP", "Español" to "es-ES")
+private val idiomas = listOf(txt("Automático") to null, "Português" to "pt-BR", "English" to "en-US", "日本語" to "ja-JP", "Español" to "es-ES")
 
 /**
  * Achar música pela letra: o reconhecimento de fala do próprio Android transforma o que a pessoa canta ou diz em texto,
@@ -118,9 +120,9 @@ fun FolhaVoz(aoTexto: (String) -> Unit, aoFechar: () -> Unit) {
                 nivelBruto = 0f; fase = Fase.Parado
                 aviso = when (erro) {
                     SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> SEM_PALAVRAS
-                    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT, SpeechRecognizer.ERROR_SERVER -> "Sem conexão para reconhecer a voz."
-                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Permita o microfone para achar músicas pela voz."
-                    else -> "Não deu para reconhecer agora. Tente de novo."
+                    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT, SpeechRecognizer.ERROR_SERVER -> tr("Sem conexão para reconhecer a voz.")
+                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> tr("Permita o microfone para achar músicas pela voz.")
+                    else -> tr("Não deu para reconhecer agora. Tente de novo.")
                 }
             }
         })
@@ -133,7 +135,7 @@ fun FolhaVoz(aoTexto: (String) -> Unit, aoFechar: () -> Unit) {
     }
 
     val permissao = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) comecar() else aviso = "Permita o microfone para achar músicas pela voz."
+        if (ok) comecar() else aviso = tr("Permita o microfone para achar músicas pela voz.")
     }
     fun iniciar() {
         if (ContextCompatPermitido(ctx)) comecar() else permissao.launch(Manifest.permission.RECORD_AUDIO)
@@ -153,7 +155,7 @@ fun FolhaVoz(aoTexto: (String) -> Unit, aoFechar: () -> Unit) {
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Achar música", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(tr("Achar música"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Box(Modifier.size(200.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(200.dp).graphicsLayer { val k = if (ouvindo) respiro + nivel * .35f else 1f; scaleX = k * .86f; scaleY = k * .86f; alpha = if (ouvindo) .16f else .08f }.clip(CircleShape).background(c.primary))
                 Box(Modifier.size(150.dp).graphicsLayer { val k = if (ouvindo) respiro + nivel * .22f else 1f; scaleX = k; scaleY = k; alpha = if (ouvindo) .28f else .12f }.clip(CircleShape).background(c.primary))
@@ -165,27 +167,27 @@ fun FolhaVoz(aoTexto: (String) -> Unit, aoFechar: () -> Unit) {
                         }
                     },
                     Modifier.size(96.dp), colors = IconButtonDefaults.filledIconButtonColors(containerColor = c.primary, contentColor = c.onPrimary),
-                ) { Icon(if (ouvindo) Icons.Rounded.Stop else Icons.Rounded.Mic, if (ouvindo) "Parar de ouvir" else "Começar a ouvir", Modifier.size(40.dp)) }
+                ) { Icon(if (ouvindo) Icons.Rounded.Stop else Icons.Rounded.Mic, if (ouvindo) tr("Parar de ouvir") else tr("Começar a ouvir"), Modifier.size(40.dp)) }
             }
             Text(
                 when {
-                    semServico -> "Este aparelho não tem reconhecimento de voz instalado."
+                    semServico -> tr("Este aparelho não tem reconhecimento de voz instalado.")
                     aviso != null -> aviso!!
-                    fase == Fase.Pensando -> "Procurando"
+                    fase == Fase.Pensando -> tr("Procurando")
                     parcial.isNotBlank() -> parcial
-                    ouvindo -> "Cante um trecho da letra ou diga o nome da música"
-                    else -> "Toque no microfone para começar"
+                    ouvindo -> tr("Cante um trecho da letra ou diga o nome da música")
+                    else -> tr("Toque no microfone para começar")
                 },
                 Modifier.heightIn(min = 48.dp), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
                 color = if (aviso != null || semServico) c.onSurfaceVariant else c.onSurface,
             )
-            if (aviso != null && !semServico) TextButton(onClick = { iniciar() }, Modifier.heightIn(min = 48.dp)) { Text("Tentar de novo") }
+            if (aviso != null && !semServico) TextButton(onClick = { iniciar() }, Modifier.heightIn(min = 48.dp)) { Text(tr("Tentar de novo")) }
             Column(Modifier.horizontalScroll(rememberScrollState())) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     idiomas.forEach { (nome, tag) ->
                         FilterChip(
                             selected = idioma == tag, onClick = { if (idioma != tag) { idioma = tag; parar() } },
-                            label = { Text(nome, maxLines = 1, softWrap = false) }, modifier = Modifier.heightIn(min = 48.dp),
+                            label = { Text(tr(nome), maxLines = 1, softWrap = false) }, modifier = Modifier.heightIn(min = 48.dp),
                             colors = FilterChipDefaults.filterChipColors(selectedContainerColor = c.secondaryContainer, selectedLabelColor = c.onSecondaryContainer),
                         )
                     }

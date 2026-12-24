@@ -1,5 +1,9 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.idioma.txt
+import com.isaacconst.kiri.idioma.tr
+import com.isaacconst.kiri.ui.Falhou
+import com.isaacconst.kiri.ui.Esperando
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -101,7 +105,7 @@ fun TelaPlaylist(
     }
     ListaDaTela(vistas)
     var renomeando by remember { mutableStateOf(false) }
-    if (renomeando && aoRenomear != null) DialogoNovaPlaylist(aoFechar = { renomeando = false }, titulo = "Renomear playlist", inicial = p.nome, confirmar = "Salvar", escolherDestino = false) { nome, _ ->
+    if (renomeando && aoRenomear != null) DialogoNovaPlaylist(aoFechar = { renomeando = false }, titulo = tr("Renomear playlist"), inicial = p.nome, confirmar = tr("Salvar"), escolherDestino = false) { nome, _ ->
         renomeando = false; aoRenomear(nome)
     }
     var mostrandoQr by remember { mutableStateOf(false) }
@@ -109,21 +113,21 @@ fun TelaPlaylist(
     var confirmar by remember { mutableStateOf(false) }
     if (confirmar && aoApagar != null) AlertDialog(
         onDismissRequest = { confirmar = false },
-        title = { Text("Apagar a playlist?") },
-        text = { Text(if (apagarNoYt) "A playlist ${p.nome} será apagada da sua conta do YouTube Music, em todos os seus aparelhos." else "A playlist ${p.nome} sai do app. As músicas baixadas continuam salvas.") },
-        confirmButton = { TextButton(onClick = { confirmar = false; aoApagar() }) { Text("Apagar") } },
-        dismissButton = { TextButton(onClick = { confirmar = false }) { Text("Cancelar") } },
+        title = { Text(tr("Apagar a playlist?")) },
+        text = { Text(if (apagarNoYt) tr("A playlist {0} será apagada da sua conta do YouTube Music, em todos os seus aparelhos.", p.nome) else tr("A playlist {0} sai do app. As músicas baixadas continuam salvas.", p.nome)) },
+        confirmButton = { TextButton(onClick = { confirmar = false; aoApagar() }) { Text(tr("Apagar")) } },
+        dismissButton = { TextButton(onClick = { confirmar = false }) { Text(tr("Cancelar")) } },
     )
     LazyColumn(Modifier.fillMaxSize(), contentPadding = rodape) {
         item {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = aoVoltar) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Voltar") }
+                IconButton(onClick = aoVoltar) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Voltar")) }
                 Spacer(Modifier.weight(1f))
-                if (p.musicas.isNotEmpty()) IconButton(onClick = aoSelecionar) { Icon(Icons.Rounded.Checklist, "Selecionar músicas") }
-                if (qr != null && p.musicas.isNotEmpty()) IconButton(onClick = { mostrandoQr = true }) { Icon(Icons.Rounded.QrCode2, "Código QR para compartilhar a playlist") }
-                if (aoRenomear != null) IconButton(onClick = { renomeando = true }) { Icon(Icons.Rounded.Edit, "Renomear a playlist") }
-                if (aoBaixarTudo != null && p.musicas.any { it.videoId != null }) IconButton(onClick = aoBaixarTudo) { Icon(Icons.Rounded.Download, "Baixar todas") }
-                if (aoApagar != null) IconButton(onClick = { confirmar = true }) { Icon(Icons.Rounded.Delete, "Apagar a playlist") }
+                if (p.musicas.isNotEmpty()) IconButton(onClick = aoSelecionar) { Icon(Icons.Rounded.Checklist, tr("Selecionar músicas")) }
+                if (qr != null && p.musicas.isNotEmpty()) IconButton(onClick = { mostrandoQr = true }) { Icon(Icons.Rounded.QrCode2, tr("Código QR para compartilhar a playlist")) }
+                if (aoRenomear != null) IconButton(onClick = { renomeando = true }) { Icon(Icons.Rounded.Edit, tr("Renomear a playlist")) }
+                if (aoBaixarTudo != null && p.musicas.any { it.videoId != null }) IconButton(onClick = aoBaixarTudo) { Icon(Icons.Rounded.Download, tr("Baixar todas")) }
+                if (aoApagar != null) IconButton(onClick = { confirmar = true }) { Icon(Icons.Rounded.Delete, tr("Apagar a playlist")) }
             }
         }
         item {
@@ -140,22 +144,22 @@ fun TelaPlaylist(
                 Text(p.nome, Modifier.padding(top = 16.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 if (p.subtitulo.isNotBlank()) Text(p.subtitulo, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                 if (!p.carregando) Text(
-                    if (p.ehPodcast) (if (p.musicas.size == 1) "1 episódio" else "${p.musicas.size} episódios") else if (p.musicas.size == 1) "1 música" else "${p.musicas.size} músicas", Modifier.padding(top = 4.dp),
+                    if (p.ehPodcast) (if (p.musicas.size == 1) tr("1 episódio") else tr("{0} episódios", p.musicas.size)) else if (p.musicas.size == 1) tr("1 música") else tr("{0} músicas", p.musicas.size), Modifier.padding(top = 4.dp),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(Modifier.padding(top = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(onClick = { aoTocar(p.musicas, 0, false) }, enabled = p.musicas.isNotEmpty(), modifier = Modifier.heightIn(min = 48.dp)) {
                         Icon(Icons.Rounded.PlayArrow, null)
-                        Text("Tocar", Modifier.padding(start = 6.dp))
+                        Text(tr("Tocar"), Modifier.padding(start = 6.dp))
                     }
                     FilledTonalButton(onClick = { aoTocar(p.musicas, p.musicas.indices.random(), true) }, enabled = p.musicas.isNotEmpty(), modifier = Modifier.heightIn(min = 48.dp)) {
                         Icon(Icons.Rounded.Shuffle, null)
-                        Text("Aleatório", Modifier.padding(start = 6.dp))
+                        Text(tr("Aleatório"), Modifier.padding(start = 6.dp))
                     }
                 }
                 if (aoAdicionarMusicas != null) OutlinedButton(onClick = aoAdicionarMusicas, Modifier.padding(bottom = 8.dp).heightIn(min = 48.dp)) {
                     Icon(Icons.Rounded.Add, null)
-                    Text("Adicionar músicas", Modifier.padding(start = 6.dp))
+                    Text(tr("Adicionar músicas"), Modifier.padding(start = 6.dp))
                 }
             }
         }
@@ -164,29 +168,29 @@ fun TelaPlaylist(
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     filtro, { filtro = it }, Modifier.weight(1f), singleLine = true, shape = RoundedCornerShape(28.dp),
-                    placeholder = { Text("Buscar nesta playlist") },
+                    placeholder = { Text(tr("Buscar nesta playlist")) },
                     leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                    trailingIcon = { if (filtro.isNotEmpty()) IconButton(onClick = { filtro = "" }) { Icon(Icons.Rounded.Close, "Limpar a busca") } },
+                    trailingIcon = { if (filtro.isNotEmpty()) IconButton(onClick = { filtro = "" }) { Icon(Icons.Rounded.Close, tr("Limpar a busca")) } },
                 )
                 Box {
-                    IconButton(onClick = { menuOrdem = true }) { Icon(Icons.AutoMirrored.Rounded.Sort, "Ordenar: ${ordem.rotulo}") }
+                    IconButton(onClick = { menuOrdem = true }) { Icon(Icons.AutoMirrored.Rounded.Sort, tr("Ordenar: {0}", ordem.rotulo)) }
                     DropdownMenu(menuOrdem, { menuOrdem = false }) {
                         Ordem.entries.forEach { o ->
                             DropdownMenuItem(
                                 text = { Text(o.rotulo) }, onClick = { ordem = o; menuOrdem = false },
-                                trailingIcon = { if (o == ordem) Icon(Icons.Rounded.Check, "Escolhida") },
+                                trailingIcon = { if (o == ordem) Icon(Icons.Rounded.Check, tr("Escolhida")) },
                             )
                         }
                     }
                 }
             }
-            if (filtro.isNotBlank() && vistas.isEmpty()) Text("Nada com \"$filtro\" nesta playlist.", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (filtro.isNotBlank() && vistas.isEmpty()) Text(tr("Nada com \"{0}\" nesta playlist.", filtro), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         when {
-            p.carregando -> item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
-            p.erro != null -> item { Text(p.erro, Modifier.fillMaxWidth().padding(24.dp), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            p.carregando -> item { Esperando() }
+            p.erro != null -> item { Falhou(p.erro) }
             p.musicas.isEmpty() -> item {
-                Vazio("Playlist vazia", if (aoAdicionarMusicas != null) "Toque em Adicionar músicas." else "Nenhuma música por aqui ainda.")
+                Vazio(tr("Playlist vazia"), if (aoAdicionarMusicas != null) tr("Toque em Adicionar músicas.") else tr("Nenhuma música por aqui ainda."))
             }
         }
         itemsIndexed(vistas, key = { i, m -> "$i-${m.id}" }) { i, m ->
@@ -195,6 +199,9 @@ fun TelaPlaylist(
     }
 }
 
-private enum class Ordem(val rotulo: String) { Original("Ordem da playlist"), Titulo("Título"), Artista("Artista"), Curtas("Mais curtas"), Longas("Mais longas") }
+private enum class Ordem(private val pt: String) { Original(txt("Ordem da playlist")), Titulo(txt("Título")), Artista(txt("Artista")), Curtas(txt("Mais curtas")), Longas(txt("Mais longas"));
+
+    val rotulo: String get() = tr(pt)
+}
 
 private fun semAcento(t: String) = Normalizer.normalize(t, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase()

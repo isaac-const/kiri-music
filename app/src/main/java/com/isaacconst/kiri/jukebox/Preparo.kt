@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.jukebox
 
+import com.isaacconst.kiri.idioma.tr
 import android.content.Context
 import com.isaacconst.kiri.dados.Armazem
 import com.isaacconst.kiri.dados.Musica
@@ -24,13 +25,13 @@ object Preparo {
         var temporario: File? = null
         try {
             val origem = Armazem.baixada(m.videoId)?.arquivo ?: m.arquivo ?: run {
-                aoEtapa("Baixando o áudio", 0f)
-                val f = baixar(ctx, m.videoId ?: throw IOException("Só músicas do YouTube Music ou do aparelho.")) { aoEtapa("Baixando o áudio", it * 0.25f) }
+                aoEtapa(tr("Baixando o áudio"), 0f)
+                val f = baixar(ctx, m.videoId ?: throw IOException(tr("Só músicas do YouTube Music ou do aparelho."))) { aoEtapa(tr("Baixando o áudio"), it * 0.25f) }
                 temporario = f
                 f.absolutePath
             }
             coroutineContext.ensureActive()
-            val audio = withContext(Dispatchers.IO) { Decodificador.decodificar(ctx, origem) { aoEtapa("Lendo o áudio", 0.25f + it * 0.25f) } }
+            val audio = withContext(Dispatchers.IO) { Decodificador.decodificar(ctx, origem) { aoEtapa(tr("Lendo o áudio"), 0.25f + it * 0.25f) } }
             temporario?.delete(); temporario = null
             coroutineContext.ensureActive()
             pistaDe(audio, aoEtapa)
@@ -42,7 +43,7 @@ object Preparo {
     /** Baixa o áudio do YouTube Music para uma pasta temporária (some depois da análise). */
     private suspend fun baixar(ctx: Context, video: String, aoProgresso: (Float) -> Unit): File = withContext(Dispatchers.IO) {
         val s = Extrator.resolver(video)
-        val total = s.contentLengthBytes ?: throw IOException("Tamanho do áudio desconhecido.")
+        val total = s.contentLengthBytes ?: throw IOException(tr("Tamanho do áudio desconhecido."))
         val pasta = File(ctx.cacheDir, "jukebox").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
         val destino = File(pasta, "$video.${if (s.mimeType?.contains("webm") == true) "webm" else "m4a"}")
         destino.outputStream().use { saida ->
@@ -57,7 +58,7 @@ object Preparo {
                     setRequestProperty("Range", "bytes=$pos-$fim")
                 }
                 try {
-                    if (con.responseCode !in 200..299) throw IOException("O YouTube Music recusou o áudio (${con.responseCode}).")
+                    if (con.responseCode !in 200..299) throw IOException(tr("O YouTube Music recusou o áudio ({0}).", con.responseCode))
                     con.inputStream.use { ent ->
                         while (true) { val n = ent.read(buf); if (n < 0) break; saida.write(buf, 0, n); pos += n }
                     }
@@ -74,7 +75,7 @@ object Preparo {
  * mesmo código rodar no aparelho e nos testes.
  */
 internal fun pistaDe(audio: AudioDecodificado, aoEtapa: (String, Float) -> Unit = { _, _ -> }): Pista {
-    aoEtapa("Procurando as batidas", 0.5f)
+    aoEtapa(tr("Procurando as batidas"), 0.5f)
     val fator = max(1, (audio.taxa / 11025.0).roundToInt())
     val mono = FloatArray(audio.quadros / fator) { j ->
         var s = 0
@@ -82,11 +83,11 @@ internal fun pistaDe(audio: AudioDecodificado, aoEtapa: (String, Float) -> Unit 
         for (k in 0 until fator) s += audio.pcm[(base + k) * 2] + audio.pcm[(base + k) * 2 + 1]
         s / (2f * fator * 32768f)
     }
-    val analise = Analise.de(mono, audio.taxa / fator) { aoEtapa("Procurando as batidas", 0.5f + it * 0.4f) }
-        ?: throw IOException("Não achei um ritmo nessa música para usar no Jukebox.")
-    aoEtapa("Montando os saltos", 0.92f)
+    val analise = Analise.de(mono, audio.taxa / fator) { aoEtapa(tr("Procurando as batidas"), 0.5f + it * 0.4f) }
+        ?: throw IOException(tr("Não achei um ritmo nessa música para usar no Jukebox."))
+    aoEtapa(tr("Montando os saltos"), 0.92f)
     val grafo = Grafo.montar(analise)
-    if (grafo.total == 0) throw IOException("Essa música não tem trechos parecidos o bastante para saltar sem se notar.")
+    if (grafo.total == 0) throw IOException(tr("Essa música não tem trechos parecidos o bastante para saltar sem se notar."))
     // Posições em quadros do áudio original; a última marca o fim da última batida.
     val batidas = IntArray(analise.batidas.size) { (analise.batidas[it].toLong() * fator).coerceAtMost(audio.quadros.toLong() - 1).toInt() }
     for (i in 1 until batidas.size) if (batidas[i] <= batidas[i - 1]) batidas[i] = batidas[i - 1] + 1

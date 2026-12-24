@@ -1,5 +1,7 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.idioma.txt
+import com.isaacconst.kiri.idioma.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,34 +33,34 @@ import com.isaacconst.kiri.dados.FonteLetra
 import com.isaacconst.kiri.dados.OrigemRomaji
 
 private val explicaFonte = mapOf(
-    FonteLetra.Auto to "Usa a primeira que achar: LrcLib, NetEase, KuGou e YouTube Music",
-    FonteLetra.LrcLib to "Banco aberto de letras sincronizadas",
-    FonteLetra.NetEase to "Muitas músicas japonesas com romaji pronto",
-    FonteLetra.KuGou to "Catálogo grande, às vezes com romaji",
-    FonteLetra.YtMusic to "Letra do próprio YouTube Music, quando tem tempo marcado",
+    FonteLetra.Auto to txt("Usa a primeira que achar: LrcLib, NetEase, KuGou e YouTube Music"),
+    FonteLetra.LrcLib to txt("Banco aberto de letras sincronizadas"),
+    FonteLetra.NetEase to txt("Muitas músicas japonesas com romaji pronto"),
+    FonteLetra.KuGou to txt("Catálogo grande, às vezes com romaji"),
+    FonteLetra.YtMusic to txt("Letra do próprio YouTube Music, quando tem tempo marcado"),
 )
 private val explicaRomaji = mapOf(
-    OrigemRomaji.Automatico to "Separado por palavra, com a leitura dos kanji",
-    OrigemRomaji.DaFonte to "Usa o romaji do NetEase ou do KuGou quando a letra tiver",
+    OrigemRomaji.Automatico to txt("Separado por palavra, com a leitura dos kanji"),
+    OrigemRomaji.DaFonte to txt("Usa o romaji do NetEase ou do KuGou quando a letra tiver"),
 )
 
 @Composable
 fun TelaAjustesLetras(ajustes: Ajustes, aoVoltar: () -> Unit, aoMudar: ((Ajustes) -> Ajustes) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
         CabecalhoVoltar(aoVoltar)
-        Text("Letras e romaji", Modifier.padding(start = 20.dp, top = 12.dp, bottom = 8.dp), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold)
-        Grupo("Fonte preferida") {
+        Text(tr("Letras e romaji"), Modifier.padding(start = 20.dp, top = 12.dp, bottom = 8.dp), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold)
+        Grupo(tr("Fonte preferida")) {
             FonteLetra.entries.forEach { f ->
-                Opcao(f.rotulo, explicaFonte[f].orEmpty(), ajustes.fonteLetra == f) { aoMudar { it.copy(fonteLetra = f) } }
+                Opcao(f.rotulo, explicaFonte[f]?.let { tr(it) }.orEmpty(), ajustes.fonteLetra == f) { aoMudar { it.copy(fonteLetra = f) } }
             }
         }
         Grupo("Romaji") {
             OrigemRomaji.entries.forEach { o ->
-                Opcao(o.rotulo, explicaRomaji[o].orEmpty(), ajustes.origemRomaji == o) { aoMudar { it.copy(origemRomaji = o) } }
+                Opcao(o.rotulo, explicaRomaji[o]?.let { tr(it) }.orEmpty(), ajustes.origemRomaji == o) { aoMudar { it.copy(origemRomaji = o) } }
             }
         }
-        Grupo("Tradução") {
-            Interruptor("Mostrar tradução em português", "", ajustes.traducao) { v -> aoMudar { it.copy(traducao = v) } }
+        Grupo(tr("Tradução")) {
+            Interruptor(tr("Mostrar tradução em português"), "", ajustes.traducao) { v -> aoMudar { it.copy(traducao = v) } }
         }
     }
 }
@@ -68,30 +70,30 @@ fun TelaAjustesLetras(ajustes: Ajustes, aoVoltar: () -> Unit, aoMudar: ((Ajustes
 fun TelaReproducao(ajustes: Ajustes, aoVoltar: () -> Unit, aoMudar: ((Ajustes) -> Ajustes) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
         CabecalhoVoltar(aoVoltar)
-        Text("Reprodução e áudio", Modifier.padding(start = 20.dp, top = 12.dp, bottom = 8.dp), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold)
-        Grupo("Qualidade do streaming") {
+        Text(tr("Reprodução e áudio"), Modifier.padding(start = 20.dp, top = 12.dp, bottom = 8.dp), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold)
+        Grupo(tr("Qualidade do streaming")) {
             Qualidade.entries.forEach { q -> Opcao(q.rotulo, q.detalhe, ajustes.qualidade == q) { aoMudar { it.copy(qualidade = q) } } }
         }
-        Grupo("Tocador") {
-            Interruptor("Igualar o volume", "Músicas baixas e altas tocam no mesmo nível", ajustes.normalizarVolume) { v -> aoMudar { it.copy(normalizarVolume = v) } }
-            Interruptor("Pular silêncio", "Corta as pausas longas dentro da música", ajustes.pularSilencio) { v -> aoMudar { it.copy(pularSilencio = v) } }
-            Interruptor("Continuar de onde parou", "Ao abrir o app, volta para a fila e a posição de antes", ajustes.retomarFila) { v -> aoMudar { it.copy(retomarFila = v) } }
-            Interruptor("Pular música com erro", "Se uma música não tocar, vai para a próxima", ajustes.pularErro) { v -> aoMudar { it.copy(pularErro = v) } }
+        Grupo(tr("Tocador")) {
+            Interruptor(tr("Igualar o volume"), tr("Músicas baixas e altas tocam no mesmo nível"), ajustes.normalizarVolume) { v -> aoMudar { it.copy(normalizarVolume = v) } }
+            Interruptor(tr("Pular silêncio"), tr("Corta as pausas longas dentro da música"), ajustes.pularSilencio) { v -> aoMudar { it.copy(pularSilencio = v) } }
+            Interruptor(tr("Continuar de onde parou"), tr("Ao abrir o app, volta para a fila e a posição de antes"), ajustes.retomarFila) { v -> aoMudar { it.copy(retomarFila = v) } }
+            Interruptor(tr("Pular música com erro"), tr("Se uma música não tocar, vai para a próxima"), ajustes.pularErro) { v -> aoMudar { it.copy(pularErro = v) } }
         }
-        Grupo("Quando a fila acabar") {
-            Interruptor("Continuar tocando", "Entram músicas novas para o som não parar", ajustes.radioInfinito) { v -> aoMudar { it.copy(radioInfinito = v) } }
+        Grupo(tr("Quando a fila acabar")) {
+            Interruptor(tr("Continuar tocando"), tr("Entram músicas novas para o som não parar"), ajustes.radioInfinito) { v -> aoMudar { it.copy(radioInfinito = v) } }
             if (ajustes.radioInfinito) com.isaacconst.kiri.dados.ModoFila.entries.forEach { m -> Opcao(m.rotulo, m.detalhe, ajustes.modoFila == m) { aoMudar { it.copy(modoFila = m) } } }
         }
-        Grupo("Entre as músicas") {
-            Interruptor("Crossfade", "A próxima música entra enquanto a atual termina", ajustes.crossfade) { v -> aoMudar { it.copy(crossfade = v) } }
-            if (ajustes.crossfade) listOf(3, 5, 8, 12).forEach { sg -> Opcao("$sg segundos", "", ajustes.crossfadeSegundos == sg) { aoMudar { it.copy(crossfadeSegundos = sg) } } }
+        Grupo(tr("Entre as músicas")) {
+            Interruptor(tr("Crossfade"), tr("A próxima música entra enquanto a atual termina"), ajustes.crossfade) { v -> aoMudar { it.copy(crossfade = v) } }
+            if (ajustes.crossfade) listOf(3, 5, 8, 12).forEach { sg -> Opcao(tr("{0} segundos", sg), "", ajustes.crossfadeSegundos == sg) { aoMudar { it.copy(crossfadeSegundos = sg) } } }
         }
-        Grupo("Conteúdo") {
-            Interruptor("Esconder músicas explícitas", "Some da busca, do Início, das rádios, dos álbuns e das playlists do YouTube Music. O que você já salvou ou baixou continua", ajustes.esconderExplicitas) { v -> aoMudar { it.copy(esconderExplicitas = v) } }
+        Grupo(tr("Conteúdo")) {
+            Interruptor(tr("Esconder músicas explícitas"), tr("Some da busca, do Início, das rádios, dos álbuns e das playlists do YouTube Music. O que você já salvou ou baixou continua"), ajustes.esconderExplicitas) { v -> aoMudar { it.copy(esconderExplicitas = v) } }
         }
-        Grupo("Timer e saída") {
-            Interruptor("Baixar o volume no fim do timer", "O som diminui aos poucos antes de parar", ajustes.timerSuave) { v -> aoMudar { it.copy(timerSuave = v) } }
-            Interruptor("Parar ao fechar o app", "Ao tirar o Kiri dos apps recentes", ajustes.pararAoFechar) { v -> aoMudar { it.copy(pararAoFechar = v) } }
+        Grupo(tr("Timer e saída")) {
+            Interruptor(tr("Baixar o volume no fim do timer"), tr("O som diminui aos poucos antes de parar"), ajustes.timerSuave) { v -> aoMudar { it.copy(timerSuave = v) } }
+            Interruptor(tr("Parar ao fechar o app"), tr("Ao tirar o Kiri dos apps recentes"), ajustes.pararAoFechar) { v -> aoMudar { it.copy(pararAoFechar = v) } }
         }
     }
 }

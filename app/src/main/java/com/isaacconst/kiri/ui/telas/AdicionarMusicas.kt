@@ -1,5 +1,8 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.idioma.tr
+import com.isaacconst.kiri.ui.HumorMascote
+import com.isaacconst.kiri.ui.Esperando
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,19 +82,19 @@ fun TelaAdicionarMusicas(
     CompositionLocalProvider(LocalSelecao provides sel) {
         ListaDaTela(lista)
         Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
-            CabecalhoVoltar(aoVoltar, "Adicionar a $nomePlaylist")
+            CabecalhoVoltar(aoVoltar, tr("Adicionar a {0}", nomePlaylist))
             Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(52.dp)) {
                 Row(Modifier.padding(start = 18.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Box(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        if (termo.isEmpty()) Text("Buscar no YouTube Music", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+                        if (termo.isEmpty()) Text(tr("Buscar no YouTube Music"), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
                         BasicTextField(
                             termo, { termo = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                             textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         )
                     }
-                    if (termo.isNotEmpty()) IconButton(onClick = { termo = "" }) { Icon(Icons.Rounded.Close, "Limpar busca") }
+                    if (termo.isNotEmpty()) IconButton(onClick = { termo = "" }) { Icon(Icons.Rounded.Close, tr("Limpar busca")) }
                 }
             }
             if (achadas == null && disponiveis.size > 1) LazyRow(
@@ -104,9 +107,9 @@ fun TelaAdicionarMusicas(
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
-                    buscando -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    buscando -> Esperando(Modifier.align(Alignment.Center), tr("Procurando"), HumorMascote.Procurando)
                     lista.isEmpty() -> Text(
-                        if (achadas != null) "Nada novo encontrado." else "Busque uma música acima.",
+                        if (achadas != null) tr("Nada novo encontrado.") else tr("Busque uma música acima."),
                         Modifier.align(Alignment.Center).padding(24.dp), textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -117,10 +120,10 @@ fun TelaAdicionarMusicas(
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (sel.itens.isEmpty()) "Toque para marcar" else "${qtd(sel.itens.size)} marcadas".replace("música marcadas", "música marcada"),
+                    if (sel.itens.isEmpty()) tr("Toque para marcar") else if (sel.itens.size == 1) tr("1 música marcada") else tr("{0} músicas marcadas", sel.itens.size),
                     Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                 )
-                Button(onClick = { aoAdicionar(sel.itens.toList()) }, enabled = sel.itens.isNotEmpty(), modifier = Modifier.heightIn(min = 48.dp)) { Text("Adicionar") }
+                Button(onClick = { aoAdicionar(sel.itens.toList()) }, enabled = sel.itens.isNotEmpty(), modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Adicionar")) }
             }
         }
     }

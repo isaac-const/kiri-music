@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.jukebox
 
+import com.isaacconst.kiri.idioma.tr
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.C
@@ -138,8 +139,8 @@ class FonteJukebox : DataSource {
     override fun addTransferListener(transferListener: TransferListener) = Unit
 
     override fun open(dataSpec: DataSpec): Long {
-        val p = Jukebox.pista ?: throw IOException("O Jukebox não está preparado.")
-        val c = Jukebox.caminho ?: throw IOException("O Jukebox não está preparado.")
+        val p = Jukebox.pista ?: throw IOException(tr("O Jukebox não está preparado."))
+        val c = Jukebox.caminho ?: throw IOException(tr("O Jukebox não está preparado."))
         pista = p; caminho = c
         uri = dataSpec.uri
         val dados = Jukebox.bytesDeAudio(p.taxa)

@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.tocador
 
+import com.isaacconst.kiri.idioma.tr
 import com.isaacconst.kiri.yt.Yt
 import com.metrolist.innertubex.cipher.PlayerConfigRepository
 import com.metrolist.innertubex.cipher.RemotePlayerConfigStore
@@ -69,7 +70,7 @@ object Extrator {
             val vence = s.expiresAt?.toEpochMilliseconds() ?: Long.MAX_VALUE
             if (vence - System.currentTimeMillis() > 5 * 60_000) return s
         }
-        val s = extrair(videoId) ?: error("Nenhum áudio disponível para esta música")
+        val s = extrair(videoId) ?: error(tr("Nenhum áudio disponível para esta música"))
         guardados[videoId] = s
         s.loudnessDb?.let { volumes[videoId] = it; CacheAudio.guardarVolume(videoId, it) }
         return s
@@ -135,7 +136,7 @@ object Extrator {
                 ultimo = e
             }
         }
-        throw ultimo ?: IllegalStateException("Este clipe não tem um vídeo que o app toque")
+        throw ultimo ?: IllegalStateException(tr("Este clipe não tem um vídeo que o app toque"))
     }
 
     /**

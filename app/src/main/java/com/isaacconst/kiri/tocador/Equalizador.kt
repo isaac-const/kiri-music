@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.tocador
 
+import com.isaacconst.kiri.idioma.txt
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
 import kotlin.math.ln
@@ -13,15 +14,15 @@ object Equalizador {
 
     /** Ganho em dB em cada um dos 5 pontos. */
     val predefinicoes: Map<String, List<Double>> = linkedMapOf(
-        "Plano" to listOf(0.0, 0.0, 0.0, 0.0, 0.0),
-        "Grave forte" to listOf(6.0, 4.0, 0.0, 0.0, 1.0),
-        "Agudo" to listOf(-1.0, 0.0, 0.0, 3.0, 5.0),
-        "Voz" to listOf(-2.0, -1.0, 3.0, 4.0, 1.0),
-        "Pop" to listOf(-1.0, 2.0, 4.0, 2.0, -1.0),
-        "Rock" to listOf(5.0, 3.0, -1.0, 3.0, 5.0),
-        "Eletrônica" to listOf(5.0, 3.0, 0.0, 2.0, 4.0),
-        "Acústico" to listOf(3.0, 1.0, 1.0, 2.0, 3.0),
-        "Noite" to listOf(2.0, 1.0, 0.0, -2.0, -4.0),
+        txt("Plano") to listOf(0.0, 0.0, 0.0, 0.0, 0.0),
+        txt("Grave forte") to listOf(6.0, 4.0, 0.0, 0.0, 1.0),
+        txt("Agudo") to listOf(-1.0, 0.0, 0.0, 3.0, 5.0),
+        txt("Voz") to listOf(-2.0, -1.0, 3.0, 4.0, 1.0),
+        txt("Pop") to listOf(-1.0, 2.0, 4.0, 2.0, -1.0),
+        txt("Rock") to listOf(5.0, 3.0, -1.0, 3.0, 5.0),
+        txt("Eletrônica") to listOf(5.0, 3.0, 0.0, 2.0, 4.0),
+        txt("Acústico") to listOf(3.0, 1.0, 1.0, 2.0, 3.0),
+        txt("Noite") to listOf(2.0, 1.0, 0.0, -2.0, -4.0),
     )
 
     /** Ganhos em milibéis de [nome] para as [frequenciasHz] do aparelho. */

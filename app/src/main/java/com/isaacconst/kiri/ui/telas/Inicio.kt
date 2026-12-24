@@ -1,5 +1,9 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.idioma.Textos
+import com.isaacconst.kiri.idioma.tr
+import com.isaacconst.kiri.ui.humorDoErro
+import com.isaacconst.kiri.ui.Esperando
 import com.isaacconst.kiri.EstadoInicio
 import com.isaacconst.kiri.dados.ChipYt
 import com.isaacconst.kiri.dados.ItemYt
@@ -100,8 +104,8 @@ fun TelaInicio(
     aoConectar: () -> Unit = {},
     aoRecarregar: () -> Unit = {},
 ) {
-    val secaoRecentes = remember(recentes) {
-        SecaoYt("Tocadas recentemente", recentes.take(16).map { ItemYt(TipoItem.Musica, it.id, it.titulo, it.artista, it.capaUrl, it) })
+    val secaoRecentes = remember(recentes, Textos.atual) {
+        SecaoYt(tr("Tocadas recentemente"), recentes.take(16).map { ItemYt(TipoItem.Musica, it.id, it.titulo, it.artista, it.capaUrl, it) })
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = rodape) {
         item {
@@ -109,8 +113,8 @@ fun TelaInicio(
                 // O mascote sem fundo, com contorno lilás que aparece no tema claro e no escuro.
                 Image(painterResource(R.drawable.ic_mascote), null, Modifier.size(width = 33.dp, height = 28.5.dp))
                 Text("Kiri Music", Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                IconButton(onClick = aoHistorico) { Icon(Icons.Rounded.History, "Histórico") }
-                IconButton(onClick = aoBuscar) { Icon(Icons.Rounded.Search, "Buscar") }
+                IconButton(onClick = aoHistorico) { Icon(Icons.Rounded.History, tr("Histórico")) }
+                IconButton(onClick = aoBuscar) { Icon(Icons.Rounded.Search, tr("Buscar")) }
             }
         }
         val pagina = yt.pagina
@@ -141,17 +145,17 @@ fun TelaInicio(
         } else {
             if (recentes.isNotEmpty()) item(key = "recentes") { SecaoYtView(secaoRecentes, aoAbrirItem) }
             when {
-                yt.carregando -> item(key = "carregando") { LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp)) }
+                yt.carregando -> item(key = "carregando") { Esperando() }
                 yt.erro -> item(key = "erro") {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Vazio("Sem conexão com o YouTube Music", "Confira a internet e tente de novo.")
-                        Button(onClick = aoRecarregar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Tentar de novo") }
+                        Vazio(tr("Sem conexão com o YouTube Music"), tr("Confira a internet e tente de novo."), humorDoErro())
+                        Button(onClick = aoRecarregar, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Tentar de novo")) }
                     }
                 }
                 recentes.isEmpty() -> item(key = "vazio") {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Vazio("Comece por uma busca", "Procure uma música ou um artista e ela aparece aqui depois de tocar.")
-                        Button(onClick = aoBuscar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Buscar música") }
+                        Vazio(tr("Comece por uma busca"), tr("Procure uma música ou um artista e ela aparece aqui depois de tocar."))
+                        Button(onClick = aoBuscar, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Buscar música")) }
                     }
                 }
             }

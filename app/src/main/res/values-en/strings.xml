@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_descricao">Cover, title and buttons for the song that is playing.</string>
+    <string name="widget_curtir">Like</string>
+    <string name="widget_descurtir">Remove like</string>
+    <string name="widget_nada">Nothing playing</string>
+    <string name="widget_dica">Tap to listen</string>
+    <string name="widget_anterior">Previous song</string>
+    <string name="widget_tocar">Play</string>
+    <string name="widget_pausar">Pause</string>
+    <string name="widget_proxima">Next song</string>
+</resources>

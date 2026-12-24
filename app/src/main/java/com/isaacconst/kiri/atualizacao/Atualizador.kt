@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.atualizacao
 
+import com.isaacconst.kiri.idioma.tr
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -99,23 +100,23 @@ object Atualizador {
                 con.disconnect()
             }
         } catch (e: Exception) {
-            if (manual) _estado.value = EstadoAtualizacao.Erro(if (e is IOException) "Sem conexão com o GitHub." else "Não deu para ler a resposta do GitHub.")
+            if (manual) _estado.value = EstadoAtualizacao.Erro(if (e is IOException) tr("Sem conexão com o GitHub.") else tr("Não deu para ler a resposta do GitHub."))
         }
     }
 
     private fun erroDaApi(codigo: Int) = when (codigo) {
-        403, 429 -> "O GitHub recusou o pedido por excesso de tentativas. Espere um pouco e tente de novo."
-        404 -> "Não achei nenhum release."
-        else -> "O GitHub respondeu com erro ($codigo)."
+        403, 429 -> tr("O GitHub recusou o pedido por excesso de tentativas. Espere um pouco e tente de novo.")
+        404 -> tr("Não achei nenhum release.")
+        else -> tr("O GitHub respondeu com erro ({0}).", codigo)
     }
 
     private fun interpretar(c: Context, j: JSONObject, manual: Boolean): EstadoAtualizacao {
         val nome = j.optString("tag_name").removePrefix("v").removePrefix("V").trim()
-        if (nome.isEmpty()) return if (manual) EstadoAtualizacao.Erro("O release não tem versão.") else EstadoAtualizacao.Ocioso
+        if (nome.isEmpty()) return if (manual) EstadoAtualizacao.Erro(tr("O release não tem versão.")) else EstadoAtualizacao.Ocioso
         if (!ehMaior(nome, versaoInstalada(c))) return EstadoAtualizacao.EmDia
         val assets = j.optJSONArray("assets")
         val apk = (0 until (assets?.length() ?: 0)).map { assets!!.getJSONObject(it) }.firstOrNull { it.optString("name").endsWith(".apk") }
-            ?: return if (manual) EstadoAtualizacao.Erro("A versão $nome não tem um APK anexado.") else EstadoAtualizacao.Ocioso
+            ?: return if (manual) EstadoAtualizacao.Erro(tr("A versão {0} não tem um APK anexado.", nome)) else EstadoAtualizacao.Ocioso
         val digest = apk.optString("digest").takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:")
         return EstadoAtualizacao.Disponivel(VersaoNova(nome, j.optString("body").trim(), apk.optLong("size"), apk.getString("url"), digest))
     }
@@ -155,8 +156,8 @@ object Atualizador {
             File(c.cacheDir, "atualizacao").deleteRecursively()
             _estado.value = EstadoAtualizacao.Erro(
                 when (e) {
-                    is IOException -> "O download falhou: ${e.message ?: "sem conexão"}."
-                    else -> e.message ?: "Não deu para atualizar."
+                    is IOException -> tr("O download falhou: {0}.", e.message ?: tr("sem conexão"))
+                    else -> e.message ?: tr("Não deu para atualizar.")
                 },
                 v,
             )
@@ -171,7 +172,7 @@ object Atualizador {
         while (true) {
             con = abrir(url, "application/octet-stream")
             if (con.responseCode in 300..399 && saltos++ < 4) {
-                val para = con.getHeaderField("Location") ?: throw IOException("redirecionamento sem destino")
+                val para = con.getHeaderField("Location") ?: throw IOException(tr("redirecionamento sem destino"))
                 con.disconnect()
                 url = URL(URL(url), para).toString()
                 continue
@@ -206,22 +207,22 @@ object Atualizador {
 
     /** Tamanho, SHA-256 do release, pacote, assinatura e número da versão: tudo antes de abrir o instalador. */
     private fun conferir(c: Context, v: VersaoNova, apk: File) {
-        if (v.tamanho > 0 && apk.length() != v.tamanho) throw IOException("o arquivo veio incompleto")
+        if (v.tamanho > 0 && apk.length() != v.tamanho) throw IOException(tr("o arquivo veio incompleto"))
         v.sha256?.let { esperado ->
             val md = MessageDigest.getInstance("SHA-256")
             apk.inputStream().use { ent -> val b = ByteArray(64 * 1024); while (true) { val n = ent.read(b); if (n < 0) break; md.update(b, 0, n) } }
             val obtido = md.digest().joinToString("") { "%02x".format(it) }
-            if (!obtido.equals(esperado, ignoreCase = true)) throw IllegalStateException("O arquivo baixado não bate com o publicado. Tente de novo.")
+            if (!obtido.equals(esperado, ignoreCase = true)) throw IllegalStateException(tr("O arquivo baixado não bate com o publicado. Tente de novo."))
         }
         val pm = c.packageManager
         val novo = pm.getPackageArchiveInfo(apk.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
-            ?: throw IllegalStateException("O arquivo baixado não é um APK válido.")
-        if (novo.packageName != c.packageName) throw IllegalStateException("O APK do release é de outro app.")
+            ?: throw IllegalStateException(tr("O arquivo baixado não é um APK válido."))
+        if (novo.packageName != c.packageName) throw IllegalStateException(tr("O APK do release é de outro app."))
         val atual = pm.getPackageInfo(c.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
-        if (novo.longVersionCode <= atual.longVersionCode) throw IllegalStateException("O APK do release não é mais novo que o instalado.")
+        if (novo.longVersionCode <= atual.longVersionCode) throw IllegalStateException(tr("O APK do release não é mais novo que o instalado."))
         val a = atual.signingInfo?.apkContentsSigners?.map { it.toCharsString() }?.toSet()
         val n = novo.signingInfo?.apkContentsSigners?.map { it.toCharsString() }?.toSet()
-        if (a.isNullOrEmpty() || a != n) throw IllegalStateException("O APK foi assinado com outra chave e o Android não aceitaria a troca.")
+        if (a.isNullOrEmpty() || a != n) throw IllegalStateException(tr("O APK foi assinado com outra chave e o Android não aceitaria a troca."))
     }
 
     private fun instalar(c: Context, v: VersaoNova, apk: File) {
@@ -246,8 +247,8 @@ object Atualizador {
         when (status) {
             PackageInstaller.STATUS_SUCCESS -> _estado.value = EstadoAtualizacao.EmDia
             PackageInstaller.STATUS_FAILURE_ABORTED ->
-                _estado.value = if (v != null) EstadoAtualizacao.Disponivel(v, "Instalação cancelada.") else EstadoAtualizacao.Ocioso
-            else -> _estado.value = EstadoAtualizacao.Erro("O Android não instalou: ${mensagem ?: "erro $status"}.", v)
+                _estado.value = if (v != null) EstadoAtualizacao.Disponivel(v, tr("Instalação cancelada.")) else EstadoAtualizacao.Ocioso
+            else -> _estado.value = EstadoAtualizacao.Erro(tr("O Android não instalou: {0}.", mensagem ?: tr("erro {0}", status)), v)
         }
         File(c.cacheDir, "atualizacao").deleteRecursively()
     }

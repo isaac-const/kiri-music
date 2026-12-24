@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.tocador
 
+import com.isaacconst.kiri.idioma.tr
 import android.net.Uri
 import androidx.media3.common.C
 import androidx.annotation.OptIn
@@ -41,7 +42,7 @@ class FonteYt : DataSource {
 
     override fun open(dataSpec: DataSpec): Long {
         uri = dataSpec.uri
-        videoId = dataSpec.uri.host ?: error("Música sem ID")
+        videoId = dataSpec.uri.host ?: error(tr("Música sem ID"))
         posicao = dataSpec.position
         try {
             return abrir(dataSpec)

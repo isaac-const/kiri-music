@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.ui
 
+import com.isaacconst.kiri.idioma.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,7 +49,7 @@ import com.isaacconst.kiri.dados.TipoItem
  */
 @Composable
 fun SecaoYtView(secao: SecaoYt, aoAbrir: (ItemYt) -> Unit, destaque: Boolean = false, acao: (() -> Unit)? = null) {
-    if (secao.titulo.isNotBlank()) TituloSecao(secao.titulo, acao = acao?.let { { androidx.compose.material3.TextButton(onClick = it) { Text("Ver todos") } } })
+    if (secao.titulo.isNotBlank()) TituloSecao(secao.titulo, acao = acao?.let { { androidx.compose.material3.TextButton(onClick = it) { Text(tr("Ver todos")) } } })
     when {
         secao.itens.all { it.tipo == TipoItem.Musica } -> GradeMusicas(secao.itens, aoAbrir)
         destaque -> CarrosselItens(secao.itens, aoAbrir)
@@ -116,7 +117,7 @@ private fun CarrosselItens(itens: List<ItemYt>, aoAbrir: (ItemYt) -> Unit) {
         val aberto = if (info.maxSize > info.minSize) ((info.size / info.maxSize - 0.8f) / 0.2f).coerceIn(0f, 1f) else 1f
         Box(Modifier.fillMaxHeight().maskClip(RoundedCornerShape(28.dp)).clickable { aoAbrir(p) }) {
             Capa(p.capaUrl, 0, Modifier.fillMaxSize(), RoundedCornerShape(0.dp))
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = .72f))))
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.25f to Color.Transparent, 0.6f to Color.Black.copy(alpha = .62f), 1f to Color.Black.copy(alpha = .86f))))
             if (aberto > 0.05f) Column(Modifier.align(Alignment.BottomStart).padding(16.dp).graphicsLayer { alpha = aberto }) {
                 Text(p.titulo, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (p.subtitulo.isNotBlank()) Text(p.subtitulo, color = Color.White.copy(alpha = .92f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

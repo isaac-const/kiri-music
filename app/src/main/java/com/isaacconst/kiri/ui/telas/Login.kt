@@ -1,5 +1,7 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.idioma.tr
+import com.isaacconst.kiri.ui.Esperando
 import android.annotation.SuppressLint
 import android.webkit.CookieManager
 import android.webkit.WebView
@@ -40,7 +42,7 @@ fun TelaLogin(aoVoltar: () -> Unit, aoEntrar: (cookie: String, pronto: (Boolean)
     var validando by remember { mutableStateOf(false) }
     BackHandler { if (web?.canGoBack() == true) web?.goBack() else aoVoltar() }
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
-        CabecalhoVoltar(aoVoltar, "Entrar no YouTube Music")
+        CabecalhoVoltar(aoVoltar, tr("Entrar no YouTube Music"))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
@@ -64,10 +66,7 @@ fun TelaLogin(aoVoltar: () -> Unit, aoEntrar: (cookie: String, pronto: (Boolean)
                 },
             )
             if (validando) Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).padding(24.dp), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator()
-                    Text("Conectando sua conta", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyLarge)
-                }
+                Esperando(texto = tr("Conectando sua conta"))
             }
         }
     }

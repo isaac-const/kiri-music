@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.tocador
 
+import com.isaacconst.kiri.idioma.tr
 import android.app.PendingIntent
 import android.content.Intent
 import android.widget.Toast
@@ -85,7 +86,7 @@ class ServicoTocador : MediaLibraryService() {
     private fun botaoCurtir(p: Player): CommandButton {
         val curtida = p.currentMediaItem?.mediaId in Ponte.curtidas.value
         return CommandButton.Builder(if (curtida) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED)
-            .setDisplayName(if (curtida) "Descurtir" else "Curtir")
+            .setDisplayName(if (curtida) tr("Descurtir") else tr("Curtir"))
             .setSessionCommand(CURTIR)
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()
@@ -260,7 +261,7 @@ class ServicoTocador : MediaLibraryService() {
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                mistura?.cancelar("erro no tocador")
+                mistura?.cancelar(tr("erro no tocador"))
                 avisarFalha(player.currentMediaItem?.mediaMetadata?.title, error)
                 // Pula a música que falhou, mas para depois de 3 seguidas (provavelmente sem internet).
                 if (!ajustes.pularErro || ++errosSeguidos > 3 || !player.hasNextMediaItem()) return
@@ -280,6 +281,8 @@ class ServicoTocador : MediaLibraryService() {
         escopo.launch {
             RepositorioAjustes(this@ServicoTocador).ajustes.collect { a ->
                 ajustes = a
+                // O idioma vale também para o widget.
+                atualizarWidget()
                 configurar(player)
                 aplicarVolume(player)
                 aplicarEq(player)
@@ -349,10 +352,10 @@ class ServicoTocador : MediaLibraryService() {
     /** Diz por que a música foi pulada: sem isso ela só passa para a próxima, em silêncio. */
     private fun avisarFalha(titulo: CharSequence?, erro: PlaybackException) {
         val raiz = generateSequence<Throwable>(erro) { it.cause }.last()
-        val motivo = if (raiz is java.net.UnknownHostException) "sem conexão"
+        val motivo = if (raiz is java.net.UnknownHostException) tr("sem conexão")
         else raiz.message?.lineSequence()?.firstOrNull()?.take(80)?.takeIf { it.isNotBlank() } ?: erro.errorCodeName
-        val nome = titulo?.toString()?.let { if (it.length > 30) it.take(29) + "…" else it } ?: "a música"
-        Toast.makeText(this, "Não deu para tocar $nome: $motivo", Toast.LENGTH_LONG).show()
+        val nome = titulo?.toString()?.let { if (it.length > 30) it.take(29) + "…" else it } ?: tr("a música")
+        Toast.makeText(this, tr("Não deu para tocar {0}: {1}", nome, motivo), Toast.LENGTH_LONG).show()
     }
 
     private fun resolver(item: MediaItem): MediaItem {

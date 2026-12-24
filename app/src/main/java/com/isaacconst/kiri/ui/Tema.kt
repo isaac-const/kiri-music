@@ -7,8 +7,11 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import com.isaacconst.kiri.dados.Ajustes
+import com.isaacconst.kiri.dados.CorFixa
 import com.isaacconst.kiri.dados.Intensidade
 import com.isaacconst.kiri.dados.Tema
 import com.materialkolor.DynamicMaterialExpressiveTheme
@@ -52,9 +55,17 @@ data class Paleta(val principal: Color, val acento: Color? = null) {
  * fundos e cartões quase cinza; assim eles ficam com o tom da capa e o app todo muda com ela, não só os botões.
  */
 private fun Color.neutra(forca: Float): Color {
-    val h = FloatArray(3)
-    android.graphics.Color.colorToHSV(toArgb(), h)
-    return Color.hsv(h[0], minOf(h[1], .45f) * forca, .5f)
+    val maior = maxOf(red, green, blue)
+    val menor = minOf(red, green, blue)
+    val d = maior - menor
+    val matiz = when {
+        d == 0f -> 0f
+        maior == red -> 60f * (((green - blue) / d + 6f) % 6f)
+        maior == green -> 60f * ((blue - red) / d + 2f)
+        else -> 60f * ((red - green) / d + 4f)
+    }
+    val saturacao = if (maior == 0f) 0f else d / maior
+    return Color.hsv(matiz.coerceIn(0f, 359.9f), minOf(saturacao, .45f) * forca, .5f)
 }
 
 /** Neutros tingidos só no estilo Fiel; os outros estilos mantêm os fundos discretos do Material You. */
@@ -62,14 +73,42 @@ fun Paleta.neutro(ajustes: Ajustes): Color? = if (ajustes.intensidade == Intensi
 fun Paleta.neutroVariante(ajustes: Ajustes): Color? = if (ajustes.intensidade == Intensidade.Fiel) principal.neutra(.6f) else null
 
 @Composable
-fun Paleta.esquema(ajustes: Ajustes, escuro: Boolean = ajustes.escuro()): ColorScheme = dynamicColorScheme(
+fun Paleta.esquema(ajustes: Ajustes, escuro: Boolean = ajustes.escuro()): ColorScheme = esquemaDe(ajustes, escuro)
+
+/** O mesmo esquema, fora do Compose: o teste de contraste mede as cores que o app usa de verdade. */
+fun Paleta.esquemaDe(ajustes: Ajustes, escuro: Boolean): ColorScheme = dynamicColorScheme(
     seedColor = principal, isDark = escuro, tertiary = acento,
-    neutral = neutro(ajustes), neutralVariant = neutroVariante(ajustes), contrastLevel = ajustes.intensidade.contraste(),
+    neutral = neutro(ajustes), neutralVariant = neutroVariante(ajustes), contrastLevel = ajustes.contraste(),
     style = ajustes.intensidade.estilo(), specVersion = ColorSpec.SpecVersion.SPEC_2021,
 )
 
+/** Razão de contraste do WCAG entre duas cores opacas (de 1 a 21). */
+fun contraste(a: Color, b: Color): Float {
+    val x = a.luminance()
+    val y = b.luminance()
+    return (maxOf(x, y) + .05f) / (minOf(x, y) + .05f)
+}
+
+/** Tom do topo do player: o mais forte possível que ainda deixa o texto de apoio legível sobre ele. */
+fun ColorScheme.topoTingido(): Color {
+    var alfa = .55f
+    while (alfa > 0f) {
+        val cor = primaryContainer.copy(alpha = alfa).compositeOver(surface)
+        if (contraste(onSurfaceVariant, cor) >= 4.6f && contraste(onSurface, cor) >= 4.6f) return cor
+        alfa -= .05f
+    }
+    return surface
+}
+
 /** O estilo Fiel escolhe cores de texto no limite de 4,5:1; um pouco mais de contraste deixa tudo legível sem apagar o tom. */
-fun Intensidade.contraste(): Double = if (this == Intensidade.Fiel) 0.35 else 0.0
+fun Ajustes.contraste(): Double = when {
+    altoContraste -> 1.0
+    intensidade == Intensidade.Fiel -> 0.35
+    else -> 0.0
+}
+
+/** A cor usada quando a da música está desligada: uma das prontas ou a que a pessoa escolheu. */
+fun Ajustes.sementeFixa(): Color = if (corFixa == CorFixa.Propria) Color(corPropria) else corFixa.semente
 
 @Composable
 fun Ajustes.escuro(): Boolean = when (tema) {
@@ -87,7 +126,7 @@ fun KiriTema(ajustes: Ajustes, paleta: Paleta, conteudo: @Composable () -> Unit)
         tertiary = paleta.acento,
         neutral = paleta.neutro(ajustes),
         neutralVariant = paleta.neutroVariante(ajustes),
-        contrastLevel = ajustes.intensidade.contraste(),
+        contrastLevel = ajustes.contraste(),
         isDark = ajustes.escuro(),
         isAmoled = ajustes.pretoTotal,
         style = ajustes.intensidade.estilo(),

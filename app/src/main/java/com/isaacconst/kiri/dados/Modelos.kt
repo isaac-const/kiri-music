@@ -1,5 +1,7 @@
 package com.isaacconst.kiri.dados
 
+import com.isaacconst.kiri.idioma.tr
+import com.isaacconst.kiri.idioma.txt
 import androidx.annotation.DrawableRes
 
 /** Uma linha da letra sincronizada: o texto original, a leitura em romaji e a tradução. */
@@ -47,7 +49,11 @@ data class Musica(
 }
 
 /** De onde vem a playlist: aparece como selo no canto da capa na Biblioteca. */
-enum class Origem(val rotulo: String) { YtMusic("YT Music"), NoApp("No app"), Baixada("Baixada") }
+enum class Origem(private val pt: String) {
+    YtMusic("YT Music"), NoApp(txt("No app")), Baixada(txt("Baixada"));
+
+    val rotulo: String get() = tr(pt)
+}
 
 data class Playlist(
     val nome: String,
@@ -86,7 +92,8 @@ data class ItemYt(
     val musica: Musica? = null,
 )
 
-data class SecaoYt(val titulo: String, val itens: List<ItemYt>)
+/** [maisId]: a playlist com a lista completa, quando a seção mostra só o começo. */
+data class SecaoYt(val titulo: String, val itens: List<ItemYt>, val maisId: String? = null)
 data class Clima(val titulo: String, val id: String, val params: String?, val cor: Long?)
 data class GrupoClimas(val titulo: String, val itens: List<Clima>)
 data class ChipYt(val titulo: String, val params: String?)

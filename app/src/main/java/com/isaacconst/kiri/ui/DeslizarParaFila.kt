@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.ui
 
+import com.isaacconst.kiri.idioma.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,7 +43,7 @@ fun DeslizarParaFila(m: Musica, ligado: Boolean = true, conteudo: @Composable ()
             if (estado.dismissDirection == SwipeToDismissBoxValue.StartToEnd) Box(
                 Modifier.fillMaxSize().padding(horizontal = 4.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 24.dp),
                 contentAlignment = Alignment.CenterStart,
-            ) { Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, "Adicionar ao fim da fila", tint = MaterialTheme.colorScheme.onPrimaryContainer) }
+            ) { Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, tr("Adicionar ao fim da fila"), tint = MaterialTheme.colorScheme.onPrimaryContainer) }
         },
     ) { conteudo() }
 }

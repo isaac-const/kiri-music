@@ -6,10 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- English and Spanish, chosen in Settings (or following the phone). Lyrics translation, YouTube Music pages and the widget follow it.
+- Artist page: Play and Shuffle buttons.
+- Player: four button styles and five progress line styles.
+- A color of your own, picked with sliders or a hex code.
+- A High contrast switch.
+- The mascot is animated on loading, search, error, offline, empty and up-to-date screens.
 - A notice says why a song could not be played.
 - Discover: pills set how little known the artists are (up to 100 thousand, 1, 5 or 20 million views per song), and a filters panel picks which favorite artists the list is based on.
 
 ### Fixed
+- Text at the top of the player and on already sung lyric lines could be hard to read with some cover colors.
+- Home, Explore, Library, artist and history screens: scrolled text passed under the status bar clock.
 - New songs could all be skipped until the app was force stopped. It now renews its connection to YouTube by itself when a song fails.
 - Playlists and Discover: scrolled text passed under the status bar clock.
 - Discover, lesser-known artists: it brought popular songs. An artist now only enters if none of their top songs passes 5 million views.

@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.tocador
 
+import com.isaacconst.kiri.idioma.tr
 import android.content.Context
 import com.isaacconst.kiri.dados.Armazem
 import com.isaacconst.kiri.dados.Musica
@@ -27,9 +28,9 @@ object Baixador {
     private fun pasta(ctx: Context) = File(ctx.filesDir, "baixadas").apply { mkdirs() }
 
     suspend fun baixar(ctx: Context, m: Musica): Result<Musica> {
-        val video = m.videoId ?: return Result.failure(IllegalArgumentException("Só músicas do YouTube Music"))
+        val video = m.videoId ?: return Result.failure(IllegalArgumentException(tr("Só músicas do YouTube Music")))
         Armazem.baixada(video)?.let { return Result.success(it) }
-        if (m.id in _progresso.value) return Result.failure(IllegalStateException("Já está baixando"))
+        if (m.id in _progresso.value) return Result.failure(IllegalStateException(tr("Já está baixando")))
         _progresso.update { it + (m.id to 0f) }
         return try {
             vagas.withPermit { Result.success(baixarAgora(ctx, m, video)) }
@@ -42,7 +43,7 @@ object Baixador {
 
     private suspend fun baixarAgora(ctx: Context, m: Musica, video: String): Musica = withContext(Dispatchers.IO) {
         val s = Extrator.resolver(video)
-        val total = s.contentLengthBytes ?: error("Tamanho desconhecido")
+        val total = s.contentLengthBytes ?: error(tr("Tamanho desconhecido"))
         val ext = if (s.mimeType?.contains("webm") == true) "webm" else "m4a"
         val destino = File(pasta(ctx), "$video.$ext")
         val parcial = File(pasta(ctx), "$video.part")
@@ -57,7 +58,7 @@ object Baixador {
                     setRequestProperty("Range", "bytes=$pos-$fim")
                 }
                 try {
-                    if (con.responseCode !in 200..299) error("Resposta ${con.responseCode}")
+                    if (con.responseCode !in 200..299) error(tr("Resposta {0}", con.responseCode))
                     con.inputStream.use { ent ->
                         while (true) {
                             val n = ent.read(buf)
@@ -74,8 +75,8 @@ object Baixador {
             // Grava no disco antes de marcar como pronta: se o aparelho desligar, não fica um arquivo vazio.
             saida.fd.sync()
         }
-        if (parcial.length() != total) { parcial.delete(); error("Download incompleto") }
-        if (!parcial.renameTo(destino)) error("Não deu para salvar o arquivo")
+        if (parcial.length() != total) { parcial.delete(); error(tr("Download incompleto")) }
+        if (!parcial.renameTo(destino)) error(tr("Não deu para salvar o arquivo"))
         // Capa local, para aparecer sem internet.
         val capa = m.capaUrl?.let { url ->
             runCatching {

@@ -1,5 +1,8 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.idioma.tr
+import com.isaacconst.kiri.ui.HumorMascote
+import com.isaacconst.kiri.ui.Esperando
 import android.graphics.Bitmap
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -205,14 +208,14 @@ fun TelaLetras(
                 },
             ) {
                 Row(Modifier.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = aoFechar) { Icon(Icons.Rounded.KeyboardArrowDown, "Voltar para a música") }
+                    IconButton(onClick = aoFechar) { Icon(Icons.Rounded.KeyboardArrowDown, tr("Voltar para a música")) }
                     Spacer(Modifier.weight(1f))
                     SingleChoiceSegmentedButtonRow(Modifier.width(220.dp)) {
-                        SegmentedButton(false, aoFechar, SegmentedButtonDefaults.itemShape(0, 2), icon = {}, label = { Text("Música") })
-                        SegmentedButton(true, {}, SegmentedButtonDefaults.itemShape(1, 2), icon = {}, label = { Text("Letra") })
+                        SegmentedButton(false, aoFechar, SegmentedButtonDefaults.itemShape(0, 2), icon = {}, label = { Text(tr("Música")) })
+                        SegmentedButton(true, {}, SegmentedButtonDefaults.itemShape(1, 2), icon = {}, label = { Text(tr("Letra")) })
                     }
                     Spacer(Modifier.weight(1f))
-                    IconButton(onClick = { opcoes = true }) { Icon(Icons.Rounded.Tune, "Opções da letra") }
+                    IconButton(onClick = { opcoes = true }) { Icon(Icons.Rounded.Tune, tr("Opções da letra")) }
                 }
                 Row(Modifier.padding(start = 20.dp, end = 12.dp, top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Capa(musica, Modifier.size(44.dp), RoundedCornerShape(12.dp))
@@ -221,7 +224,7 @@ fun TelaLetras(
                         NomeDoArtista(musica, aoArtista, cor = c.onSurfaceVariant)
                     }
                     FilledTonalIconButton(onClick = aoTocarPausar, Modifier.size(48.dp)) {
-                        Icon(if (estado.tocando) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (estado.tocando) "Pausar" else "Tocar")
+                        Icon(if (estado.tocando) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (estado.tocando) tr("Pausar") else tr("Tocar"))
                     }
                 }
                 LinearProgressIndicator(
@@ -230,19 +233,14 @@ fun TelaLetras(
                 )
             }
             if (escolhidas.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (escolhidas.size == 1) "1 linha" else "${escolhidas.size} linhas", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                TextButton(onClick = { escolhidas.clear() }, Modifier.heightIn(min = 48.dp)) { Text("Cancelar") }
-                Button(onClick = { cartao = true }, Modifier.heightIn(min = 48.dp)) { Icon(Icons.Rounded.Share, null, Modifier.size(18.dp)); Text("Compartilhar", Modifier.padding(start = 6.dp)) }
+                Text(if (escolhidas.size == 1) tr("1 linha") else tr("{0} linhas", escolhidas.size), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                TextButton(onClick = { escolhidas.clear() }, Modifier.heightIn(min = 48.dp)) { Text(tr("Cancelar")) }
+                Button(onClick = { cartao = true }, Modifier.heightIn(min = 48.dp)) { Icon(Icons.Rounded.Share, null, Modifier.size(18.dp)); Text(tr("Compartilhar"), Modifier.padding(start = 6.dp)) }
             }
             if (musica.letra.isEmpty() && info?.buscando == true) {
-                Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator()
-                        Text("Procurando a letra", Modifier.padding(top = 12.dp), color = c.onSurfaceVariant)
-                    }
-                }
+                Esperando(Modifier.padding(top = 24.dp), tr("Procurando a letra"), HumorMascote.Procurando)
             } else if (musica.letra.isEmpty()) {
-                Vazio("Sem letra sincronizada", "Nenhuma letra sincronizada encontrada para esta música.")
+                Vazio(tr("Sem letra sincronizada"), tr("Nenhuma letra sincronizada encontrada para esta música."), HumorMascote.Confuso)
             } else BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 val folgaInferior = maxHeight * 0.62f
                 LazyColumn(
@@ -253,7 +251,6 @@ fun TelaLetras(
                 ) {
                     itemsIndexed(musica.letra, key = { i, _ -> i }) { i, l ->
                         val agora = i == atual
-                        val passou = i < atual
                         // Um só valor guia tamanho e cor, então só a linha que muda de estado é redesenhada.
                         val foco by animateFloatAsState(if (agora) 1f else 0f, tween(320, easing = EaseOutCubic), label = "foco")
                         val romajiGrande = ajustes.modoLetra == ModoLetra.RomajiGrande
@@ -265,9 +262,9 @@ fun TelaLetras(
                             else -> l.romaji
                         }
                         val marcada = i in escolhidas
-                        val apagada = if (passou) 0.72f else 1f
-                        val corPrincipal = lerp(c.onSurfaceVariant, c.onSurface, foco).copy(alpha = apagada + (1f - apagada) * foco)
-                        val corApoio = lerp(c.onSurfaceVariant, c.primary, foco).copy(alpha = apagada + (1f - apagada) * foco)
+                        // Sem transparência nas outras linhas: apagadas demais, elas não se liam.
+                        val corPrincipal = lerp(c.onSurfaceVariant, c.onSurface, foco)
+                        val corApoio = lerp(c.onSurfaceVariant, c.primary, foco)
                         Column(
                             Modifier.fillMaxWidth()
                                 .padding(end = (maxWidth - 52.dp) * (ESCALA_FOCO / (1f + ESCALA_FOCO)))
@@ -279,7 +276,7 @@ fun TelaLetras(
                                 .combinedClickable(
                                     interactionSource = null, indication = null,
                                     onLongClick = { if (marcada) escolhidas.remove(i) else if (escolhidas.size < 4) escolhidas.add(i) },
-                                    onLongClickLabel = "Escolher para compartilhar",
+                                    onLongClickLabel = tr("Escolher para compartilhar"),
                                 ) {
                                     when {
                                         escolhidas.isEmpty() -> aoBuscarMs(l.inicioMs)
@@ -322,9 +319,9 @@ private fun OpcoesLetra(
     val c = MaterialTheme.colorScheme
     ModalBottomSheet(onDismissRequest = aoFechar) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 24.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            Text("Letra", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(tr("Letra"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             // Só músicas em japonês têm romaji: nas outras esta escolha nem aparece.
-            if (japones) Secao("Texto grande") {
+            if (japones) Secao(tr("Texto grande")) {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     ModoLetra.entries.forEachIndexed { i, m ->
                         SegmentedButton(
@@ -335,28 +332,28 @@ private fun OpcoesLetra(
                 }
             }
             Row(Modifier.fillMaxWidth().toggleable(ajustes.traducao, role = Role.Switch) { v -> aoMudarAjustes { it.copy(traducao = v) } }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (info?.traduzindo == true) "Tradução (traduzindo)" else "Tradução em português", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                Text(if (info?.traduzindo == true) tr("Tradução (traduzindo)") else tr("Tradução em português"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                 Switch(ajustes.traducao, null)
             }
-            Secao("Tamanho") {
+            Secao(tr("Tamanho")) {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    listOf("Pequeno", "Médio", "Grande").forEachIndexed { i, nome ->
+                    listOf(tr("Pequeno"), tr("Médio"), tr("Grande")).forEachIndexed { i, nome ->
                         SegmentedButton(selected = tamanho == i, onClick = { aoTamanho(i) }, shape = SegmentedButtonDefaults.itemShape(i, 3), modifier = Modifier.heightIn(min = 48.dp)) { Text(nome) }
                     }
                 }
             }
-            Secao("Sincronia") {
+            Secao(tr("Sincronia")) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalIconButton(onClick = { aoAtraso(-100) }, Modifier.size(48.dp)) { Icon(Icons.Rounded.Remove, "Letra 0,1 s antes") }
+                    FilledTonalIconButton(onClick = { aoAtraso(-100) }, Modifier.size(48.dp)) { Icon(Icons.Rounded.Remove, tr("Letra 0,1 s antes")) }
                     Text(
-                        if (atrasoMs == 0L) "No tempo certo" else "%+.1f s".format(atrasoMs / 1000f).replace('.', ','),
+                        if (atrasoMs == 0L) tr("No tempo certo") else "%+.1f s".format(atrasoMs / 1000f).replace('.', ','),
                         Modifier.widthIn(min = 130.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall,
                     )
-                    FilledTonalIconButton(onClick = { aoAtraso(100) }, Modifier.size(48.dp)) { Icon(Icons.Rounded.Add, "Letra 0,1 s depois") }
+                    FilledTonalIconButton(onClick = { aoAtraso(100) }, Modifier.size(48.dp)) { Icon(Icons.Rounded.Add, tr("Letra 0,1 s depois")) }
                 }
             }
             val fontes = info?.fontes.orEmpty()
-            if (fontes.size > 1) Secao("De onde vem a letra") {
+            if (fontes.size > 1) Secao(tr("De onde vem a letra")) {
                 Column {
                     fontes.forEach { f ->
                         Row(
@@ -408,13 +405,13 @@ private fun FolhaCartaoLetra(musica: Musica, linhas: List<LinhaLetra>, ajustes: 
                         Column(Modifier.padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             linhas.forEach { l ->
                                 Column {
-                                    if (l.romaji.isNotBlank() && ajustes.modoLetra != ModoLetra.RomajiGrande) Text(l.romaji, style = MaterialTheme.typography.titleSmall, color = texto.copy(alpha = .85f))
+                                    if (l.romaji.isNotBlank() && ajustes.modoLetra != ModoLetra.RomajiGrande) Text(l.romaji, style = MaterialTheme.typography.titleSmall)
                                     Text(
                                         if (ajustes.modoLetra == ModoLetra.RomajiGrande) l.romaji.ifBlank { l.kana } else l.kana,
                                         style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold,
                                     )
-                                    if (ajustes.modoLetra == ModoLetra.RomajiGrande && l.romaji.isNotBlank()) Text(l.kana, style = MaterialTheme.typography.titleSmall, color = texto.copy(alpha = .85f))
-                                    if (ajustes.traducao && l.traducao.isNotBlank()) Text(l.traducao, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium, color = texto.copy(alpha = .85f))
+                                    if (ajustes.modoLetra == ModoLetra.RomajiGrande && l.romaji.isNotBlank()) Text(l.kana, style = MaterialTheme.typography.titleSmall)
+                                    if (ajustes.traducao && l.traducao.isNotBlank()) Text(l.traducao, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium)
                                 }
                             }
                         }
@@ -423,13 +420,13 @@ private fun FolhaCartaoLetra(musica: Musica, linhas: List<LinhaLetra>, ajustes: 
                 }
             }
             Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Cor", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                Text(tr("Cor"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                 estilos.forEachIndexed { k, (fundo, _) ->
                     Box(
                         Modifier.size(48.dp).clip(CircleShape).background(fundo)
                             .then(if (k == estilo) Modifier.border(3.dp, c.onSurface, CircleShape) else Modifier.border(1.dp, c.outline, CircleShape))
-                            .clickable(onClickLabel = "Usar esta cor") { estilo = k }
-                            .semantics { selected = k == estilo; contentDescription = "Cor ${k + 1}" },
+                            .clickable(onClickLabel = tr("Usar esta cor")) { estilo = k }
+                            .semantics { selected = k == estilo; contentDescription = tr("Cor {0}", k + 1) },
                     )
                 }
             }
@@ -438,14 +435,14 @@ private fun FolhaCartaoLetra(musica: Musica, linhas: List<LinhaLetra>, ajustes: 
                     if (gerando) return@Button
                     gerando = true
                     escopo.launch {
-                        runCatching { compartilharImagem(ctx, camada.toImageBitmap().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false), "Compartilhar letra", "letra.png") }
+                        runCatching { compartilharImagem(ctx, camada.toImageBitmap().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false), tr("Compartilhar letra"), "letra.png") }
                         gerando = false
                     }
                 },
                 Modifier.padding(top = 16.dp).fillMaxWidth().heightIn(min = 52.dp),
             ) {
                 if (gerando) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = c.onPrimary)
-                else { Icon(Icons.Rounded.Share, null); Text("Compartilhar imagem", Modifier.padding(start = 8.dp)) }
+                else { Icon(Icons.Rounded.Share, null); Text(tr("Compartilhar imagem"), Modifier.padding(start = 8.dp)) }
             }
         }
     }

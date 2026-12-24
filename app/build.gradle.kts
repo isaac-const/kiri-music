@@ -43,6 +43,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true; buildConfig = true }
+    // Os testes esperam textos e números em português, seja qual for o idioma de quem roda.
+    testOptions { unitTests.all { it.systemProperty("user.language", "pt"); it.systemProperty("user.country", "BR") } }
     packaging { resources { excludes += setOf("META-INF/CONTRIBUTORS.md", "META-INF/LICENSE.md", "META-INF/NOTICE.md") } }
 }
 

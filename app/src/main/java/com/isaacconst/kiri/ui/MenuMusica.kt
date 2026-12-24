@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.ui
 
+import com.isaacconst.kiri.idioma.tr
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -110,29 +111,29 @@ fun MenuMusica(
             HorizontalDivider(Modifier.padding(top = 12.dp, bottom = 4.dp))
             if (m.id.startsWith(Jukebox.PREFIXO_ID)) {
                 // O item do Jukebox não é uma música que se possa enfileirar, baixar ou guardar: só volta para a tela dele.
-                Opcao(Icons.Rounded.AllInclusive, "Abrir o Jukebox infinito") { aoFechar(); acoes.jukebox(m) }
+                Opcao(Icons.Rounded.AllInclusive, tr("Abrir o Jukebox infinito")) { aoFechar(); acoes.jukebox(m) }
                 return@Column
             }
             if (canvas != null && m.videoId != null) Opcao(
-                if (canvas) Icons.Rounded.VideocamOff else Icons.Rounded.Videocam, if (canvas) "Desligar o canvas" else "Ligar o canvas",
+                if (canvas) Icons.Rounded.VideocamOff else Icons.Rounded.Videocam, if (canvas) tr("Desligar o canvas") else tr("Ligar o canvas"),
             ) { aoCanvas(!canvas); aoFechar() }
-            Opcao(Icons.AutoMirrored.Rounded.QueueMusic, "Tocar depois da atual") { acoes.tocarDepois(listOf(m)); aoFechar() }
-            Opcao(Icons.AutoMirrored.Rounded.PlaylistPlay, "Adicionar ao fim da fila") { acoes.porNaFila(listOf(m)); aoFechar() }
-            if (m.videoId != null) Opcao(Icons.Rounded.Sensors, "Tocar o rádio da música") { acoes.radio(m); aoFechar() }
-            if (m.tocavel) Opcao(Icons.Rounded.AllInclusive, "Jukebox infinito") { aoFechar(); acoes.jukebox(m) }
-            Opcao(Icons.AutoMirrored.Rounded.PlaylistAdd, "Adicionar a uma playlist") { aoFechar(); acoes.escolherPlaylist(listOf(m)) }
-            if (podeSelecionar) Opcao(Icons.Rounded.Checklist, "Selecionar várias") { aoFechar(); acoes.selecionar(m) }
-            if (playlistAtual != null) Opcao(Icons.Rounded.RemoveCircleOutline, "Remover desta playlist") { acoes.remover(playlistAtual, listOf(m)); aoFechar() }
+            Opcao(Icons.AutoMirrored.Rounded.QueueMusic, tr("Tocar depois da atual")) { acoes.tocarDepois(listOf(m)); aoFechar() }
+            Opcao(Icons.AutoMirrored.Rounded.PlaylistPlay, tr("Adicionar ao fim da fila")) { acoes.porNaFila(listOf(m)); aoFechar() }
+            if (m.videoId != null) Opcao(Icons.Rounded.Sensors, tr("Tocar o rádio da música")) { acoes.radio(m); aoFechar() }
+            if (m.tocavel) Opcao(Icons.Rounded.AllInclusive, tr("Jukebox infinito")) { aoFechar(); acoes.jukebox(m) }
+            Opcao(Icons.AutoMirrored.Rounded.PlaylistAdd, tr("Adicionar a uma playlist")) { aoFechar(); acoes.escolherPlaylist(listOf(m)) }
+            if (podeSelecionar) Opcao(Icons.Rounded.Checklist, tr("Selecionar várias")) { aoFechar(); acoes.selecionar(m) }
+            if (playlistAtual != null) Opcao(Icons.Rounded.RemoveCircleOutline, tr("Remover desta playlist")) { acoes.remover(playlistAtual, listOf(m)); aoFechar() }
             if (m.videoId != null) {
-                Opcao(Icons.Rounded.Person, "Ver o artista") { aoFechar(); acoes.verArtista(m) }
-                Opcao(Icons.Rounded.Share, "Compartilhar") { aoFechar(); acoes.compartilhar(m) }
+                Opcao(Icons.Rounded.Person, tr("Ver o artista")) { aoFechar(); acoes.verArtista(m) }
+                Opcao(Icons.Rounded.Share, tr("Compartilhar")) { aoFechar(); acoes.compartilhar(m) }
                 when {
                     progresso != null -> Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-                        Text("Baixando, ${(progresso * 100).toInt()}%", style = MaterialTheme.typography.bodyLarge)
+                        Text(tr("Baixando, {0}%", (progresso * 100).toInt()), style = MaterialTheme.typography.bodyLarge)
                         LinearProgressIndicator(progress = { progresso }, Modifier.fillMaxWidth().padding(top = 8.dp))
                     }
-                    baixada -> Opcao(Icons.Rounded.Delete, "Apagar o download") { acoes.apagarDownload(m); aoFechar() }
-                    else -> Opcao(Icons.Rounded.Download, "Baixar para ouvir sem internet") { acoes.baixar(listOf(m)); aoFechar() }
+                    baixada -> Opcao(Icons.Rounded.Delete, tr("Apagar o download")) { acoes.apagarDownload(m); aoFechar() }
+                    else -> Opcao(Icons.Rounded.Download, tr("Baixar para ouvir sem internet")) { acoes.baixar(listOf(m)); aoFechar() }
                 }
             }
         }
@@ -145,7 +146,7 @@ fun MenuMusica(
 fun EscolherArtista(artistas: List<ArtistaRef>, aoEscolher: (ArtistaRef) -> Unit, aoFechar: () -> Unit) {
     ModalBottomSheet(onDismissRequest = aoFechar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp).verticalScroll(rememberScrollState())) {
-            Text("Ver qual artista?", Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(tr("Ver qual artista?"), Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             artistas.forEach { a -> Opcao(Icons.Rounded.Person, a.nome) { aoFechar(); aoEscolher(a) } }
         }
     }
@@ -162,27 +163,27 @@ fun EscolherPlaylist(
     ModalBottomSheet(onDismissRequest = aoFechar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp).verticalScroll(rememberScrollState())) {
             Text(
-                if (ms.size == 1) "Adicionar ${ms[0].titulo} a" else "Adicionar ${qtd(ms.size)} a",
+                if (ms.size == 1) tr("Adicionar {0} a", ms[0].titulo) else tr("Adicionar {0} a", qtd(ms.size)),
                 Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
             )
-            Opcao(Icons.Rounded.Add, "Nova playlist") { criando = true }
-            if (playlistsYt.isNotEmpty() && playlists.isNotEmpty()) Rotulo("No app")
+            Opcao(Icons.Rounded.Add, tr("Nova playlist")) { criando = true }
+            if (playlistsYt.isNotEmpty() && playlists.isNotEmpty()) Rotulo(tr("No app"))
             playlists.forEach { p ->
                 val ids = p.musicas.map { it.id }.toSet()
                 val faltam = ms.count { it.id !in ids }
                 Opcao(
                     Icons.AutoMirrored.Rounded.QueueMusic, p.nome,
-                    detalhe = if (faltam == 0) "Já estão nela" else qtd(p.musicas.size), enabled = faltam > 0,
+                    detalhe = if (faltam == 0) tr("Já estão nela") else qtd(p.musicas.size), enabled = faltam > 0,
                 ) { aoEscolher(p); aoFechar() }
             }
             if (playlistsYt.isNotEmpty()) {
                 // Só músicas do YouTube Music entram nas playlists da conta; as do aparelho ficam de fora.
                 val podem = ms.any { it.videoId != null }
-                Rotulo("No YouTube Music")
+                Rotulo(tr("No YouTube Music"))
                 playlistsYt.forEach { p ->
                     Opcao(
                         Icons.AutoMirrored.Rounded.QueueMusic, p.nome,
-                        detalhe = if (podem) null else "Só músicas do YouTube Music", enabled = podem,
+                        detalhe = if (podem) null else tr("Só músicas do YouTube Music"), enabled = podem,
                     ) { aoEscolherYt(p); aoFechar() }
                 }
             }
@@ -208,21 +209,21 @@ fun BarraSelecao(
     Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer, shadowElevation = 6.dp) {
         Column(Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = sel::sair) { Icon(Icons.Rounded.Close, "Sair da seleção") }
+                IconButton(onClick = sel::sair) { Icon(Icons.Rounded.Close, tr("Sair da seleção")) }
                 Text(
-                    if (sel.itens.isEmpty()) "Toque nas músicas" else if (sel.itens.size == 1) "1 selecionada" else "${sel.itens.size} selecionadas",
+                    if (sel.itens.isEmpty()) tr("Toque nas músicas") else if (sel.itens.size == 1) tr("1 selecionada") else tr("{0} selecionadas", sel.itens.size),
                     Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                 )
                 if (sel.lista.isNotEmpty()) TextButton(onClick = sel::todas, Modifier.heightIn(min = 48.dp)) {
-                    Text(if (sel.todasMarcadas) "Nenhuma" else "Todas")
+                    Text(if (sel.todasMarcadas) tr("Nenhuma") else tr("Todas"))
                 }
             }
             val ativo = sel.itens.isNotEmpty()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                AcaoBarra(Icons.AutoMirrored.Rounded.PlaylistAdd, "Playlist", ativo, aoAdicionar)
-                AcaoBarra(Icons.AutoMirrored.Rounded.QueueMusic, "Tocar depois", ativo, aoTocarDepois)
-                AcaoBarra(Icons.Rounded.Download, "Baixar", ativo && sel.itens.any { it.videoId != null }, aoBaixar)
-                if (emPlaylistDoApp) AcaoBarra(Icons.Rounded.RemoveCircleOutline, "Remover", ativo, aoRemover)
+                AcaoBarra(Icons.AutoMirrored.Rounded.PlaylistAdd, tr("Playlist"), ativo, aoAdicionar)
+                AcaoBarra(Icons.AutoMirrored.Rounded.QueueMusic, tr("Tocar depois"), ativo, aoTocarDepois)
+                AcaoBarra(Icons.Rounded.Download, tr("Baixar"), ativo && sel.itens.any { it.videoId != null }, aoBaixar)
+                if (emPlaylistDoApp) AcaoBarra(Icons.Rounded.RemoveCircleOutline, tr("Remover"), ativo, aoRemover)
             }
         }
     }
@@ -240,7 +241,7 @@ private fun AcaoBarra(icone: ImageVector, texto: String, ativo: Boolean, aoClica
     }
 }
 
-fun qtd(n: Int) = if (n == 1) "1 música" else "$n músicas"
+fun qtd(n: Int) = if (n == 1) tr("1 música") else tr("{0} músicas", n)
 
 @Composable
 private fun Opcao(icone: ImageVector, texto: String, detalhe: String? = null, enabled: Boolean = true, aoClicar: () -> Unit) {
@@ -267,7 +268,7 @@ val LocalDestinoPlaylist = compositionLocalOf { DestinoPlaylist() }
  */
 @Composable
 fun DialogoNovaPlaylist(
-    aoFechar: () -> Unit, titulo: String = "Nova playlist", inicial: String = "", confirmar: String = "Criar",
+    aoFechar: () -> Unit, titulo: String = tr("Nova playlist"), inicial: String = "", confirmar: String = tr("Criar"),
     escolherDestino: Boolean = true, aoCriar: (String, Boolean) -> Unit,
 ) {
     var nome by remember { mutableStateOf(inicial) }
@@ -279,16 +280,16 @@ fun DialogoNovaPlaylist(
         title = { Text(titulo) },
         text = {
             Column {
-                OutlinedTextField(nome, { nome = it.take(60) }, label = { Text("Nome") }, singleLine = true)
+                OutlinedTextField(nome, { nome = it.take(60) }, label = { Text(tr("Nome")) }, singleLine = true)
                 if (mostrar) {
-                    Text("Onde criar", Modifier.padding(top = 16.dp, bottom = 4.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OpcaoDestino("Só no app", "Fica neste aparelho e no backup do Kiri.", !noYt) { noYt = false }
-                    OpcaoDestino("No YouTube Music", "Aparece também no YouTube Music e nos seus outros aparelhos.", noYt) { noYt = true }
+                    Text(tr("Onde criar"), Modifier.padding(top = 16.dp, bottom = 4.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OpcaoDestino(tr("Só no app"), tr("Fica neste aparelho e no backup do Kiri."), !noYt) { noYt = false }
+                    OpcaoDestino(tr("No YouTube Music"), tr("Aparece também no YouTube Music e nos seus outros aparelhos."), noYt) { noYt = true }
                 }
             }
         },
         confirmButton = { TextButton(onClick = { aoCriar(nome.trim(), mostrar && noYt) }, enabled = nome.isNotBlank()) { Text(confirmar) } },
-        dismissButton = { TextButton(onClick = aoFechar) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = aoFechar) { Text(tr("Cancelar")) } },
     )
 }
 

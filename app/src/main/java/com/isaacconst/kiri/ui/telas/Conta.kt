@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.idioma.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,7 +52,7 @@ fun TelaConta(
     var confirmarSaida by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
         CabecalhoVoltar(aoVoltar)
-        Text("Conta e sincronização", Modifier.padding(start = 20.dp, top = 12.dp, bottom = 12.dp), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold)
+        Text(tr("Conta e sincronização"), Modifier.padding(start = 20.dp, top = 12.dp, bottom = 12.dp), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold)
         Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (conta?.foto != null) Capa(conta.foto, 0, Modifier.size(52.dp), CircleShape)
@@ -59,54 +60,54 @@ fun TelaConta(
                     Icon(Icons.Rounded.Person, null, tint = MaterialTheme.colorScheme.primaryContainer)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(conta?.nome ?: "Nenhuma conta conectada", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text(conta?.nome ?: tr("Nenhuma conta conectada"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     Text(
-                        if (conta == null) "O Kiri toca sem conta também" else (conta.email ?: "YouTube Music conectado"),
+                        if (conta == null) tr("O Kiri toca sem conta também") else (conta.email ?: tr("YouTube Music conectado")),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                 }
             }
         }
         if (conta == null) {
-            Grupo("Ao entrar") {
-                Nota("As músicas que você curtir no YouTube Music viram o coração do player.")
-                Nota("Suas playlists, álbuns e artistas salvos aparecem na Biblioteca.")
-                Nota("Dá para criar playlists direto no YouTube Music e adicionar músicas a elas.")
+            Grupo(tr("Ao entrar")) {
+                Nota(tr("As músicas que você curtir no YouTube Music viram o coração do player."))
+                Nota(tr("Suas playlists, álbuns e artistas salvos aparecem na Biblioteca."))
+                Nota(tr("Dá para criar playlists direto no YouTube Music e adicionar músicas a elas."))
             }
-            Button(onClick = aoEntrar, modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp).fillMaxWidth().heightIn(min = 52.dp)) { Text("Entrar no YouTube Music") }
-            Nota("O login acontece na página do próprio YouTube Music. A sessão fica só neste aparelho e não entra no backup.")
+            Button(onClick = aoEntrar, modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp).fillMaxWidth().heightIn(min = 52.dp)) { Text(tr("Entrar no YouTube Music")) }
+            Nota(tr("O login acontece na página do próprio YouTube Music. A sessão fica só neste aparelho e não entra no backup."))
         } else {
-            Grupo("O que vem da conta") {
-                Contagem("Músicas curtidas", biblioteca.curtidas.size)
-                Contagem("Playlists", biblioteca.playlists.size)
-                Contagem("Álbuns salvos", biblioteca.albuns.size)
-                Contagem("Artistas salvos", biblioteca.artistas.size)
+            Grupo(tr("O que vem da conta")) {
+                Contagem(tr("Músicas curtidas"), biblioteca.curtidas.size)
+                Contagem(tr("Playlists"), biblioteca.playlists.size)
+                Contagem(tr("Álbuns salvos"), biblioteca.albuns.size)
+                Contagem(tr("Artistas salvos"), biblioteca.artistas.size)
                 LinhaAcao(
-                    "Atualizar agora",
+                    tr("Atualizar agora"),
                     when {
-                        biblioteca.carregando -> "Atualizando…"
+                        biblioteca.carregando -> tr("Atualizando…")
                         biblioteca.erro != null -> biblioteca.erro
-                        else -> "Traz de novo o que mudou no YouTube Music"
+                        else -> tr("Traz de novo o que mudou no YouTube Music")
                     },
-                    "Atualizar", !biblioteca.carregando, aoAtualizar,
+                    tr("Atualizar"), !biblioteca.carregando, aoAtualizar,
                 )
             }
-            Grupo("Onde criar novas playlists") {
-                Opcao("Só no app", "Fica neste aparelho e entra no backup", !ajustes.playlistNoYt) { aoMudar { it.copy(playlistNoYt = false) } }
-                Opcao("No YouTube Music", "Aparece também no site e nos seus outros aparelhos", ajustes.playlistNoYt) { aoMudar { it.copy(playlistNoYt = true) } }
+            Grupo(tr("Onde criar novas playlists")) {
+                Opcao(tr("Só no app"), tr("Fica neste aparelho e entra no backup"), !ajustes.playlistNoYt) { aoMudar { it.copy(playlistNoYt = false) } }
+                Opcao(tr("No YouTube Music"), tr("Aparece também no site e nos seus outros aparelhos"), ajustes.playlistNoYt) { aoMudar { it.copy(playlistNoYt = true) } }
             }
-            Nota("Ao criar uma playlist, o Kiri ainda pergunta de novo, já com esta opção marcada.")
-            Grupo("Conta") {
-                LinhaAcao("Sair do YouTube Music", "Nada é apagado na sua conta", "Sair") { confirmarSaida = true }
+            Nota(tr("Ao criar uma playlist, o Kiri ainda pergunta de novo, já com esta opção marcada."))
+            Grupo(tr("Conta")) {
+                LinhaAcao(tr("Sair do YouTube Music"), tr("Nada é apagado na sua conta"), tr("Sair")) { confirmarSaida = true }
             }
         }
     }
     if (confirmarSaida) AlertDialog(
         onDismissRequest = { confirmarSaida = false },
-        confirmButton = { TextButton(onClick = { confirmarSaida = false; aoSair(); aoVoltar() }) { Text("Sair") } },
-        dismissButton = { TextButton(onClick = { confirmarSaida = false }) { Text("Cancelar") } },
-        title = { Text("Sair do YouTube Music?") },
-        text = { Text("Suas curtidas, playlists e artistas da conta somem do app até você entrar de novo. Nada é apagado na sua conta.") },
+        confirmButton = { TextButton(onClick = { confirmarSaida = false; aoSair(); aoVoltar() }) { Text(tr("Sair")) } },
+        dismissButton = { TextButton(onClick = { confirmarSaida = false }) { Text(tr("Cancelar")) } },
+        title = { Text(tr("Sair do YouTube Music?")) },
+        text = { Text(tr("Suas curtidas, playlists e artistas da conta somem do app até você entrar de novo. Nada é apagado na sua conta.")) },
     )
 }
 

@@ -1,5 +1,15 @@
 package com.isaacconst.kiri.ui.telas
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.rounded.Language
+import com.isaacconst.kiri.idioma.Idioma
+import com.isaacconst.kiri.idioma.tr
+import androidx.compose.foundation.layout.width
+import com.isaacconst.kiri.ui.HumorMascote
+import com.isaacconst.kiri.ui.Mascote
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
@@ -66,37 +76,39 @@ private data class ItemAjuste(val icone: ImageVector, val titulo: String, val te
 @Composable
 fun CabecalhoVoltar(aoVoltar: () -> Unit, titulo: String? = null) {
     Row(Modifier.statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = aoVoltar) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Voltar") }
+        IconButton(onClick = aoVoltar) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Voltar")) }
         if (titulo != null) Text(titulo, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
     }
 }
 
 @Composable
-fun TelaConfiguracoes(conta: ContaYt?, rodape: PaddingValues, aoVoltar: (() -> Unit)?, aoAbrirAparencia: () -> Unit, aoConectar: () -> Unit, aoAbrirConta: () -> Unit, aoAbrirLetras: () -> Unit = {}, aoAbrirReproducao: () -> Unit = {}, aoAbrirEqualizador: () -> Unit = {}, aoAbrirArmazenamento: () -> Unit = {}, aoAbrirPrivacidade: () -> Unit = {}, aoAbrirBackup: () -> Unit = {}, aoAbrirRetro: () -> Unit = {}, atualizacao: String = "", haAtualizacao: Boolean = false, aoAbrirAtualizacao: () -> Unit = {}) {
+fun TelaConfiguracoes(conta: ContaYt?, rodape: PaddingValues, aoVoltar: (() -> Unit)?, aoAbrirAparencia: () -> Unit, aoConectar: () -> Unit, aoAbrirConta: () -> Unit, aoAbrirLetras: () -> Unit = {}, aoAbrirReproducao: () -> Unit = {}, aoAbrirEqualizador: () -> Unit = {}, aoAbrirArmazenamento: () -> Unit = {}, aoAbrirPrivacidade: () -> Unit = {}, aoAbrirBackup: () -> Unit = {}, aoAbrirRetro: () -> Unit = {}, atualizacao: String = "", haAtualizacao: Boolean = false, aoAbrirAtualizacao: () -> Unit = {}, idioma: Idioma = Idioma.Sistema, aoIdioma: (Idioma) -> Unit = {}) {
     var sobre by remember { mutableStateOf(false) }
+    var escolhendoIdioma by remember { mutableStateOf(false) }
     val versao = LocalContext.current.let { c -> runCatching { c.packageManager.getPackageInfo(c.packageName, 0).versionName }.getOrNull() ?: "" }
     val grupos = listOf(
         listOf(
-            ItemAjuste(Icons.Rounded.Palette, "Aparência", "Cores, tema e mini player", true, aoAbrirAparencia),
-            ItemAjuste(Icons.Rounded.GraphicEq, "Reprodução e áudio", "Qualidade, volume, fila e timer", true, aoAbrirReproducao),
-            ItemAjuste(Icons.Rounded.Equalizer, "Equalizador", "Graves, agudos e predefinições", true, aoAbrirEqualizador),
-            ItemAjuste(Icons.Rounded.Lyrics, "Letras e romaji", "Fonte da letra, romaji e tradução", true, aoAbrirLetras),
+            ItemAjuste(Icons.Rounded.Palette, tr("Aparência"), tr("Cores, tema e player"), true, aoAbrirAparencia),
+            ItemAjuste(Icons.Rounded.Language, tr("Idioma"), idioma.rotulo, true) { escolhendoIdioma = true },
+            ItemAjuste(Icons.Rounded.GraphicEq, tr("Reprodução e áudio"), tr("Qualidade, volume, fila e timer"), true, aoAbrirReproducao),
+            ItemAjuste(Icons.Rounded.Equalizer, tr("Equalizador"), tr("Graves, agudos e predefinições"), true, aoAbrirEqualizador),
+            ItemAjuste(Icons.Rounded.Lyrics, tr("Letras e romaji"), tr("Fonte da letra, romaji e tradução"), true, aoAbrirLetras),
         ),
         listOf(
-            ItemAjuste(Icons.Rounded.Sync, "Conta e sincronização", if (conta == null) "Entrar no YouTube Music" else "Conectado como ${conta.nome}", true, aoAbrirConta),
-            ItemAjuste(Icons.Rounded.Download, "Armazenamento", "Áudio guardado, letras e downloads", true, aoAbrirArmazenamento),
+            ItemAjuste(Icons.Rounded.Sync, tr("Conta e sincronização"), if (conta == null) tr("Entrar no YouTube Music") else tr("Conectado como {0}", conta.nome), true, aoAbrirConta),
+            ItemAjuste(Icons.Rounded.Download, tr("Armazenamento"), tr("Áudio guardado, letras e downloads"), true, aoAbrirArmazenamento),
         ),
         listOf(
-            ItemAjuste(Icons.Rounded.Shield, "Histórico e privacidade", "Histórico, estatísticas e buscas", true, aoAbrirPrivacidade),
-            ItemAjuste(Icons.Rounded.AutoStories, "Retrospectiva", "Seu ano ou mês em páginas, quando quiser", true, aoAbrirRetro),
-            ItemAjuste(Icons.Rounded.SettingsBackupRestore, "Backup e restauração", "Salvar e restaurar de um arquivo", true, aoAbrirBackup),
-            ItemAjuste(Icons.Rounded.SystemUpdate, "Atualizações", atualizacao.ifEmpty { "Versão $versao" }, true, aoAbrirAtualizacao),
-            ItemAjuste(Icons.Rounded.Info, "Sobre", "Versão $versao", true) { sobre = true },
+            ItemAjuste(Icons.Rounded.Shield, tr("Histórico e privacidade"), tr("Histórico, estatísticas e buscas"), true, aoAbrirPrivacidade),
+            ItemAjuste(Icons.Rounded.AutoStories, tr("Retrospectiva"), tr("Seu ano ou mês em páginas, quando quiser"), true, aoAbrirRetro),
+            ItemAjuste(Icons.Rounded.SettingsBackupRestore, tr("Backup e restauração"), tr("Salvar e restaurar de um arquivo"), true, aoAbrirBackup),
+            ItemAjuste(Icons.Rounded.SystemUpdate, tr("Atualizações"), atualizacao.ifEmpty { tr("Versão {0}", versao) }, true, aoAbrirAtualizacao),
+            ItemAjuste(Icons.Rounded.Info, tr("Sobre"), tr("Versão {0}", versao), true) { sobre = true },
         ),
     )
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = rodape.calculateBottomPadding())) {
         if (aoVoltar != null) CabecalhoVoltar(aoVoltar) else Spacer(Modifier.statusBarsPadding().height(8.dp))
-        Text("Configurações", Modifier.padding(start = 20.dp, top = 12.dp, bottom = 18.dp), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold)
+        Text(tr("Configurações"), Modifier.padding(start = 20.dp, top = 12.dp, bottom = 18.dp), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold)
         Surface(
             onClick = { if (conta == null) aoConectar() else aoAbrirConta() },
             shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
@@ -107,9 +119,9 @@ fun TelaConfiguracoes(conta: ContaYt?, rodape: PaddingValues, aoVoltar: (() -> U
                     Icon(Icons.Rounded.Person, null, tint = MaterialTheme.colorScheme.primaryContainer)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(conta?.nome ?: "Nenhuma conta conectada", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text(conta?.nome ?: tr("Nenhuma conta conectada"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     Text(
-                        if (conta == null) "Toque para entrar no YouTube Music" else (conta.email ?: "YouTube Music conectado"),
+                        if (conta == null) tr("Toque para entrar no YouTube Music") else (conta.email ?: tr("YouTube Music conectado")),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                 }
@@ -123,8 +135,8 @@ fun TelaConfiguracoes(conta: ContaYt?, rodape: PaddingValues, aoVoltar: (() -> U
             Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Icon(Icons.Rounded.SystemUpdate, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
                 Column(Modifier.weight(1f)) {
-                    Text("Nova versão do Kiri", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                    Text("Toque para atualizar", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Text(tr("Nova versão do Kiri"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Text(tr("Toque para atualizar"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
                 }
                 Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
             }
@@ -148,21 +160,39 @@ fun TelaConfiguracoes(conta: ContaYt?, rodape: PaddingValues, aoVoltar: (() -> U
                                 Text(item.texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             if (item.pronto) Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            else Pilula("Em breve")
+                            else Pilula(tr("Em breve"))
                         }
                     }
                 }
             }
         }
     }
+    if (escolhendoIdioma) AlertDialog(
+        onDismissRequest = { escolhendoIdioma = false },
+        confirmButton = { TextButton(onClick = { escolhendoIdioma = false }) { Text(tr("Fechar")) } },
+        title = { Text(tr("Idioma")) },
+        text = {
+            Column {
+                Idioma.entries.forEach { i ->
+                    Row(
+                        Modifier.fillMaxWidth().selectable(i == idioma, role = Role.RadioButton) { aoIdioma(i); escolhendoIdioma = false }.heightIn(min = 52.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        RadioButton(i == idioma, onClick = null)
+                        Text(i.rotulo, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+    )
     if (sobre) AlertDialog(
         onDismissRequest = { sobre = false },
-        confirmButton = { TextButton(onClick = { sobre = false }) { Text("Fechar") } },
-        icon = { Image(painterResource(R.drawable.ic_mascote), null, Modifier.size(width = 96.dp, height = 84.dp)) },
-        title = { Text("Kiri Music $versao") },
+        confirmButton = { TextButton(onClick = { sobre = false }) { Text(tr("Fechar")) } },
+        icon = { Mascote(HumorMascote.Feliz, Modifier.width(112.dp)) },
+        title = { Text(tr("Kiri Music {0}", versao)) },
         text = {
             Text(
-                "Cliente de música com letras sincronizadas, romaji e tradução.\nToca o YouTube Music, músicas baixadas e arquivos do aparelho.",
+                tr("Cliente de música com letras sincronizadas, romaji e tradução.\nToca o YouTube Music, músicas baixadas e arquivos do aparelho."),
                 textAlign = TextAlign.Center,
             )
         },

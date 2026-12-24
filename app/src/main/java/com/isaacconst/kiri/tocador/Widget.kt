@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.tocador
 
+import com.isaacconst.kiri.idioma.tr
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -128,8 +129,8 @@ object WidgetTocador {
     private fun vista(ctx: Context, layout: Int, comProxima: Boolean = true): RemoteViews {
         val e = estado
         val v = RemoteViews(ctx.packageName, layout)
-        v.setTextViewText(R.id.widget_titulo, if (e.ativo) e.titulo else ctx.getString(R.string.widget_nada))
-        v.setTextViewText(R.id.widget_artista, if (e.ativo) e.artista else ctx.getString(R.string.widget_dica))
+        v.setTextViewText(R.id.widget_titulo, if (e.ativo) e.titulo else tr("Nada tocando"))
+        v.setTextViewText(R.id.widget_artista, if (e.ativo) e.artista else tr("Toque para ouvir"))
         val c = capa.takeIf { e.ativo && capaDe == e.capaUrl }
         if (c != null) v.setImageViewBitmap(R.id.widget_capa, c) else v.setImageViewResource(R.id.widget_capa, R.drawable.ic_mascote)
         val cores = if (c != null) coresDaCapa else CORES_DO_APP
@@ -138,15 +139,17 @@ object WidgetTocador {
         v.setInt(R.id.widget_tocar, "setColorFilter", cores.fundo)
         v.setViewVisibility(R.id.widget_controles, if (e.ativo) View.VISIBLE else View.GONE)
         v.setImageViewResource(R.id.widget_tocar, if (e.tocando) R.drawable.ic_widget_pausar else R.drawable.ic_widget_tocar)
-        v.setContentDescription(R.id.widget_tocar, ctx.getString(if (e.tocando) R.string.widget_pausar else R.string.widget_tocar))
+        v.setContentDescription(R.id.widget_tocar, if (e.tocando) tr("Pausar") else tr("Tocar"))
         v.setOnClickPendingIntent(R.id.widget_tocar, comando(ctx, TOCAR_PAUSAR))
+        v.setContentDescription(R.id.widget_proxima, tr("Próxima música"))
         if (comProxima) v.setOnClickPendingIntent(R.id.widget_proxima, comando(ctx, PROXIMA)) else v.setViewVisibility(R.id.widget_proxima, View.GONE)
         if (layout == R.layout.widget_tocador) {
             v.setOnClickPendingIntent(R.id.widget_anterior, comando(ctx, ANTERIOR))
+            v.setContentDescription(R.id.widget_anterior, tr("Música anterior"))
             v.setViewVisibility(R.id.widget_curtir, if (e.curtivel) View.VISIBLE else View.GONE)
             v.setImageViewResource(R.id.widget_curtir, if (e.curtida) R.drawable.ic_widget_curtida else R.drawable.ic_widget_curtir)
             v.setInt(R.id.widget_curtir, "setColorFilter", if (e.curtida) cores.destaque else Color.WHITE)
-            v.setContentDescription(R.id.widget_curtir, ctx.getString(if (e.curtida) R.string.widget_descurtir else R.string.widget_curtir))
+            v.setContentDescription(R.id.widget_curtir, if (e.curtida) tr("Tirar das curtidas") else tr("Curtir"))
             v.setOnClickPendingIntent(R.id.widget_curtir, comando(ctx, CURTIR))
             for (id in intArrayOf(R.id.widget_anterior, R.id.widget_proxima)) v.setInt(id, "setColorFilter", Color.WHITE)
         } else v.setInt(R.id.widget_proxima, "setColorFilter", Color.WHITE)

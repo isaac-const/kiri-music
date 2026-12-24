@@ -1,5 +1,7 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.idioma.tr
+import com.isaacconst.kiri.ui.Esperando
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -55,8 +57,8 @@ fun CartaoDescobrir(aoAbrir: () -> Unit, modifier: Modifier = Modifier) {
         Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(28.dp))
             Column(Modifier.weight(1f)) {
-                Text("Descobrir", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("Músicas e artistas novos, pelo seu gosto", style = MaterialTheme.typography.bodyMedium)
+                Text(tr("Descobrir"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(tr("Músicas e artistas novos, pelo seu gosto"), style = MaterialTheme.typography.bodyMedium)
             }
             Icon(Icons.Rounded.ChevronRight, null, Modifier.size(28.dp))
         }
@@ -76,23 +78,25 @@ fun TelaDescobrir(
         item { CabecalhoVoltar(aoVoltar) }
         item {
             Column(Modifier.padding(horizontal = 20.dp)) {
-                Text("Descobrir", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text(tr("Descobrir"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Text(
-                    "Músicas e artistas novos, escolhidos pelo que você ouve e curte.",
+                    tr("Músicas e artistas novos, escolhidos pelo que você ouve e curte."),
                     Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Button(onClick = aoSortear, enabled = !sorteando, modifier = Modifier.padding(top = 20.dp).fillMaxWidth().heightIn(min = 56.dp)) {
                     if (sorteando) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp, color = MaterialTheme.colorScheme.onPrimary)
                     else Icon(Icons.Rounded.Casino, null)
-                    Text(if (sorteando) "Montando a lista" else "Sortear e tocar", Modifier.padding(start = 10.dp), style = MaterialTheme.typography.titleMedium)
+                    Text(if (sorteando) tr("Montando a lista") else tr("Sortear e tocar"), Modifier.padding(start = 10.dp), style = MaterialTheme.typography.titleMedium)
                 }
-                Text("Ou escolha um jeito", Modifier.padding(top = 28.dp, bottom = 8.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                // Montar a lista leva alguns segundos: o mascote mostra que o app continua trabalhando.
+                if (sorteando) Esperando(texto = tr("Escolhendo as músicas"))
+                Text(tr("Ou escolha um jeito"), Modifier.padding(top = 28.dp, bottom = 8.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             }
         }
         ModoDescobrir.entries.forEach { m ->
             item(key = m.name) { Jeito(m.icone(), m.titulo, m.descricao) { aoModo(m) } }
         }
-        item(key = "clima") { Jeito(Icons.Rounded.WbCloudy, "Um clima aleatório", "Sorteia um clima ou gênero do YouTube Music.", aoClima) }
+        item(key = "clima") { Jeito(Icons.Rounded.WbCloudy, tr("Um clima aleatório"), tr("Sorteia um clima ou gênero do YouTube Music."), aoClima) }
     }
 }
 

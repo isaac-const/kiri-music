@@ -1,0 +1,841 @@
+# Texto em português (a chave) | inglês | espanhol. {0}, {1}... recebem os valores; \n quebra a linha.
+Tudo	All	Todo
+Músicas	Songs	Canciones
+Vídeos	Videos	Videos
+Álbuns	Albums	Álbumes
+Artistas	Artists	Artistas
+Playlists em destaque	Featured playlists	Playlists destacadas
+Playlists da comunidade	Community playlists	Playlists de la comunidad
+Podcasts	Podcasts	Podcasts
+Episódios	Episodes	Episodios
+Canvas ligado, nas músicas com clipe	Canvas on, for songs with a video	Canvas activado, en las canciones con video
+Canvas desligado	Canvas off	Canvas desactivado
+Não deu para entrar. Tente de novo.	Couldn't sign in. Try again.	No se pudo iniciar sesión. Inténtalo de nuevo.
+Não deu para carregar sua biblioteca. Confira a internet.	Couldn't load your library. Check your connection.	No se pudo cargar tu biblioteca. Revisa tu conexión.
+Não deu para abrir a playlist.	Couldn't open the playlist.	No se pudo abrir la playlist.
+sem conexão	no connection	sin conexión
+Sem conexão com o YouTube Music.	No connection to YouTube Music.	Sin conexión con YouTube Music.
+Não deu para abrir.	Couldn't open it.	No se pudo abrir.
+O clipe não tocou. Voltei para a música.	The video didn't play. Back to the song.	El video no se reprodujo. Volví a la canción.
+esta música	this song	esta canción
+Não deu para tocar {0}. Fui para a próxima.	Couldn't play {0}. Skipped to the next one.	No se pudo reproducir {0}. Pasé a la siguiente.
+Não deu para tocar {0}.	Couldn't play {0}.	No se pudo reproducir {0}.
+Histórico apagado.	History cleared.	Historial borrado.
+Não achei músicas para este modo agora.	No songs found for this mode right now.	No encontré canciones para este modo ahora.
+Fila: {0}, {1} músicas.	Queue: {0}, {1} songs.	Cola: {0}, {1} canciones.
+Letra: {0} · romaji da fonte	Lyrics: {0} · romaji from the source	Letra: {0} · romaji de la fuente
+Letra: {0} · romaji gerado no app	Lyrics: {0} · romaji made in the app	Letra: {0} · romaji generado en la app
+Não deu para traduzir agora.	Couldn't translate right now.	No se pudo traducir ahora.
+O tocador ainda está abrindo. Tente de novo.	The player is still opening. Try again.	El reproductor aún se está abriendo. Inténtalo de nuevo.
+Não achei o clipe desta música.	No video found for this song.	No encontré el video de esta canción.
+O vídeo do clipe parou. Voltei para a música.	The video stopped. Back to the song.	El video se detuvo. Volví a la canción.
+Não deu para abrir o clipe agora.	Couldn't open the video right now.	No se pudo abrir el video ahora.
+O Jukebox só funciona com músicas do YouTube Music ou do aparelho.	The Jukebox only works with YouTube Music or on-device songs.	La Jukebox solo funciona con canciones de YouTube Music o del dispositivo.
+Começando	Starting	Empezando
+Jukebox infinito	Infinite Jukebox	Jukebox infinita
+A música é grande demais para o Jukebox neste aparelho.	This song is too big for the Jukebox on this device.	La canción es demasiado grande para la Jukebox en este dispositivo.
+Não deu para preparar o Jukebox.	Couldn't set up the Jukebox.	No se pudo preparar la Jukebox.
+Essa batida não tem salto parecido.	This beat has no similar jump.	Este compás no tiene un salto parecido.
+Adicionada às curtidas	Added to likes	Añadida a tus me gusta
+Removida das curtidas	Removed from likes	Quitada de tus me gusta
+Não deu para salvar no YouTube Music.	Couldn't save to YouTube Music.	No se pudo guardar en YouTube Music.
+Baixar só no Wi-Fi está ligado. Conecte a um Wi-Fi ou desligue em Armazenamento.	Download on Wi-Fi only is on. Connect to Wi-Fi or turn it off in Storage.	Descargar solo con Wi-Fi está activado. Conéctate a una red Wi-Fi o desactívalo en Almacenamiento.
+Nada novo para baixar.	Nothing new to download.	No hay nada nuevo que descargar.
+Baixando {0}	Downloading {0}	Descargando {0}
+Baixando {0} músicas	Downloading {0} songs	Descargando {0} canciones
+Já está baixando	Already downloading	Ya se está descargando
+Não deu para baixar {0}.	Couldn't download {0}.	No se pudo descargar {0}.
+Nova playlist	New playlist	Nueva playlist
+Playlist	Playlist	Playlist
+Playlist {0} criada no YouTube Music. {1} ficaram de fora (só vão as músicas do YouTube Music)	Playlist {0} created on YouTube Music. {1} were left out (only YouTube Music songs go in)	Playlist {0} creada en YouTube Music. {1} quedaron fuera (solo entran canciones de YouTube Music)
+Playlist {0} criada no YouTube Music	Playlist {0} created on YouTube Music	Playlist {0} creada en YouTube Music
+Não deu para criar no YouTube Music. Confira a conexão e tente de novo.	Couldn't create it on YouTube Music. Check your connection and try again.	No se pudo crear en YouTube Music. Revisa la conexión e inténtalo de nuevo.
+Playlist {0} criada	Playlist {0} created	Playlist {0} creada
+Adicionada a {0}	Added to {0}	Añadida a {0}
+{0} músicas em {1}	{0} songs in {1}	{0} canciones en {1}
+Só músicas do YouTube Music entram nessa playlist.	Only YouTube Music songs can go in this playlist.	En esta playlist solo entran canciones de YouTube Music.
+1 música adicionada a {0} no YouTube Music	1 song added to {0} on YouTube Music	1 canción añadida a {0} en YouTube Music
+{0} músicas adicionadas a {1} no YouTube Music	{0} songs added to {1} on YouTube Music	{0} canciones añadidas a {1} en YouTube Music
+Não deu para adicionar. Confira a conexão e se a playlist é sua.	Couldn't add it. Check your connection and that the playlist is yours.	No se pudo añadir. Revisa la conexión y que la playlist sea tuya.
+Playlist apagada do YouTube Music	Playlist deleted from YouTube Music	Playlist eliminada de YouTube Music
+Não deu para apagar no YouTube Music.	Couldn't delete it on YouTube Music.	No se pudo eliminar en YouTube Music.
+Não deu para renomear no YouTube Music.	Couldn't rename it on YouTube Music.	No se pudo cambiar el nombre en YouTube Music.
+Já estavam em {0}	Already in {0}	Ya estaban en {0}
+1 música adicionada a {0}	1 song added to {0}	1 canción añadida a {0}
+{0} músicas adicionadas a {1}	{0} songs added to {1}	{0} canciones añadidas a {1}
+Não deu para identificar essa música na playlist. Abra a playlist de novo e tente outra vez.	Couldn't find this song in the playlist. Open the playlist again and retry.	No pude identificar esa canción en la playlist. Abre la playlist de nuevo e inténtalo otra vez.
+Não deu para identificar essas músicas na playlist. Abra a playlist de novo e tente outra vez.	Couldn't find these songs in the playlist. Open the playlist again and retry.	No pude identificar esas canciones en la playlist. Abre la playlist de nuevo e inténtalo otra vez.
+Música tirada da playlist.	Song removed from the playlist.	Canción quitada de la playlist.
+{0} músicas tiradas da playlist.	{0} songs removed from the playlist.	{0} canciones quitadas de la playlist.
+O YouTube Music não deixou tirar. Confira a internet e se a playlist é sua.	YouTube Music didn't allow removing it. Check your connection and that the playlist is yours.	YouTube Music no permitió quitarla. Revisa tu conexión y que la playlist sea tuya.
+Tirei {0} de {1} músicas. As outras não saíram.	Removed {0} of {1} songs. The others stayed.	Quité {0} de {1} canciones. Las demás no salieron.
+Buscas recentes apagadas.	Recent searches cleared.	Búsquedas recientes borradas.
+Backup salvo.	Backup saved.	Copia de seguridad guardada.
+Não deu para salvar o backup.	Couldn't save the backup.	No se pudo guardar la copia de seguridad.
+Backup restaurado: {0} playlists.	Backup restored: {0} playlists.	Copia restaurada: {0} playlists.
+Backup restaurado.	Backup restored.	Copia restaurada.
+Este arquivo não é um backup do Kiri.	This file is not a Kiri backup.	Este archivo no es una copia de seguridad de Kiri.
+Nenhuma música curtida ainda.	No liked songs yet.	Todavía no hay canciones con me gusta.
+Gostei	Liked	Me gusta
+Esse link não tem músicas.	This link has no songs.	Ese enlace no tiene canciones.
+Playlist compartilhada	Shared playlist	Playlist compartida
+Link do YouTube	YouTube link	Enlace de YouTube
+Não deu para abrir essas músicas.	Couldn't open those songs.	No se pudieron abrir esas canciones.
+Esse código de retrospectiva não abriu.	That recap code didn't open.	Ese código de resumen no se abrió.
+Este link não é do YouTube.	This link isn't from YouTube.	Este enlace no es de YouTube.
+Não deu para abrir este link.	Couldn't open this link.	No se pudo abrir este enlace.
+Rádio de {0}	Radio: {0}	Radio de {0}
+Álbum	Album	Álbum
+Artista	Artist	Artista
+Não reconheci este link.	I didn't recognize this link.	No reconocí este enlace.
+Áudio guardado apagado.	Saved audio deleted.	Audio guardado borrado.
+Letras guardadas apagadas.	Saved lyrics deleted.	Letras guardadas borradas.
+Não deu para abrir o álbum.	Couldn't open the album.	No se pudo abrir el álbum.
+Não deu para abrir o podcast.	Couldn't open the podcast.	No se pudo abrir el podcast.
+Não deu para abrir o artista.	Couldn't open the artist.	No se pudo abrir el artista.
+Selecionadas	Selected	Seleccionadas
+Vai tocar depois desta.	Will play after this one.	Sonará después de esta.
+{0} músicas vão tocar depois desta.	{0} songs will play after this one.	{0} canciones sonarán después de esta.
+Adicionada à fila.	Added to the queue.	Añadida a la cola.
+{0} músicas adicionadas à fila.	{0} songs added to the queue.	{0} canciones añadidas a la cola.
+Não deu para montar a lista agora. Confira a conexão e tente de novo.	Couldn't build the list right now. Check your connection and try again.	No se pudo armar la lista ahora. Revisa la conexión e inténtalo de nuevo.
+Não deu para montar a lista agora. Confira a conexão.	Couldn't build the list right now. Check your connection.	No se pudo armar la lista ahora. Revisa la conexión.
+Não achei nada novo agora. Tente de novo.	Nothing new found right now. Try again.	No encontré nada nuevo ahora. Inténtalo de nuevo.
+Descobrir: {0}	Discover: {0}	Descubrir: {0}
+Tocando: {0}	Playing: {0}	Sonando: {0}
+Não achei a página de {0}.	Couldn't find the page for {0}.	No encontré la página de {0}.
+Buscar	Search	Buscar
+Tocar curtidas	Play liked songs	Reproducir me gusta
+Tocadas recentemente	Recently played	Escuchadas recientemente
+Playlists	Playlists	Playlists
+Baixadas	Downloaded	Descargadas
+Só músicas do YouTube Music	YouTube Music songs only	Solo canciones de YouTube Music
+Tamanho desconhecido	Unknown size	Tamaño desconocido
+Resposta {0}	Response {0}	Respuesta {0}
+Download incompleto	Incomplete download	Descarga incompleta
+Não deu para salvar o arquivo	Couldn't save the file	No se pudo guardar el archivo
+Plano	Flat	Plano
+Grave forte	Bass boost	Graves fuertes
+Agudo	Treble	Agudos
+Voz	Voice	Voz
+Pop	Pop	Pop
+Rock	Rock	Rock
+Eletrônica	Electronic	Electrónica
+Acústico	Acoustic	Acústico
+Noite	Night	Noche
+Nenhum áudio disponível para esta música	No audio available for this song	No hay audio disponible para esta canción
+Este clipe não tem um vídeo que o app toque	This video has no version the app can play	Este video no tiene una versión que la app reproduzca
+O vídeo do clipe não permite pular	The video can't be skipped through	El video no permite saltar
+Clipe sem ID	Video without an ID	Video sin ID
+Sem vídeo para o clipe	No video for this song	Sin video para la canción
+Pedaço de vídeo sem cabeçalho	Video chunk without a header	Fragmento de video sin cabecera
+O vídeo do clipe parou	The video stopped	El video se detuvo
+Música sem ID	Song without an ID	Canción sin ID
+Descurtir	Unlike	Quitar me gusta
+Curtir	Like	Me gusta
+erro no tocador	player error	error del reproductor
+a música	the song	la canción
+Não deu para tocar {0}: {1}	Couldn't play {0}: {1}	No se pudo reproducir {0}: {1}
+Nada tocando	Nothing playing	No hay nada sonando
+Toque para ouvir	Tap to listen	Toca para escuchar
+Pausar	Pause	Pausar
+Tocar	Play	Reproducir
+Próxima música	Next song	Canción siguiente
+Música anterior	Previous song	Canción anterior
+Tirar das curtidas	Remove like	Quitar de me gusta
+Azul	Blue	Azul
+Pêssego	Peach	Durazno
+Verde	Green	Verde
+Âmbar	Amber	Ámbar
+Sua cor	Your color	Tu color
+Fiel à capa	True to the cover	Fiel a la portada
+A cor da capa como ela é, com fundos e cartões no mesmo tom	The cover color as it is, with backgrounds and cards in the same tone	El color de la portada tal cual, con fondos y tarjetas en el mismo tono
+Suave	Soft	Suave
+Cores calmas e fundos quase neutros	Calm colors and almost neutral backgrounds	Colores calmados y fondos casi neutros
+Vibrante	Vibrant	Vibrante
+Cores fortes e bem saturadas	Strong, highly saturated colors	Colores fuertes y muy saturados
+Expressiva	Expressive	Expresiva
+Mistura de tons para um visual mais ousado	A mix of tones for a bolder look	Mezcla de tonos para un aspecto más atrevido
+Claro	Light	Claro
+Escuro	Dark	Oscuro
+Do sistema	System default	Del sistema
+Cartão	Card	Tarjeta
+Barra	Bar	Barra
+Pílula	Pill	Píldora
+Expressivo	Expressive	Expresivo
+Biscoito	Cookie	Galleta
+Arco	Arch	Arco
+Quadrado	Square	Cuadrado
+Redondo	Round	Redondo
+Juntos	Joined	Juntos
+Círculos	Circles	Círculos
+Simples	Simple	Simples
+Grandes	Large	Grandes
+Onda	Wave	Onda
+Reta	Straight	Recta
+Fina	Thin	Fina
+Grossa	Thick	Gruesa
+Barras	Bars	Barras
+Original	Original	Original
+Padrão	Default	Predeterminado
+Rádio do YouTube Music	YouTube Music radio	Radio de YouTube Music
+Descobrir	Discover	Descubrir
+Músicas que você ainda não ouviu	Songs you haven't heard yet	Canciones que aún no has escuchado
+Mesmo artista	Same artist	Mismo artista
+Mais músicas de quem está tocando	More songs from who's playing	Más canciones de quien está sonando
+Favoritas	Favorites	Favoritas
+O que você marcou com Gostei e mais ouve	What you liked and listen to most	Lo que marcaste con me gusta y más escuchas
+Automático	Automatic	Automático
+Gerado no app	Made in the app	Generado en la app
+Da fonte, quando houver	From the source, when available	De la fuente, cuando haya
+Alta	High	Alta
+Melhor som, usa mais dados	Better sound, uses more data	Mejor sonido, usa más datos
+Economia de dados	Data saver	Ahorro de datos
+Som mais leve, bom para o 4G	Lighter audio, good for mobile data	Sonido más ligero, bueno para datos móviles
+Sem título	Untitled	Sin título
+Artista desconhecido	Unknown artist	Artista desconocido
+No app	In the app	En la app
+Baixada	Downloaded	Descargada
+Fiel ao favorito	Loyal to your favorite	Fiel a tu favorito
+{0} tocou em mais de um terço do tempo.	{0} played for more than a third of the time.	{0} sonó más de un tercio del tiempo.
+Sempre descobrindo	Always discovering	Siempre descubriendo
+Quase toda música foi uma música nova.	Almost every song was a new song.	Casi cada canción fue una canción nueva.
+No repeat	On repeat	En bucle
+Quando gosta, ouve de novo e de novo.	When you like something, you play it again and again.	Cuando algo te gusta, lo escuchas una y otra vez.
+Equilíbrio	Balance	Equilibrio
+Um pouco de tudo: favoritas e novidades.	A bit of everything: favorites and new stuff.	Un poco de todo: favoritas y novedades.
+de manhã	in the morning	por la mañana
+à tarde	in the afternoon	por la tarde
+à noite	in the evening	por la noche
+de madrugada	late at night	de madrugada
+Amigo	Friend	Amigo
+jan	Jan	ene
+fev	Feb	feb
+mar	Mar	mar
+abr	Apr	abr
+mai	May	may
+jun	Jun	jun
+jul	Jul	jul
+ago	Aug	ago
+set	Sep	sep
+out	Oct	oct
+nov	Nov	nov
+dez	Dec	dic
+Login incompleto	Incomplete sign-in	Inicio de sesión incompleto
+Conta não encontrada	Account not found	Cuenta no encontrada
+O YouTube Music recusou criar a playlist ({0})	YouTube Music refused to create the playlist ({0})	YouTube Music rechazó crear la playlist ({0})
+O YouTube Music recusou adicionar ({0})	YouTube Music refused to add ({0})	YouTube Music rechazó añadir ({0})
+O YouTube Music recusou apagar ({0})	YouTube Music refused to delete ({0})	YouTube Music rechazó eliminar ({0})
+O YouTube Music recusou renomear ({0})	YouTube Music refused to rename ({0})	YouTube Music rechazó cambiar el nombre ({0})
+Abrir o player	Open the player	Abrir el reproductor
+Fechar o mini player	Close the mini player	Cerrar el minirreproductor
+Ver o artista	Go to artist	Ver el artista
+Repetir a fila	Repeat the queue	Repetir la cola
+Repetir só esta música	Repeat only this song	Repetir solo esta canción
+Desligar repetir	Turn repeat off	Desactivar repetir
+Desligar aleatório	Turn shuffle off	Desactivar aleatorio
+Ligar aleatório	Turn shuffle on	Activar aleatorio
+Adicionar ao fim da fila	Add to the end of the queue	Añadir al final de la cola
+Matiz	Hue	Matiz
+Saturação	Saturation	Saturación
+Brilho	Brightness	Brillo
+Código da cor	Color code	Código del color
+Carregando	Loading	Cargando
+Tentar de novo	Try again	Reintentar
+Início	Home	Inicio
+Explorar	Explore	Explorar
+Biblioteca	Library	Biblioteca
+Ajustes	Settings	Ajustes
+Busca	Search	Búsqueda
+No aparelho	On device	En el dispositivo
+Histórico	History	Historial
+Mais ouvidas	Most played	Más escuchadas
+Você	You	Tú
+Tirar a música da playlist?	Remove the song from the playlist?	¿Quitar la canción de la playlist?
+Tirar {0} músicas da playlist?	Remove {0} songs from the playlist?	¿Quitar {0} canciones de la playlist?
+Ela sai desta playlist no YouTube Music, em todos os seus aparelhos. A música continua no YouTube Music.	It will be removed from this playlist on YouTube Music, on all your devices. The song stays on YouTube Music.	Saldrá de esta playlist en YouTube Music, en todos tus dispositivos. La canción sigue en YouTube Music.
+Elas saem desta playlist no YouTube Music, em todos os seus aparelhos. As músicas continuam no YouTube Music.	They will be removed from this playlist on YouTube Music, on all your devices. The songs stay on YouTube Music.	Saldrán de esta playlist en YouTube Music, en todos tus dispositivos. Las canciones siguen en YouTube Music.
+Tirar	Remove	Quitar
+Cancelar	Cancel	Cancelar
+as primeiras 40 músicas	the first 40 songs	las primeras 40 canciones
+as {0} músicas	the {0} songs	las {0} canciones
+Abre {0} do YouTube Music desta playlist, numa lista temporária. O Kiri abre esse link também. Músicas só do aparelho ficam de fora.	Opens {0} from this playlist on YouTube Music, as a temporary list. Kiri opens this link too. On-device songs are left out.	Abre {0} de esta playlist en YouTube Music, en una lista temporal. Kiri también abre ese enlace. Las canciones solo del dispositivo quedan fuera.
+Abre o álbum no YouTube Music.	Opens the album on YouTube Music.	Abre el álbum en YouTube Music.
+Abre a playlist no YouTube Music. Playlists privadas só abrem para quem é dono.	Opens the playlist on YouTube Music. Private playlists only open for their owner.	Abre la playlist en YouTube Music. Las playlists privadas solo se abren para su dueño.
+{0} · {1}\n{2}	{0} · {1}\n{2}	{0} · {1}\n{2}
+Compartilhar música	Share song	Compartir canción
+Abrir o Jukebox infinito	Open the Infinite Jukebox	Abrir la Jukebox infinita
+Desligar o canvas	Turn canvas off	Desactivar el canvas
+Ligar o canvas	Turn canvas on	Activar el canvas
+Tocar depois da atual	Play next	Reproducir a continuación
+Tocar o rádio da música	Start song radio	Iniciar la radio de la canción
+Adicionar a uma playlist	Add to a playlist	Añadir a una playlist
+Selecionar várias	Select multiple	Seleccionar varias
+Remover desta playlist	Remove from this playlist	Quitar de esta playlist
+Compartilhar	Share	Compartir
+Baixando, {0}%	Downloading, {0}%	Descargando, {0}%
+Apagar o download	Delete download	Borrar la descarga
+Baixar para ouvir sem internet	Download to listen offline	Descargar para escuchar sin internet
+Ver qual artista?	Which artist?	¿Qué artista?
+Adicionar {0} a	Add {0} to	Añadir {0} a
+Já estão nela	Already there	Ya están en ella
+No YouTube Music	On YouTube Music	En YouTube Music
+Sair da seleção	Exit selection	Salir de la selección
+Toque nas músicas	Tap the songs	Toca las canciones
+1 selecionada	1 selected	1 seleccionada
+{0} selecionadas	{0} selected	{0} seleccionadas
+Nenhuma	None	Ninguna
+Todas	All	Todas
+Tocar depois	Play next	A continuación
+Baixar	Download	Descargar
+Remover	Remove	Quitar
+1 música	1 song	1 canción
+{0} músicas	{0} songs	{0} canciones
+Criar	Create	Crear
+Nome	Name	Nombre
+Onde criar	Where to create	Dónde crear
+Só no app	App only	Solo en la app
+Fica neste aparelho e no backup do Kiri.	Stays on this device and in the Kiri backup.	Queda en este dispositivo y en la copia de Kiri.
+Aparece também no YouTube Music e nos seus outros aparelhos.	Also shows up on YouTube Music and your other devices.	También aparece en YouTube Music y en tus otros dispositivos.
+{0} visualizações	{0} views	{0} visualizaciones
+Posição da música	Song position	Posición de la canción
+Código QR da playlist	Playlist QR code	Código QR de la playlist
+Esta playlist é grande demais para caber num código QR. Compartilhe o link.	This playlist is too big for a QR code. Share the link.	Esta playlist es demasiado grande para un código QR. Comparte el enlace.
+Compartilhar playlist	Share playlist	Compartir playlist
+Compartilhar o link	Share the link	Compartir el enlace
+Fechar	Close	Cerrar
+Ver todos	See all	Ver todo
+Adicionar a {0}	Add to {0}	Añadir a {0}
+Buscar no YouTube Music	Search YouTube Music	Buscar en YouTube Music
+Limpar busca	Clear search	Borrar búsqueda
+Procurando	Searching	Buscando
+Nada novo encontrado.	Nothing new found.	No se encontró nada nuevo.
+Busque uma música acima.	Search for a song above.	Busca una canción arriba.
+Toque para marcar	Tap to select	Toca para marcar
+1 música marcada	1 song selected	1 canción marcada
+{0} músicas marcadas	{0} songs selected	{0} canciones marcadas
+Adicionar	Add	Añadir
+Usa a primeira que achar: LrcLib, NetEase, KuGou e YouTube Music	Uses the first one it finds: LrcLib, NetEase, KuGou and YouTube Music	Usa la primera que encuentre: LrcLib, NetEase, KuGou y YouTube Music
+Banco aberto de letras sincronizadas	Open database of synced lyrics	Base abierta de letras sincronizadas
+Muitas músicas japonesas com romaji pronto	Many Japanese songs with romaji ready	Muchas canciones japonesas con romaji listo
+Catálogo grande, às vezes com romaji	Huge catalog, sometimes with romaji	Catálogo enorme, a veces con romaji
+Letra do próprio YouTube Music, quando tem tempo marcado	Lyrics from YouTube Music itself, when timed	Letra del propio YouTube Music, cuando tiene tiempos
+Separado por palavra, com a leitura dos kanji	Split by word, with kanji readings	Separado por palabra, con la lectura de los kanji
+Usa o romaji do NetEase ou do KuGou quando a letra tiver	Uses NetEase or KuGou romaji when the lyrics have it	Usa el romaji de NetEase o KuGou cuando la letra lo tiene
+Letras e romaji	Lyrics and romaji	Letras y romaji
+Fonte preferida	Preferred source	Fuente preferida
+Tradução	Translation	Traducción
+Mostrar tradução em português	Show translation	Mostrar traducción
+Reprodução e áudio	Playback and audio	Reproducción y audio
+Qualidade do streaming	Streaming quality	Calidad del streaming
+Tocador	Player	Reproductor
+Igualar o volume	Normalize volume	Igualar el volumen
+Músicas baixas e altas tocam no mesmo nível	Quiet and loud songs play at the same level	Las canciones bajas y altas suenan al mismo nivel
+Pular silêncio	Skip silence	Saltar silencios
+Corta as pausas longas dentro da música	Cuts long pauses inside the song	Corta las pausas largas dentro de la canción
+Continuar de onde parou	Resume where you left off	Continuar donde lo dejaste
+Ao abrir o app, volta para a fila e a posição de antes	When the app opens, restores the queue and position	Al abrir la app, vuelve a la cola y la posición anteriores
+Pular música com erro	Skip songs with errors	Saltar canciones con error
+Se uma música não tocar, vai para a próxima	If a song won't play, go to the next one	Si una canción no suena, pasa a la siguiente
+Quando a fila acabar	When the queue ends	Cuando termine la cola
+Continuar tocando	Keep playing	Seguir reproduciendo
+Entram músicas novas para o som não parar	New songs come in so the music doesn't stop	Entran canciones nuevas para que la música no pare
+Entre as músicas	Between songs	Entre canciones
+Crossfade	Crossfade	Fundido cruzado
+A próxima música entra enquanto a atual termina	The next song fades in while the current one ends	La siguiente canción entra mientras termina la actual
+Conteúdo	Content	Contenido
+Esconder músicas explícitas	Hide explicit songs	Ocultar canciones explícitas
+Some da busca, do Início, das rádios, dos álbuns e das playlists do YouTube Music. O que você já salvou ou baixou continua	Removed from search, Home, radios, albums and YouTube Music playlists. What you already saved or downloaded stays	Desaparecen de la búsqueda, Inicio, radios, álbumes y playlists de YouTube Music. Lo que ya guardaste o descargaste se queda
+Timer e saída	Timer and exit	Temporizador y salida
+Baixar o volume no fim do timer	Lower the volume when the timer ends	Bajar el volumen al final del temporizador
+O som diminui aos poucos antes de parar	The sound fades out before stopping	El sonido baja poco a poco antes de parar
+Parar ao fechar o app	Stop when the app closes	Parar al cerrar la app
+Ao tirar o Kiri dos apps recentes	When you remove Kiri from recent apps	Al quitar Kiri de las apps recientes
+Da capa	Cover	Portada
+Fixa	Fixed	Fija
+Aparência	Appearance	Apariencia
+Cor	Color	Color
+O app pega as cores da capa e muda junto com a música.	The app takes the colors from the cover and changes with the song.	La app toma los colores de la portada y cambia con la canción.
+Praia	Beach	Playa
+Névoa	Mist	Niebla
+Campo	Field	Campo
+Estilo da cor	Color style	Estilo del color
+Tema	Theme	Tema
+Preto total	Pure black	Negro total
+Fundo preto no tema escuro	Black background in dark theme	Fondo negro en el tema oscuro
+Alto contraste	High contrast	Alto contraste
+Letras e botões mais fortes em relação ao fundo	Text and buttons stand out more from the background	Letras y botones destacan más sobre el fondo
+Botões do player	Player buttons	Botones del reproductor
+Linha de progresso	Progress line	Línea de progreso
+Mini player	Mini player	Minirreproductor
+Formato da capa no player	Cover shape in the player	Forma de la portada en el reproductor
+Canvas no player	Canvas in the player	Canvas en el reproductor
+Trecho do clipe em loop, sem som, no lugar da capa. Baixa só alguns segundos de cada música.	A looping, muted clip of the video instead of the cover. Downloads only a few seconds of each song.	Fragmento del video en bucle, sin sonido, en lugar de la portada. Descarga solo unos segundos de cada canción.
+Aleatório	Shuffle	Aleatorio
+Nova versão disponível	New version available	Nueva versión disponible
+Baixando a nova versão	Downloading the new version	Descargando la nueva versión
+Instalando	Installing	Instalando
+Versão {0}, a mais recente	Version {0}, the latest	Versión {0}, la más reciente
+Versão {0}	Version {0}	Versión {0}
+Atualizações	Updates	Actualizaciones
+Procurando uma versão nova	Looking for a new version	Buscando una versión nueva
+Você está na versão mais recente	You're on the latest version	Tienes la versión más reciente
+Procurar de novo	Check again	Buscar de nuevo
+Baixar e instalar	Download and install	Descargar e instalar
+Baixando a versão {0}	Downloading version {0}	Descargando la versión {0}
+Confirme a instalação	Confirm the installation	Confirma la instalación
+O Android vai pedir para você aceitar a atualização para a versão {0}.	Android will ask you to accept the update to version {0}.	Android te pedirá aceptar la actualización a la versión {0}.
+O pedido não apareceu	The prompt didn't show up	El aviso no apareció
+Falta uma permissão	Permission needed	Falta un permiso
+Para instalar a versão {0}, o Android precisa deixar o Kiri instalar apps. Ative na tela que vai abrir e volte aqui.	To install version {0}, Android needs to let Kiri install apps. Turn it on in the screen that opens and come back.	Para instalar la versión {0}, Android debe permitir que Kiri instale apps. Actívalo en la pantalla que se abre y vuelve aquí.
+Abrir a permissão	Open permission	Abrir el permiso
+Não deu certo	Something went wrong	Algo salió mal
+Procurar atualização	Check for updates	Buscar actualización
+Avisos	Notices	Avisos
+Avisar de versão nova	Notify me about new versions	Avisar de versiones nuevas
+Procura ao abrir o app, no máximo a cada 6 horas	Checks when the app opens, at most every 6 hours	Busca al abrir la app, como máximo cada 6 horas
+Versão {0} disponível	Version {0} available	Versión {0} disponible
+Você está na {0}. Download de {1} MB.	You're on {0}. {1} MB download.	Tienes la {0}. Descarga de {1} MB.
+Você está na {0}.	You're on {0}.	Tienes la {0}.
+Ver em lista	List view	Ver en lista
+Ver em grade	Grid view	Ver en cuadrícula
+ · {0} MB	 · {0} MB	 · {0} MB
+ · baixando {0}	 · downloading {0}	 · descargando {0}
+Nenhuma música baixada	No downloaded songs	Ninguna canción descargada
+Segure uma música e toque em Baixar para ouvir sem internet.	Hold a song and tap Download to listen offline.	Mantén pulsada una canción y toca Descargar para escucharla sin internet.
+Músicas do aparelho	Songs on this device	Canciones del dispositivo
+Permita o acesso às músicas do aparelho.	Allow access to the songs on this device.	Permite el acceso a las canciones del dispositivo.
+Permitir acesso	Allow access	Permitir acceso
+Nenhuma música no aparelho	No songs on this device	Ninguna canción en el dispositivo
+Arquivos de áudio com mais de 30 segundos aparecem aqui.	Audio files longer than 30 seconds show up here.	Aquí aparecen los archivos de audio de más de 30 segundos.
+Nenhum álbum salvo ainda	No saved albums yet	Todavía no hay álbumes guardados
+Carregando seus álbuns.	Loading your albums.	Cargando tus álbumes.
+Os álbuns que você salvar no YouTube Music aparecem aqui.	Albums you save on YouTube Music show up here.	Aquí aparecen los álbumes que guardes en YouTube Music.
+Quando você conectar o YouTube Music em Configurações, seus álbuns aparecem aqui.	Connect YouTube Music in Settings and your albums show up here.	Conecta YouTube Music en Ajustes y tus álbumes aparecerán aquí.
+Nenhum artista seguido ainda	No followed artists yet	Todavía no sigues a ningún artista
+Os artistas em que você se inscrever no YouTube Music aparecem aqui.	Artists you subscribe to on YouTube Music show up here.	Aquí aparecen los artistas a los que te suscribas en YouTube Music.
+Quando você conectar o YouTube Music em Configurações, seus artistas aparecem aqui.	Connect YouTube Music in Settings and your artists show up here.	Conecta YouTube Music en Ajustes y tus artistas aparecerán aquí.
+Tocar tudo	Play all	Reproducir todo
+Selecionada	Selected	Seleccionada
+Não selecionada	Not selected	No seleccionada
+Traga sua música do YouTube Music	Bring your music from YouTube Music	Trae tu música de YouTube Music
+Entre na sua conta para trazer as curtidas e playlists de lá.	Sign in to bring your likes and playlists over.	Inicia sesión para traer tus me gusta y playlists.
+Conectar YouTube Music	Connect YouTube Music	Conectar YouTube Music
+Ver o clipe	Watch the video	Ver el video
+Voltar para a capa	Back to the cover	Volver a la portada
+Tela cheia	Full screen	Pantalla completa
+Procurando o clipe	Looking for the video	Buscando el video
+Mostrar controles	Show controls	Mostrar controles
+Sair da tela cheia	Exit full screen	Salir de pantalla completa
+Voltar	Back	Volver
+Cores, tema e player	Colors, theme and player	Colores, tema y reproductor
+Idioma	Language	Idioma
+Qualidade, volume, fila e timer	Quality, volume, queue and timer	Calidad, volumen, cola y temporizador
+Equalizador	Equalizer	Ecualizador
+Graves, agudos e predefinições	Bass, treble and presets	Graves, agudos y preajustes
+Fonte da letra, romaji e tradução	Lyrics source, romaji and translation	Fuente de la letra, romaji y traducción
+Conta e sincronização	Account and sync	Cuenta y sincronización
+Entrar no YouTube Music	Sign in to YouTube Music	Iniciar sesión en YouTube Music
+Conectado como {0}	Signed in as {0}	Conectado como {0}
+Armazenamento	Storage	Almacenamiento
+Áudio guardado, letras e downloads	Saved audio, lyrics and downloads	Audio guardado, letras y descargas
+Histórico e privacidade	History and privacy	Historial y privacidad
+Histórico, estatísticas e buscas	History, stats and searches	Historial, estadísticas y búsquedas
+Retrospectiva	Recap	Resumen
+Seu ano ou mês em páginas, quando quiser	Your year or month in pages, whenever you like	Tu año o mes en páginas, cuando quieras
+Backup e restauração	Backup and restore	Copia de seguridad
+Salvar e restaurar de um arquivo	Save and restore from a file	Guardar y restaurar desde un archivo
+Sobre	About	Acerca de
+Configurações	Settings	Ajustes
+Nenhuma conta conectada	No account connected	Ninguna cuenta conectada
+Toque para entrar no YouTube Music	Tap to sign in to YouTube Music	Toca para entrar en YouTube Music
+YouTube Music conectado	YouTube Music connected	YouTube Music conectado
+Nova versão do Kiri	New Kiri version	Nueva versión de Kiri
+Toque para atualizar	Tap to update	Toca para actualizar
+Em breve	Coming soon	Pronto
+Kiri Music {0}	Kiri Music {0}	Kiri Music {0}
+Cliente de música com letras sincronizadas, romaji e tradução.\nToca o YouTube Music, músicas baixadas e arquivos do aparelho.	A music client with synced lyrics, romaji and translation.\nPlays YouTube Music, downloads and files on your device.	Cliente de música con letras sincronizadas, romaji y traducción.\nReproduce YouTube Music, descargas y archivos del dispositivo.
+O Kiri toca sem conta também	Kiri also plays without an account	Kiri también suena sin cuenta
+Ao entrar	When you sign in	Al iniciar sesión
+As músicas que você curtir no YouTube Music viram o coração do player.	Songs you like on YouTube Music show the filled heart in the player.	Las canciones que te gusten en YouTube Music aparecen con el corazón en el reproductor.
+Suas playlists, álbuns e artistas salvos aparecem na Biblioteca.	Your playlists, albums and saved artists show up in the Library.	Tus playlists, álbumes y artistas guardados aparecen en la Biblioteca.
+Dá para criar playlists direto no YouTube Music e adicionar músicas a elas.	You can create playlists straight on YouTube Music and add songs to them.	Puedes crear playlists directamente en YouTube Music y añadirles canciones.
+O login acontece na página do próprio YouTube Music. A sessão fica só neste aparelho e não entra no backup.	Sign-in happens on YouTube Music's own page. The session stays only on this device and is not part of the backup.	El inicio de sesión ocurre en la página de YouTube Music. La sesión queda solo en este dispositivo y no entra en la copia.
+O que vem da conta	What comes from the account	Lo que viene de la cuenta
+Músicas curtidas	Liked songs	Canciones que te gustan
+Álbuns salvos	Saved albums	Álbumes guardados
+Artistas salvos	Saved artists	Artistas guardados
+Atualizar agora	Sync now	Actualizar ahora
+Atualizando…	Syncing…	Actualizando…
+Traz de novo o que mudou no YouTube Music	Brings in what changed on YouTube Music	Trae de nuevo lo que cambió en YouTube Music
+Atualizar	Sync	Actualizar
+Onde criar novas playlists	Where to create new playlists	Dónde crear playlists nuevas
+Fica neste aparelho e entra no backup	Stays on this device and goes into the backup	Queda en este dispositivo y entra en la copia
+Aparece também no site e nos seus outros aparelhos	Also shows up on the website and your other devices	También aparece en la web y en tus otros dispositivos
+Ao criar uma playlist, o Kiri ainda pergunta de novo, já com esta opção marcada.	When you create a playlist, Kiri still asks, with this option already picked.	Al crear una playlist, Kiri vuelve a preguntar, con esta opción ya marcada.
+Conta	Account	Cuenta
+Sair do YouTube Music	Sign out of YouTube Music	Cerrar sesión de YouTube Music
+Nada é apagado na sua conta	Nothing is deleted from your account	No se borra nada de tu cuenta
+Sair	Sign out	Salir
+Sair do YouTube Music?	Sign out of YouTube Music?	¿Cerrar sesión de YouTube Music?
+Suas curtidas, playlists e artistas da conta somem do app até você entrar de novo. Nada é apagado na sua conta.	Your likes, playlists and artists from the account leave the app until you sign in again. Nothing is deleted from your account.	Tus me gusta, playlists y artistas de la cuenta desaparecen de la app hasta que vuelvas a entrar. No se borra nada de tu cuenta.
+Músicas e artistas novos, pelo seu gosto	New songs and artists, based on your taste	Canciones y artistas nuevos, según tu gusto
+Músicas e artistas novos, escolhidos pelo que você ouve e curte.	New songs and artists, picked from what you play and like.	Canciones y artistas nuevos, elegidos según lo que escuchas y te gusta.
+Montando a lista	Building the list	Armando la lista
+Sortear e tocar	Shuffle and play	Sortear y reproducir
+Escolhendo as músicas	Picking the songs	Eligiendo las canciones
+Ou escolha um jeito	Or pick a way	O elige una forma
+Um clima aleatório	A random mood	Un ambiente al azar
+Sorteia um clima ou gênero do YouTube Music.	Picks a random mood or genre from YouTube Music.	Elige al azar un ambiente o género de YouTube Music.
+Achar música pela voz	Search by voice	Buscar por voz
+Melhor resultado	Top result	Mejor resultado
+Ver todas	See all	Ver todas
+Buscas recentes	Recent searches	Búsquedas recientes
+Apagar {0} do histórico	Remove {0} from history	Borrar {0} del historial
+Climas e gêneros	Moods and genres	Ambientes y géneros
+Podcast	Podcast	Podcast
+Música	Song	Canción
+Abrir	Open	Abrir
+Nada encontrado.	Nothing found.	No se encontró nada.
+Menos	Less	Menos
+Geral	General	General
+Usar equalizador	Use equalizer	Usar ecualizador
+Ajusta graves, médios e agudos do som	Adjusts bass, mids and treble	Ajusta graves, medios y agudos del sonido
+Toque uma música para ver as bandas.	Play a song to see the bands.	Reproduce una canción para ver las bandas.
+Predefinições	Presets	Preajustes
+Personalizado	Custom	Personalizado
+Curva	Curve	Curva
+Esconder ajuste fino	Hide fine tuning	Ocultar ajuste fino
+Ajuste fino	Fine tuning	Ajuste fino
+Bandas	Bands	Bandas
+Banda de {0}	{0} band	Banda de {0}
+Reforço de grave	Bass boost	Refuerzo de graves
+Equalizador do aparelho	Device equalizer	Ecualizador del dispositivo
+Nenhum equalizador do sistema neste aparelho.	No system equalizer on this device.	Este dispositivo no tiene ecualizador del sistema.
+Curva do equalizador: 	Equalizer curve: 	Curva del ecualizador:
+Músicas tocadas	Played songs	Canciones escuchadas
+Áudio guardado	Saved audio	Audio guardado
+Calculando…	Calculating…	Calculando…
+{0} usados de {1}	{0} of {1} used	{0} usados de {1}
+Limpar	Clear	Limpiar
+Músicas guardadas tocam de novo sem gastar dados.	Saved songs play again without using data.	Las canciones guardadas vuelven a sonar sin gastar datos.
+Limite	Limit	Límite
+Não guardar	Don't save	No guardar
+Downloads	Downloads	Descargas
+Baixar só no Wi-Fi	Download on Wi-Fi only	Descargar solo con Wi-Fi
+Em dados móveis ou rede com limite, o download não começa	On mobile data or metered networks, downloads don't start	Con datos móviles o redes con límite, la descarga no empieza
+Baixar as curtidas	Download liked songs	Descargar las que te gustan
+Sozinho e só no Wi-Fi. Cada música ocupa uns 4 MB	On its own and only on Wi-Fi. Each song takes about 4 MB	Sola y solo con Wi-Fi. Cada canción ocupa unos 4 MB
+Outros	Other	Otros
+Letras guardadas	Saved lyrics	Letras guardadas
+Ver	View	Ver
+Pausar o histórico	Pause history	Pausar el historial
+Não guarda o que você ouvir. Estatísticas e Descobrir param de aprender	Doesn't keep what you play. Stats and Discover stop learning	No guarda lo que escuches. Estadísticas y Descubrir dejan de aprender
+Ver o histórico	See history	Ver el historial
+1 música ouvida	1 song played	1 canción escuchada
+{0} músicas ouvidas	{0} songs played	{0} canciones escuchadas
+Estatísticas	Stats	Estadísticas
+Mais ouvidas e retrospectiva	Most played and recap	Más escuchadas y resumen
+Apagar o histórico	Delete history	Borrar el historial
+Apagar	Delete	Borrar
+Apagar as buscas recentes	Delete recent searches	Borrar las búsquedas recientes
+1 busca guardada	1 saved search	1 búsqueda guardada
+{0} buscas guardadas	{0} saved searches	{0} búsquedas guardadas
+Apagar o histórico?	Delete the history?	¿Borrar el historial?
+As estatísticas também zeram. Não dá para desfazer, a não ser que você tenha um backup.	Stats reset too. It can't be undone unless you have a backup.	Las estadísticas también se reinician. No se puede deshacer, salvo que tengas una copia.
+Leva as playlists do app, o histórico, as buscas e os ajustes. Downloads e login ficam de fora.	Includes the app's playlists, history, searches and settings. Downloads and sign-in are left out.	Incluye las playlists de la app, el historial, las búsquedas y los ajustes. Las descargas y el inicio de sesión quedan fuera.
+Salvar backup	Save backup	Guardar copia
+Restaurar de um arquivo	Restore from a file	Restaurar desde un archivo
+Escolher arquivo	Choose file	Elegir archivo
+Restaurar backup?	Restore backup?	¿Restaurar la copia?
+Os ajustes atuais serão trocados pelos do arquivo.	Your current settings will be replaced by the ones in the file.	Los ajustes actuales se cambiarán por los del archivo.
+Filtros	Filters	Filtros
+Filtros · {0}	Filters · {0}	Filtros · {0}
+Views por música	Views per song	Vistas por canción
+Parecido com	Similar to	Parecido a
+Todos os favoritos	All favorites	Todos los favoritos
+Aplicar	Apply	Aplicar
+Até {0}	Up to {0}	Hasta {0}
+Views	Views	Vistas
+Hoje	Today	Hoy
+Ontem	Yesterday	Ayer
+EEEE, d 'de' MMMM	EEEE, MMMM d	EEEE, d 'de' MMMM
+menos de 1 min	less than 1 min	menos de 1 min
+Nada por aqui ainda.	Nothing here yet.	Todavía no hay nada.
+Tirar {0} do histórico	Remove {0} from history	Quitar {0} del historial
+7 dias	7 days	7 días
+30 dias	30 days	30 días
+12 meses	12 months	12 meses
+Sem músicas ouvidas neste período.	No songs played in this period.	No hay canciones escuchadas en este período.
+Tempo ouvido	Time listened	Tiempo escuchado
+1 vez	1 time	1 vez
+{0} vezes	{0} times	{0} veces
+1 música tocada	1 song played	1 canción reproducida
+{0} músicas tocadas	{0} songs played	{0} canciones reproducidas
+Horário em que você mais ouve	When you listen the most	Horario en el que más escuchas
+Você mais ouve por volta das {0} horas	You listen the most around {0}:00	Escuchas más alrededor de las {0}
+Mais música por volta das {0}h.	Most music around {0}:00.	Más música alrededor de las {0}.
+Sem conexão com o YouTube Music	No connection to YouTube Music	Sin conexión con YouTube Music
+Confira a internet e tente de novo.	Check your internet and try again.	Revisa tu internet e inténtalo de nuevo.
+Comece por uma busca	Start with a search	Empieza con una búsqueda
+Procure uma música ou um artista e ela aparece aqui depois de tocar.	Look for a song or an artist and it shows up here after you play it.	Busca una canción o un artista y aparecerá aquí después de escucharlo.
+Buscar música	Search music	Buscar música
+Escolha uma música no menu dela, em Jukebox infinito.	Pick a song from its menu, under Infinite Jukebox.	Elige una canción en su menú, en Jukebox infinita.
+O Kiri escuta a música inteira para achar as batidas e ver quais soam iguais. Leva alguns segundos.	Kiri listens to the whole song to find the beats and see which ones sound alike. It takes a few seconds.	Kiri escucha la canción entera para encontrar los compases y ver cuáles suenan igual. Tarda unos segundos.
+O Jukebox foi fechado. Abra de novo no menu da música.	The Jukebox was closed. Open it again from the song menu.	La Jukebox se cerró. Ábrela de nuevo desde el menú de la canción.
+Batida {0}: sem saltos parecidos	Beat {0}: no similar jumps	Compás {0}: sin saltos parecidos
+Batida {0}: pode saltar para 1 lugar	Beat {0}: can jump to 1 place	Compás {0}: puede saltar a 1 lugar
+Batida {0}: pode saltar para {1} lugares	Beat {0}: can jump to {1} places	Compás {0}: puede saltar a {1} lugares
+Batida {0} de {1}	Beat {0} of {1}	Compás {0} de {1}
+batidas por minuto	beats per minute	compases por minuto
+saltos ouvidos	jumps heard	saltos oídos
+saltos possíveis	possible jumps	saltos posibles
+tempo tocando	time playing	tiempo sonando
+Saltar agora	Jump now	Saltar ahora
+Saltos	Jumps	Saltos
+Poucos	Few	Pocos
+Normais	Normal	Normales
+Muitos	Many	Muchos
+Toque numa batida do círculo para ir até ela. Segure ou arraste o dedo pelo círculo para ver os saltos possíveis de cada batida sem saltar: o traço cresce a cada vez que a batida toca e a cor vem do timbre.	Tap a beat on the circle to go to it. Hold or drag your finger around the circle to see the possible jumps of each beat without jumping: the mark grows each time the beat plays and the color comes from the timbre.	Toca un compás del círculo para ir a él. Mantén o arrastra el dedo por el círculo para ver los saltos posibles de cada compás sin saltar: la marca crece cada vez que suena y el color viene del timbre.
+Círculo com as {0} batidas da música. Toque numa batida para ir até ela.	Circle with the song's {0} beats. Tap a beat to go to it.	Círculo con los {0} compases de la canción. Toca un compás para ir a él.
+Voltar para a música	Back to the song	Volver a la canción
+Letra	Lyrics	Letra
+Opções da letra	Lyrics options	Opciones de la letra
+1 linha	1 line	1 línea
+{0} linhas	{0} lines	{0} líneas
+Procurando a letra	Looking for the lyrics	Buscando la letra
+Sem letra sincronizada	No synced lyrics	Sin letra sincronizada
+Nenhuma letra sincronizada encontrada para esta música.	No synced lyrics found for this song.	No se encontró letra sincronizada para esta canción.
+Escolher para compartilhar	Select to share	Elegir para compartir
+Texto grande	Large text	Texto grande
+Tradução (traduzindo)	Translation (translating)	Traducción (traduciendo)
+Tradução em português	Translation	Traducción
+Tamanho	Size	Tamaño
+Pequeno	Small	Pequeño
+Médio	Medium	Mediano
+Grande	Large	Grande
+Sincronia	Timing	Sincronía
+Letra 0,1 s antes	Lyrics 0.1 s earlier	Letra 0,1 s antes
+No tempo certo	On time	A tiempo
+Letra 0,1 s depois	Lyrics 0.1 s later	Letra 0,1 s después
+De onde vem a letra	Where the lyrics come from	De dónde viene la letra
+Usar esta cor	Use this color	Usar este color
+Cor {0}	Color {0}	Color {0}
+Compartilhar letra	Share lyrics	Compartir letra
+Compartilhar imagem	Share image	Compartir imagen
+Conectando sua conta	Connecting your account	Conectando tu cuenta
+Fechar o player	Close the player	Cerrar el reproductor
+TOCANDO DE	PLAYING FROM	SONANDO DESDE
+Mais opções	More options	Más opciones
+sem fim	endless	sin fin
+Fila	Queue	Cola
+Timer	Timer	Timer
+Timer ligado	Timer on	Activo
+Som	Sound	Sonido
+Velocidade, tom e equalizador	Speed, pitch and equalizer	Velocidad, tono y ecualizador
+Fila · {0}	Queue · {0}	Cola · {0}
+Salvar a fila como playlist	Save the queue as a playlist	Guardar la cola como playlist
+Limpar as próximas	Clear upcoming	Limpiar las siguientes
+Tocando agora	Now playing	Sonando ahora
+Já tocadas	Already played	Ya escuchadas
+Automáticas · {0}	Automatic · {0}	Automáticas · {0}
+A seguir	Up next	A continuación
+Arrastar {0}	Drag {0}	Arrastrar {0}
+Buscando músicas para completar a fila	Finding songs to fill the queue	Buscando canciones para completar la cola
+Salvar a fila	Save the queue	Guardar la cola
+Salvar	Save	Guardar
+Velocidade	Speed	Velocidad
+Normal	Normal	Normal
+Tom	Pitch	Tono
+Abaixar o tom	Lower the pitch	Bajar el tono
+%+d semitons	%+d semitones	%+d semitonos
+Subir o tom	Raise the pitch	Subir el tono
+Voltar velocidade e tom ao normal	Reset speed and pitch	Volver velocidad y tono a lo normal
+Renomear playlist	Rename playlist	Cambiar nombre de la playlist
+Apagar a playlist?	Delete the playlist?	¿Eliminar la playlist?
+A playlist {0} será apagada da sua conta do YouTube Music, em todos os seus aparelhos.	The playlist {0} will be deleted from your YouTube Music account, on all your devices.	La playlist {0} se eliminará de tu cuenta de YouTube Music, en todos tus dispositivos.
+A playlist {0} sai do app. As músicas baixadas continuam salvas.	The playlist {0} leaves the app. Downloaded songs stay saved.	La playlist {0} sale de la app. Las canciones descargadas siguen guardadas.
+Selecionar músicas	Select songs	Seleccionar canciones
+Código QR para compartilhar a playlist	QR code to share the playlist	Código QR para compartir la playlist
+Renomear a playlist	Rename the playlist	Cambiar nombre de la playlist
+Baixar todas	Download all	Descargar todas
+Apagar a playlist	Delete the playlist	Eliminar la playlist
+1 episódio	1 episode	1 episodio
+{0} episódios	{0} episodes	{0} episodios
+Adicionar músicas	Add songs	Añadir canciones
+Buscar nesta playlist	Search this playlist	Buscar en esta playlist
+Limpar a busca	Clear search	Borrar la búsqueda
+Ordenar: {0}	Sort: {0}	Ordenar: {0}
+Escolhida	Chosen	Elegida
+Nada com "{0}" nesta playlist.	Nothing with "{0}" in this playlist.	Nada con "{0}" en esta playlist.
+Playlist vazia	Empty playlist	Playlist vacía
+Toque em Adicionar músicas.	Tap Add songs.	Toca Añadir canciones.
+Nenhuma música por aqui ainda.	No songs here yet.	Todavía no hay canciones aquí.
+Ordem da playlist	Playlist order	Orden de la playlist
+Título	Title	Título
+Mais curtas	Shortest	Más cortas
+Mais longas	Longest	Más largas
+Ano	Year	Año
+Mês	Month	Mes
+janeiro	January	enero
+fevereiro	February	febrero
+março	March	marzo
+abril	April	abril
+maio	May	mayo
+junho	June	junio
+julho	July	julio
+agosto	August	agosto
+setembro	September	septiembre
+outubro	October	octubre
+novembro	November	noviembre
+dezembro	December	diciembre
+{0} de {1}	{0} {1}	{0} de {1}
+Desde o começo	Since the beginning	Desde el principio
+domingo	Sunday	domingo
+segunda	Monday	lunes
+terça	Tuesday	martes
+quarta	Wednesday	miércoles
+quinta	Thursday	jueves
+sexta	Friday	viernes
+sábado	Saturday	sábado
+Retrospectiva {0}	Recap {0}	Resumen {0}
+Ainda não dá	Not yet	Todavía no
+Ouça algumas músicas e volte aqui.	Listen to some songs and come back.	Escucha algunas canciones y vuelve aquí.
+Sua retrospectiva	Your recap	Tu resumen
+Começar	Start	Empezar
+Você ouviu	You listened to	Escuchaste
+minuto de música	minute of music	minuto de música
+minutos de música	minutes of music	minutos de música
+São {0} hora, em 	That's {0} hour, in 	Son {0} hora, en
+São {0} horas, em 	That's {0} hours, in 	Son {0} horas, en
+Em 	In 	En
+1 audição.	1 play.	1 reproducción.
+{0} audições.	{0} plays.	{0} reproducciones.
+{0}% a mais que em {1}	{0}% more than in {1}	{0}% más que en {1}
+{0}% a menos que em {1}	{0}% less than in {1}	{0}% menos que en {1}
+O mesmo tanto que em {0}	About the same as in {0}	Lo mismo que en {0}
+Seu ano mês a mês	Your year month by month	Tu año mes a mes
+Seu mês dia a dia	Your month day by day	Tu mes día a día
+Ano a ano	Year by year	Año a año
+ foi o mais forte	 was the strongest	 fue el más fuerte
+O dia {0} foi o mais forte	The {0} was the strongest day	El día {0} fue el más fuerte
+{0} foi o ano mais forte	{0} was the strongest year	{0} fue el año más fuerte
+{0} minutos	{0} minutes	{0} minutos
+{0}: {1} minutos	{0}: {1} minutes	{0}: {1} minutos
+Seu artista nº 1	Your #1 artist	Tu artista nº 1
+Tocou 1 vez	Played once	Sonó 1 vez
+Tocou {0} vezes	Played {0} times	Sonó {0} veces
+A que mais tocou	Most played song	La que más sonó
+Tocar as favoritas	Play the favorites	Reproducir las favoritas
+Você conheceu	You met	Conociste
+artista novo	new artist	artista nuevo
+artistas novos	new artists	artistas nuevos
+A maior descoberta	Biggest discovery	El mayor descubrimiento
+Você ouve mais	You listen most	Escuchas más
+Pico às {0}h, e o dia favorito é {1}.	Peak at {0}:00, and your favorite day is {1}.	Pico a las {0}, y tu día favorito es el {1}.
+Seu jeito de ouvir	How you listen	Tu forma de escuchar
+{0} músicas diferentes de {1} artistas.	{0} different songs by {1} artists.	{0} canciones distintas de {1} artistas.
+Convidar	Invite	Invitar
+Comparar com o código de alguém	Compare with someone's code	Comparar con el código de alguien
+Kiri Music · {0}	Kiri Music · {0}	Kiri Music · {0}
+Retrospectiva de {0}	{0}'s recap	Resumen de {0}
+Minutos	Minutes	Minutos
+Jeito	Style	Estilo
+Compartilhar retrospectiva	Share recap	Compartir resumen
+Minha retrospectiva no Kiri Music: 	My recap on Kiri Music: 	Mi resumen en Kiri Music:
+{0} no topo, 	{0} on top, 	{0} en la cima,
+{0} minutos ouvidos. 	{0} minutes listened. 	{0} minutos escuchados.
+Compartilhe este texto com o Kiri (ou cole o código na retrospectiva) para ver o quanto a gente combina:\n\n	Share this text with Kiri (or paste the code in the recap) to see how well we match:\n\n	Comparte este texto con Kiri (o pega el código en el resumen) para ver cuánto coincidimos:\n\n
+Chamar amigos	Invite friends	Invitar amigos
+Código de amigo	Friend code	Código de amigo
+Cole aqui a mensagem ou o código	Paste the message or code here	Pega aquí el mensaje o el código
+Esse código não abriu. Copie a mensagem inteira.	That code didn't open. Copy the whole message.	Ese código no se abrió. Copia el mensaje entero.
+Comparar	Compare	Comparar
+Almas gêmeas musicais	Musical soulmates	Almas gemelas musicales
+Combinam muito	Great match	Combinan mucho
+Bastante coisa em comum	Lots in common	Bastante en común
+Dá para trocar playlists	Good for swapping playlists	Da para intercambiar playlists
+Mundos diferentes	Different worlds	Mundos diferentes
+Você e {0}	You and {0}	Tú y {0}
+Ouça algumas músicas no Kiri para comparar.	Listen to some songs on Kiri to compare.	Escucha algunas canciones en Kiri para comparar.
+{0} por cento	{0} percent	{0} por ciento
+{0} min seus · {1} min de {2}	{0} of your min · {1} of {2}'s	{0} min tuyos · {1} min de {2}
+Mix com {0}	Mix with {0}	Mix con {0}
+Tocar o mix de vocês	Play your shared mix	Reproducir el mix de ambos
+Artistas em comum	Artists in common	Artistas en común
+Nenhum ainda. Boa hora para trocar indicações.	None yet. Good time to swap tips.	Ninguno todavía. Buen momento para intercambiar recomendaciones.
+Músicas em comum	Songs in common	Canciones en común
+Seu top	Your top	Tu top
+Top de {0}	{0}'s top	Top de {0}
+Mandar o meu código	Send my code	Enviar mi código
+Sua retrospectiva {0}	Your {0} recap	Tu resumen {0}
+Favoritas, minutos e quem combina com você	Favorites, minutes and who matches you	Favoritas, minutos y quién coincide contigo
+Parar de tocar	Stop playing	Parar de sonar
+Ligado: para às {0}	On: stops at {0}	Activado: para a las {0}
+Ligado: para quando esta música acabar	On: stops when this song ends	Activado: para cuando termine esta canción
+para às {0}	stops at {0}	para a las {0}
+Trocar para {0}	Change to {0}	Cambiar a {0}
+No fim desta música	At the end of this song	Al final de esta canción
+Desligar	Turn off	Desactivar
+Tempo até parar de tocar	Time until playback stops	Tiempo hasta parar
+Sem conexão para reconhecer a voz.	No connection for voice recognition.	Sin conexión para reconocer la voz.
+Permita o microfone para achar músicas pela voz.	Allow the microphone to find songs by voice.	Permite el micrófono para buscar canciones por voz.
+Não deu para reconhecer agora. Tente de novo.	Couldn't recognize it right now. Try again.	No se pudo reconocer ahora. Inténtalo de nuevo.
+Achar música	Find a song	Buscar canción
+Parar de ouvir	Stop listening	Dejar de escuchar
+Começar a ouvir	Start listening	Empezar a escuchar
+Este aparelho não tem reconhecimento de voz instalado.	This device has no voice recognition installed.	Este dispositivo no tiene reconocimiento de voz instalado.
+Cante um trecho da letra ou diga o nome da música	Sing a line of the lyrics or say the song's name	Canta un trozo de la letra o di el nombre de la canción
+Toque no microfone para começar	Tap the microphone to start	Toca el micrófono para empezar
+Surpreenda-me	Surprise me	Sorpréndeme
+Uma mistura do seu gosto com coisas que você ainda não ouviu.	A mix of your taste with things you haven't heard yet.	Una mezcla de tu gusto con cosas que aún no has escuchado.
+Parecidas com o que você ouve	Like what you listen to	Parecidas a lo que escuchas
+Músicas novas no estilo das que você mais toca.	New songs in the style of the ones you play most.	Canciones nuevas al estilo de las que más escuchas.
+Artistas novos para você	New artists for you	Artistas nuevos para ti
+Artistas parecidos com os seus favoritos que você ainda não ouviu.	Artists similar to your favorites that you haven't heard yet.	Artistas parecidos a tus favoritos que aún no has escuchado.
+Menos conhecidos	Lesser known	Menos conocidos
+Artistas pequenos no estilo dos seus favoritos.	Small artists in the style of your favorites.	Artistas pequeños al estilo de tus favoritos.
+Redescobrir	Rediscover	Redescubrir
+Músicas que você curtiu e faz tempo que não toca.	Songs you liked and haven't played in a while.	Canciones que te gustaron y hace tiempo que no suenan.
+Com {0} e outros	With {0} and others	Con {0} y otros
+Com {0}	With {0}	Con {0}
+Ainda não conheço o seu gosto. Ouça algumas músicas ou curta as que você gosta e volte aqui.	I don't know your taste yet. Listen to some songs or like the ones you enjoy and come back.	Todavía no conozco tu gusto. Escucha algunas canciones o marca las que te gusten y vuelve.
+Você tem ouvido tudo o que curte. Volte quando passar mais tempo.	You've been playing everything you like. Come back after a while.	Has escuchado todo lo que te gusta. Vuelve cuando pase más tiempo.
+Não achei artistas novos agora. Tente de novo ou mude os filtros.	No new artists found right now. Try again or change the filters.	No encontré artistas nuevos ahora. Inténtalo de nuevo o cambia los filtros.
+Não achei artistas pequenos agora. Tente de novo ou aumente o limite.	No small artists found right now. Try again or raise the limit.	No encontré artistas pequeños ahora. Inténtalo de nuevo o sube el límite.
+Não achei artistas novos agora.	No new artists found right now.	No encontré artistas nuevos ahora.
+Sem conexão com o GitHub.	No connection to GitHub.	Sin conexión con GitHub.
+Não deu para ler a resposta do GitHub.	Couldn't read GitHub's response.	No se pudo leer la respuesta de GitHub.
+O GitHub recusou o pedido por excesso de tentativas. Espere um pouco e tente de novo.	GitHub refused the request because of too many attempts. Wait a bit and try again.	GitHub rechazó la solicitud por demasiados intentos. Espera un poco e inténtalo de nuevo.
+Não achei nenhum release.	No release found.	No encontré ninguna versión publicada.
+O GitHub respondeu com erro ({0}).	GitHub answered with an error ({0}).	GitHub respondió con un error ({0}).
+O release não tem versão.	The release has no version.	La publicación no tiene versión.
+A versão {0} não tem um APK anexado.	Version {0} has no APK attached.	La versión {0} no tiene un APK adjunto.
+O download falhou: {0}.	The download failed: {0}.	La descarga falló: {0}.
+Não deu para atualizar.	Couldn't update.	No se pudo actualizar.
+redirecionamento sem destino	redirect without a destination	redirección sin destino
+o arquivo veio incompleto	the file arrived incomplete	el archivo llegó incompleto
+O arquivo baixado não bate com o publicado. Tente de novo.	The downloaded file doesn't match the published one. Try again.	El archivo descargado no coincide con el publicado. Inténtalo de nuevo.
+O arquivo baixado não é um APK válido.	The downloaded file isn't a valid APK.	El archivo descargado no es un APK válido.
+O APK do release é de outro app.	The release APK belongs to another app.	El APK de la publicación es de otra app.
+O APK do release não é mais novo que o instalado.	The release APK isn't newer than the installed one.	El APK de la publicación no es más nuevo que el instalado.
+O APK foi assinado com outra chave e o Android não aceitaria a troca.	The APK was signed with a different key and Android wouldn't accept the swap.	El APK se firmó con otra clave y Android no aceptaría el cambio.
+Instalação cancelada.	Installation canceled.	Instalación cancelada.
+O Android não instalou: {0}.	Android didn't install it: {0}.	Android no la instaló: {0}.
+erro {0}	error {0}	error {0}
+Não achei áudio nesse arquivo.	No audio found in that file.	No encontré audio en ese archivo.
+Essa música é longa demais para o Jukebox (limite de {0} minutos).	This song is too long for the Jukebox ({0} minute limit).	Esta canción es demasiado larga para la Jukebox (límite de {0} minutos).
+O decodificador travou.	The decoder froze.	El decodificador se bloqueó.
+A música é curta demais para o Jukebox.	The song is too short for the Jukebox.	La canción es demasiado corta para la Jukebox.
+O Jukebox não está preparado.	The Jukebox isn't ready.	La Jukebox no está lista.
+Baixando o áudio	Downloading the audio	Descargando el audio
+Só músicas do YouTube Music ou do aparelho.	Only YouTube Music or on-device songs.	Solo canciones de YouTube Music o del dispositivo.
+Lendo o áudio	Reading the audio	Leyendo el audio
+Tamanho do áudio desconhecido.	Unknown audio size.	Tamaño del audio desconocido.
+O YouTube Music recusou o áudio ({0}).	YouTube Music refused the audio ({0}).	YouTube Music rechazó el audio ({0}).
+Procurando as batidas	Finding the beats	Buscando los compases
+Não achei um ritmo nessa música para usar no Jukebox.	Couldn't find a rhythm in this song for the Jukebox.	No encontré un ritmo en esta canción para la Jukebox.
+Montando os saltos	Building the jumps	Armando los saltos
+Essa música não tem trechos parecidos o bastante para saltar sem se notar.	This song doesn't have similar enough parts to jump without noticing.	Esta canción no tiene partes lo bastante parecidas para saltar sin que se note.
+{0} curtidas	{0} likes	{0} me gusta
+{0} segundos	{0} seconds	{0} segundos

@@ -52,6 +52,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.isaacconst.kiri.R
+import com.isaacconst.kiri.Repetir
+import com.isaacconst.kiri.dados.BotoesPlayer
+import com.isaacconst.kiri.dados.LinhaProgresso
+import com.isaacconst.kiri.idioma.tr
+import com.isaacconst.kiri.idioma.txt
+import com.isaacconst.kiri.ui.BarraProgresso
+import com.isaacconst.kiri.ui.ControlesPlayer
+import com.isaacconst.kiri.ui.EscolhaCor
+import androidx.compose.ui.graphics.toArgb
 import com.isaacconst.kiri.dados.Ajustes
 import com.isaacconst.kiri.dados.CorFixa
 import com.isaacconst.kiri.dados.FormatoCapa
@@ -84,6 +93,12 @@ private fun LinhaChave(titulo: String, texto: String, ligado: Boolean, aoMudar: 
     }
 }
 
+private enum class FonteCor(private val pt: String) {
+    Capa(txt("Da capa")), Fixa(txt("Fixa")), Propria(txt("Sua cor"));
+
+    val rotulo: String get() = tr(pt)
+}
+
 @Composable
 private fun <T> Segmentos(opcoes: List<T>, atual: T, rotulo: (T) -> String, aoEscolher: (T) -> Unit) {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 12.dp)) {
@@ -111,52 +126,83 @@ private fun BolinhaCor(semente: Color, ajustes: Ajustes, selecionada: Boolean, m
     }
 }
 
+/** Uma opção com a prévia de verdade embaixo do nome; o toque em qualquer ponto escolhe. */
+@Composable
+private fun Previa(nome: String, escolhida: Boolean, aoEscolher: () -> Unit, conteudo: @Composable () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = if (escolhida) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = if (escolhida) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { selected = escolhida; role = Role.RadioButton },
+    ) {
+        Box {
+            Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(nome, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    RadioButton(escolhida, onClick = null, Modifier.padding(12.dp))
+                }
+                Box(Modifier.clearAndSetSemantics {}) { conteudo() }
+            }
+            // Cobre a prévia: o toque escolhe a opção em vez de mexer no player de mentira.
+            Box(Modifier.matchParentSize().clickable(onClick = aoEscolher))
+        }
+    }
+}
+
 @Composable
 fun TelaAparencia(ajustes: Ajustes, sementes: Map<String, Paleta>, aoVoltar: () -> Unit, aoMudar: ((Ajustes) -> Ajustes) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
-        CabecalhoVoltar(aoVoltar, "Aparência")
+        CabecalhoVoltar(aoVoltar, tr("Aparência"))
         Cartao {
-            LinhaChave(
-                "Cor da música tocando",
-                if (ajustes.corDaMusica) "O app pega as cores da capa e muda junto com a música." else "Desligada. O app usa a cor fixa abaixo.",
-                ajustes.corDaMusica,
-            ) { v -> aoMudar { it.copy(corDaMusica = v) } }
-            if (ajustes.corDaMusica) {
-                Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    listOf(R.drawable.capa_c11 to "Praia", R.drawable.capa_c12 to "Noite", R.drawable.capa_c07 to "Névoa", R.drawable.capa_c16 to "Campo").forEach { (capa, nome) ->
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Capa(capa, Modifier.size(64.dp), CircleShape)
-                            sementes["res:$capa"]?.let { s ->
-                                val e = s.esquema(ajustes)
-                                Row(Modifier.padding(top = 8.dp)) {
-                                    listOf(e.primary, e.primaryContainer, e.tertiaryContainer).forEachIndexed { i, c ->
-                                        Box(Modifier.offset(x = (-4 * i).dp).size(20.dp).clip(CircleShape).border(2.dp, MaterialTheme.colorScheme.surfaceContainer, CircleShape).background(c))
+            Text(tr("Cor"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            val fonte = when { ajustes.corDaMusica -> FonteCor.Capa; ajustes.corFixa == CorFixa.Propria -> FonteCor.Propria; else -> FonteCor.Fixa }
+            Segmentos(FonteCor.entries, fonte, { it.rotulo }) { f ->
+                aoMudar {
+                    when (f) {
+                        FonteCor.Capa -> it.copy(corDaMusica = true)
+                        FonteCor.Fixa -> it.copy(corDaMusica = false, corFixa = if (it.corFixa == CorFixa.Propria) CorFixa.Azul else it.corFixa)
+                        FonteCor.Propria -> it.copy(corDaMusica = false, corFixa = CorFixa.Propria)
+                    }
+                }
+            }
+            when (fonte) {
+                FonteCor.Capa -> {
+                    Text(tr("O app pega as cores da capa e muda junto com a música."), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        listOf(R.drawable.capa_c11 to tr("Praia"), R.drawable.capa_c12 to tr("Noite"), R.drawable.capa_c07 to tr("Névoa"), R.drawable.capa_c16 to tr("Campo")).forEach { (capa, nome) ->
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Capa(capa, Modifier.size(64.dp), CircleShape)
+                                sementes["res:$capa"]?.let { s ->
+                                    val e = s.esquema(ajustes)
+                                    Row(Modifier.padding(top = 8.dp)) {
+                                        listOf(e.primary, e.primaryContainer, e.tertiaryContainer).forEachIndexed { i, c ->
+                                            Box(Modifier.offset(x = (-4 * i).dp).size(20.dp).clip(CircleShape).border(2.dp, MaterialTheme.colorScheme.surfaceContainer, CircleShape).background(c))
+                                        }
                                     }
                                 }
+                                Text(nome, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text(nome, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
-            }
-        }
-        if (!ajustes.corDaMusica) Cartao {
-            Text("Cor fixa", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                CorFixa.entries.forEach { c ->
-                    val sel = c == ajustes.corFixa
-                    Surface(onClick = { aoMudar { it.copy(corFixa = c) } }, shape = RoundedCornerShape(16.dp), color = Color.Transparent) {
-                        Column(Modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            BolinhaCor(c.semente, ajustes, sel)
-                            Text(c.rotulo, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelLarge, color = if (sel) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                FonteCor.Fixa -> Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    CorFixa.entries.filter { it != CorFixa.Propria }.forEach { c ->
+                        val sel = c == ajustes.corFixa
+                        Surface(onClick = { aoMudar { it.copy(corFixa = c) } }, shape = RoundedCornerShape(16.dp), color = Color.Transparent) {
+                            Column(Modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                BolinhaCor(c.semente, ajustes, sel)
+                                Text(c.rotulo, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelLarge, color = if (sel) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }
+                FonteCor.Propria -> Box(Modifier.padding(top = 12.dp)) {
+                    EscolhaCor(Color(ajustes.corPropria)) { c -> aoMudar { it.copy(corPropria = c.toArgb()) } }
+                }
             }
-            Text("Azul é a cor padrão do app.", Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Cartao {
-            Text("Estilo da cor", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(tr("Estilo da cor"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Column(Modifier.padding(top = 8.dp)) {
                 Intensidade.entries.forEach { e ->
                     val sel = e == ajustes.intensidade
@@ -175,13 +221,35 @@ fun TelaAparencia(ajustes: Ajustes, sementes: Map<String, Paleta>, aoVoltar: () 
             }
         }
         Cartao {
-            Text("Tema", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(tr("Tema"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Segmentos(Tema.entries, ajustes.tema, { it.rotulo }) { v -> aoMudar { it.copy(tema = v) } }
             Box(Modifier.height(14.dp))
-            LinhaChave("Preto total", "Fundo preto no tema escuro", ajustes.pretoTotal) { v -> aoMudar { it.copy(pretoTotal = v) } }
+            LinhaChave(tr("Preto total"), tr("Fundo preto no tema escuro"), ajustes.pretoTotal) { v -> aoMudar { it.copy(pretoTotal = v) } }
+            Box(Modifier.height(6.dp))
+            LinhaChave(tr("Alto contraste"), tr("Letras e botões mais fortes em relação ao fundo"), ajustes.altoContraste) { v -> aoMudar { it.copy(altoContraste = v) } }
         }
         Cartao {
-            Text("Mini player", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(tr("Botões do player"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                BotoesPlayer.entries.forEach { b ->
+                    Previa(b.rotulo, b == ajustes.botoesPlayer, { aoMudar { it.copy(botoesPlayer = b) } }) {
+                        ControlesPlayer(b, tocando = true, aleatorio = false, repetir = Repetir.Nao)
+                    }
+                }
+            }
+        }
+        Cartao {
+            Text(tr("Linha de progresso"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LinhaProgresso.entries.forEach { l ->
+                    Previa(l.rotulo, l == ajustes.linhaProgresso, { aoMudar { it.copy(linhaProgresso = l) } }) {
+                        BarraProgresso(l, .42f, tocando = l == LinhaProgresso.Onda, semente = 7)
+                    }
+                }
+            }
+        }
+        Cartao {
+            Text(tr("Mini player"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             val exemplo = remember { EstadoTocador(fila = listOf(Exemplos.umiNoMukou), posicaoMs = 98_000, tocando = true) }
             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 EstiloMini.entries.forEach { e ->
@@ -208,7 +276,7 @@ fun TelaAparencia(ajustes: Ajustes, sementes: Map<String, Paleta>, aoVoltar: () 
             }
         }
         Cartao {
-            Text("Formato da capa no player", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(tr("Formato da capa no player"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FormatoCapa.entries.forEach { f ->
                     val sel = f == ajustes.formatoCapa
@@ -229,10 +297,10 @@ fun TelaAparencia(ajustes: Ajustes, sementes: Map<String, Paleta>, aoVoltar: () 
         Cartao {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text("Canvas no player", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("Trecho do clipe em loop, sem som, no lugar da capa. Baixa só alguns segundos de cada música.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("Canvas no player"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Trecho do clipe em loop, sem som, no lugar da capa. Baixa só alguns segundos de cada música."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Switch(ajustes.canvas, { v -> aoMudar { it.copy(canvas = v) } }, Modifier.semantics { contentDescription = "Canvas no player" })
+                Switch(ajustes.canvas, { v -> aoMudar { it.copy(canvas = v) } }, Modifier.semantics { contentDescription = tr("Canvas no player") })
             }
         }
     }

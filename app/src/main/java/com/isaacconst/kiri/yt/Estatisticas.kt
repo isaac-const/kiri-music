@@ -1,6 +1,7 @@
 package com.isaacconst.kiri.yt
 
 import androidx.compose.runtime.mutableStateMapOf
+import com.isaacconst.kiri.idioma.Textos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -15,23 +16,22 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import java.net.HttpURLConnection
 import java.net.URL
-import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
 /** O que o YouTube mostra de uma música na página dela: visualizações e curtidas. Qualquer parte pode faltar. */
 data class EstatVideo(val visualizacoes: Long?, val curtidas: Long?) {
     companion object {
-        private val br = Locale.forLanguageTag("pt-BR")
-
-        /** O número curto que vai ao lado do ícone: "523", "84,5 mil", "17 mi", "1,8 bi". */
+        /** O número curto que vai ao lado do ícone, no idioma do app: "523", "84,5 mil", "17 mi", "1.8B". */
         fun curto(n: Long): String {
-            fun uma(x: Double) = if (x >= 100 || (x * 10).roundToInt() % 10 == 0) x.roundToInt().toString() else String.format(br, "%.1f", x)
+            val idioma = Textos.atual
+            fun uma(x: Double) = if (x >= 100 || (x * 10).roundToInt() % 10 == 0) x.roundToInt().toString() else String.format(Textos.locale, "%.1f", x)
+            val (mil, milhao, bilhao) = when (idioma) { "en" -> Triple("K", "M", "B"); "es" -> Triple(" mil", " M", " mil M"); else -> Triple(" mil", " mi", " bi") }
             return when {
                 n < 1_000 -> "$n"
-                n < 999_500 -> "${uma(n / 1_000.0)} mil"
-                n < 999_500_000 -> "${uma(n / 1e6)} mi"
-                else -> "${uma(n / 1e9)} bi"
+                n < 999_500 -> uma(n / 1_000.0) + mil
+                n < 999_500_000 -> uma(n / 1e6) + milhao
+                else -> uma(n / 1e9) + bilhao
             }
         }
     }

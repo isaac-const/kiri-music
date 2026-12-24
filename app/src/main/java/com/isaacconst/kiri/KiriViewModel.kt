@@ -1,5 +1,8 @@
 package com.isaacconst.kiri
 
+import com.isaacconst.kiri.idioma.txt
+import com.isaacconst.kiri.idioma.tr
+import com.isaacconst.kiri.idioma.Textos
 import kotlinx.coroutines.CompletableDeferred
 import android.app.Application
 import android.content.ComponentName
@@ -132,7 +135,7 @@ data class BibliotecaYt(
 
 data class EstadoInicio(val pagina: PaginaInicio? = null, val carregando: Boolean = false, val chip: String? = null, val erro: Boolean = false)
 
-data class EstadoArtista(val id: String, val nome: String, val pagina: PaginaArtista? = null, val carregando: Boolean = true, val erro: String? = null)
+data class EstadoArtista(val id: String, val nome: String, val pagina: PaginaArtista? = null, val carregando: Boolean = true, val erro: String? = null, val preparando: Boolean = false)
 
 data class PlaylistAberta(
     val id: String,
@@ -156,16 +159,18 @@ data class InfoLetra(
 data class EstadoCategoria(val clima: Clima, val secoes: List<SecaoYt> = emptyList(), val carregando: Boolean = true, val erro: String? = null)
 
 /** Filtros da busca, na ordem do YouTube Music. [filtro] é o que o servidor entende; "Tudo" não tem. */
-enum class FiltroBusca(val rotulo: String, val filtro: SearchFilter?) {
-    Tudo("Tudo", null),
-    Musicas("Músicas", SearchFilter.SONGS),
-    Videos("Vídeos", SearchFilter.VIDEOS),
-    Albuns("Álbuns", SearchFilter.ALBUMS),
-    Artistas("Artistas", SearchFilter.ARTISTS),
-    Destaque("Playlists em destaque", SearchFilter.FEATURED_PLAYLISTS),
-    Comunidade("Playlists da comunidade", SearchFilter.COMMUNITY_PLAYLISTS),
-    Podcasts("Podcasts", SearchFilter.PODCASTS),
-    Episodios("Episódios", SearchFilter.EPISODES),
+enum class FiltroBusca(private val pt: String, val filtro: SearchFilter?) {
+    Tudo(txt("Tudo"), null),
+    Musicas(txt("Músicas"), SearchFilter.SONGS),
+    Videos(txt("Vídeos"), SearchFilter.VIDEOS),
+    Albuns(txt("Álbuns"), SearchFilter.ALBUMS),
+    Artistas(txt("Artistas"), SearchFilter.ARTISTS),
+    Destaque(txt("Playlists em destaque"), SearchFilter.FEATURED_PLAYLISTS),
+    Comunidade(txt("Playlists da comunidade"), SearchFilter.COMMUNITY_PLAYLISTS),
+    Podcasts(txt("Podcasts"), SearchFilter.PODCASTS),
+    Episodios(txt("Episódios"), SearchFilter.EPISODES);
+
+    val rotulo: String get() = tr(pt)
 }
 
 data class Busca(
@@ -285,9 +290,11 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             Ponte.timer.collect { t -> if (real || t != null) _tocador.update { it.copy(timerFimMs = t?.fimMs, timerFimDaMusica = t?.fimDaMusica == true) } }
         }
+        // O que veio do YouTube Music no idioma antigo é pedido de novo.
+        Textos.aoMudar { viewModelScope.launch { _climas.value = emptyList(); carregarClimas(); carregarInicio() } }
         viewModelScope.launch {
             // Romaji e tradução seguem os ajustes: ao mudar, refaz a letra da música atual.
-            ajustes.map { it.origemRomaji to it.traducao }.distinctUntilChanged().drop(1).collect { reaplicarLetra() }
+            ajustes.map { Triple(it.origemRomaji, it.traducao, it.idioma) }.distinctUntilChanged().drop(1).collect { reaplicarLetra() }
         }
     }
 
@@ -319,7 +326,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     /** Pelo menu do player: avisa, porque numa música sem clipe nada muda na tela. */
     fun ligarCanvas(sim: Boolean) {
         salvarAjustes { it.copy(canvas = sim) }
-        _aviso.value = if (sim) "Canvas ligado, nas músicas com clipe" else "Canvas desligado"
+        _aviso.value = if (sim) tr("Canvas ligado, nas músicas com clipe") else tr("Canvas desligado")
     }
 
     // ---------- Cor da capa ----------
@@ -349,7 +356,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     fun entrar(cookie: String, pronto: (Boolean) -> Unit) = viewModelScope.launch {
         val r = Yt.entrar(getApplication(), cookie)
         pronto(r.isSuccess)
-        if (r.isSuccess) { carregarBiblioteca(); carregarInicio() } else _aviso.value = "Não deu para entrar. Tente de novo."
+        if (r.isSuccess) { carregarBiblioteca(); carregarInicio() } else _aviso.value = tr("Não deu para entrar. Tente de novo.")
     }
 
     /** As curtidas da conta mais as que só existem no aparelho. */
@@ -386,7 +393,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
             _curtidas.update { it + b.curtidas.map { m -> m.id } }
             b.curtidas.take(4).forEach(::calcularSemente)
         }.onFailure {
-            _biblioteca.update { b -> b.copy(carregando = false, erro = "Não deu para carregar sua biblioteca. Confira a internet.") }
+            _biblioteca.update { b -> b.copy(carregando = false, erro = tr("Não deu para carregar sua biblioteca. Confira a internet.")) }
         }
     }
 
@@ -400,7 +407,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             runCatching { Yt.musicasDaPlaylist(id) }
                 .onSuccess { m -> _playlist.update { it?.takeIf { a -> a.id == id }?.copy(musicas = m, carregando = false) ?: it } }
-                .onFailure { _playlist.update { it?.takeIf { a -> a.id == id }?.copy(carregando = false, erro = "Não deu para abrir a playlist.") ?: it } }
+                .onFailure { _playlist.update { it?.takeIf { a -> a.id == id }?.copy(carregando = false, erro = tr("Não deu para abrir a playlist.")) ?: it } }
         }
     }
 
@@ -435,7 +442,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
                     val tipos = FiltroBusca.entries.filter { it.filtro != null && it !in setOf(FiltroBusca.Podcasts, FiltroBusca.Episodios) }
                     val paginas = tipos.map { t -> t to async { runCatching { Yt.buscarPagina(termo, t.filtro!!) }.getOrNull() } }
                     val achadas = paginas.map { (t, d) -> t to d.await() }
-                    if (achadas.all { it.second == null }) error("sem conexão")
+                    if (achadas.all { it.second == null }) error(tr("sem conexão"))
                     topo.await() to achadas
                 }
             }
@@ -453,7 +460,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
                     // Se a pessoa já escolheu um filtro que a aba Tudo não busca (podcasts), busca agora.
                     _busca.value.filtro.takeIf { f -> f !in _busca.value.carregados }?.let { f -> filtrarBusca(f) }
                 }
-                .onFailure { e -> if (e !is kotlinx.coroutines.CancellationException) _busca.update { it.copy(buscando = false, erro = "Sem conexão com o YouTube Music.") } }
+                .onFailure { e -> if (e !is kotlinx.coroutines.CancellationException) _busca.update { it.copy(buscando = false, erro = tr("Sem conexão com o YouTube Music.")) } }
         }
     }
 
@@ -472,7 +479,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             runCatching { Yt.categoria(c) }
                 .onSuccess { r -> _categoria.update { it?.takeIf { a -> a.clima.id == c.id && a.clima.params == c.params }?.copy(secoes = r, carregando = false) ?: it } }
-                .onFailure { _categoria.update { it?.copy(carregando = false, erro = "Não deu para abrir.") } }
+                .onFailure { _categoria.update { it?.copy(carregando = false, erro = tr("Não deu para abrir.")) } }
         }
     }
 
@@ -493,7 +500,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
                 it.copy(
                     listas = it.listas + (f to r?.first.orEmpty()), carregados = if (r != null) it.carregados + f else it.carregados,
                     carregandoMais = false, temMais = it.filtro == f && r?.second != null,
-                    erro = if (r == null && it.filtro == f) "Sem conexão com o YouTube Music." else it.erro,
+                    erro = if (r == null && it.filtro == f) tr("Sem conexão com o YouTube Music.") else it.erro,
                 )
             }
         }
@@ -536,12 +543,12 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
                     if (trocaAudio != null) {
                         desligarClipe(restaurar = true)
                         c.prepare()
-                        _aviso.value = "O clipe não tocou. Voltei para a música."
+                        _aviso.value = tr("O clipe não tocou. Voltei para a música.")
                         return
                     }
-                    val nome = _tocador.value.atual?.titulo?.let { "\"$it\"" } ?: "esta música"
-                    _aviso.value = if (ajustes.value.pularErro && c.hasNextMediaItem()) "Não deu para tocar $nome. Fui para a próxima."
-                    else "Não deu para tocar $nome."
+                    val nome = _tocador.value.atual?.titulo?.let { "\"$it\"" } ?: tr("esta música")
+                    _aviso.value = if (ajustes.value.pularErro && c.hasNextMediaItem()) tr("Não deu para tocar {0}. Fui para a próxima.", nome)
+                    else tr("Não deu para tocar {0}.", nome)
                 }
             })
             // O aleatório é do próprio app (mistura a fila de verdade); o do Media3 fica sempre desligado.
@@ -634,7 +641,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun removerDoHistorico(a: Armazem.Audicao) = viewModelScope.launch { Armazem.removerAudicao(a) }
-    fun limparHistorico() = viewModelScope.launch { Armazem.limparHistorico(); _aviso.value = "Histórico apagado." }
+    fun limparHistorico() = viewModelScope.launch { Armazem.limparHistorico(); _aviso.value = tr("Histórico apagado.") }
 
     // ---------- Rádio sem fim ----------
 
@@ -751,16 +758,16 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         trabalhoFila = viewModelScope.launch {
             val novas = comIndicadorDeFila { musicasDoModo(base, modo).take(25) }
             if (geracao != geracaoFila) return@launch
-            if (novas.isEmpty()) { _aviso.value = "Não achei músicas para este modo agora."; return@launch }
+            if (novas.isEmpty()) { _aviso.value = tr("Não achei músicas para este modo agora."); return@launch }
             val e = _tocador.value
             // Depois de reabrir o app a marcação some se a fila veio de um rádio: tudo o que vem depois da atual é automático.
-            val tudoAuto = e.automaticas.isEmpty() && e.origem.startsWith("Rádio")
+            val tudoAuto = e.automaticas.isEmpty() && ehRadio(e.origem)
             val fora = e.fila.indices.filter { it > e.indice && (tudoAuto || e.fila[it].id in e.automaticas) }
             val ficam = e.fila.filterIndexed { i, _ -> i !in fora }.map { it.id }.toSet()
             val entram = novas.filter { it.id !in ficam }
             removerPosicoes(fora)
             anexarAutomaticas(entram)
-            _aviso.value = "Fila: ${modo.rotulo.lowercase()}, ${entram.size} músicas."
+            _aviso.value = tr("Fila: {0}, {1} músicas.", modo.rotulo.lowercase(), entram.size)
         }
     }
 
@@ -769,7 +776,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         val e = _tocador.value
         val c = controle ?: return
         if (completando || !ajustes.value.radioInfinito || c.repeatMode != Player.REPEAT_MODE_OFF || c.mediaItemCount == 0) return
-        val radio = e.origem.startsWith("Rádio")
+        val radio = ehRadio(e.origem)
         val faltam = e.fila.size - 1 - e.indice
         if (faltam > (if (radio) 3 else 0)) return
         val base = e.fila.lastOrNull { it.videoId != null } ?: return
@@ -806,7 +813,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         val a = ajustes.value
         val linhas = Letreiro.comRomaji(bruta, a.origemRomaji, todas.filterKeys { it != fonte }.values)
         val romajiDaFonte = a.origemRomaji == OrigemRomaji.DaFonte && bruta.any { it.romaji.isNotBlank() }
-        val rotulo = "Letra: ${fonte.rotulo} · romaji " + if (romajiDaFonte) "da fonte" else "gerado no app"
+        val rotulo = if (romajiDaFonte) tr("Letra: {0} · romaji da fonte", fonte.rotulo) else tr("Letra: {0} · romaji gerado no app", fonte.rotulo)
         porLetra(id, linhas, rotulo)
         _infoLetra.update { it + (id to (it[id] ?: InfoLetra()).copy(fonte = fonte)) }
         if (a.traducao) traduzir(id, linhas, rotulo)
@@ -817,7 +824,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         _infoLetra.update { it + (id to (it[id] ?: InfoLetra()).copy(traduzindo = true)) }
         val t = runCatching { Tradutor.traduzir(linhas.map { it.kana }) }.getOrNull()
         _infoLetra.update { it + (id to (it[id] ?: InfoLetra()).copy(traduzindo = false)) }
-        if (t == null) { _aviso.value = "Não deu para traduzir agora."; return }
+        if (t == null) { _aviso.value = tr("Não deu para traduzir agora."); return }
         porLetra(id, linhas.mapIndexed { i, l -> l.copy(traducao = t.getOrElse(i) { "" }) }, rotulo)
     }
 
@@ -850,7 +857,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
                 setMediaItems(tocaveis.map { it.paraItem() }, i, inicioMs)
                 prepare()
                 play()
-            } ?: run { _aviso.value = "O tocador ainda está abrindo. Tente de novo." }
+            } ?: run { _aviso.value = tr("O tocador ainda está abrindo. Tente de novo.") }
             calcularSemente(alvo)
             pedirLetra(alvo)
             // Com o aleatório ligado, a fila nova já começa misturada.
@@ -901,7 +908,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         trabalhoClipe = viewModelScope.launch {
             try {
                 val clipeId = Clipes.achar(m)
-                if (clipeId == null) { _aviso.value = "Não achei o clipe desta música."; return@launch }
+                if (clipeId == null) { _aviso.value = tr("Não achei o clipe desta música."); return@launch }
                 Extrator.alturaVideo = if (emRedeSemCobranca()) 720 else 360
                 withContext(Dispatchers.IO) { Extrator.resolverVideo(clipeId) }
                 // Depois de reabrir o app a fila salva ainda não está no tocador: ver o clipe começa a tocar a música.
@@ -925,7 +932,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
                 r.player.addListener(object : Player.Listener {
                     override fun onPlayerError(error: PlaybackException) {
                         android.util.Log.w("KiriClipe", "O vídeo do clipe parou: ${error.errorCodeName}", error)
-                        if (reprodutorClipe === r) { desligarClipe(restaurar = true); _aviso.value = "O vídeo do clipe parou. Voltei para a música." }
+                        if (reprodutorClipe === r) { desligarClipe(restaurar = true); _aviso.value = tr("O vídeo do clipe parou. Voltei para a música.") }
                     }
                 })
                 // O áudio demora um instante a voltar depois da troca; o vídeo entra um pouco à frente e espera parado no primeiro quadro.
@@ -938,7 +945,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
                 throw e
             } catch (e: Exception) {
                 android.util.Log.w("KiriClipe", "Clipe de ${m.id} falhou", e)
-                _aviso.value = "Não deu para abrir o clipe agora."
+                _aviso.value = tr("Não deu para abrir o clipe agora.")
             } finally {
                 if (_clipe.value is EstadoClipe.Procurando) _clipe.value = EstadoClipe.Desligado
             }
@@ -989,20 +996,20 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
             if (Jukebox.estado.value is EstadoJukebox.Pronto) _navegar.value = "jukebox"
             return
         }
-        if (!m.tocavel) { _aviso.value = "O Jukebox só funciona com músicas do YouTube Music ou do aparelho."; return }
+        if (!m.tocavel) { _aviso.value = tr("O Jukebox só funciona com músicas do YouTube Music ou do aparelho."); return }
         trabalhoJukebox?.cancel()
-        Jukebox.definir(EstadoJukebox.Preparando(m, "Começando", 0f))
+        Jukebox.definir(EstadoJukebox.Preparando(m, tr("Começando"), 0f))
         _navegar.value = "jukebox"
         trabalhoJukebox = viewModelScope.launch {
             try {
                 val pista = Preparo.preparar(getApplication(), m) { etapa, p -> Jukebox.definir(EstadoJukebox.Preparando(m, etapa, p)) }
                 Jukebox.pronto(m, pista, _frequenciaJukebox.value)
                 val item = m.copy(id = Jukebox.PREFIXO_ID + m.id, videoId = null, arquivo = Jukebox.uri().toString(), duracaoMs = 0, letra = emptyList(), setVideoId = null)
-                tocar(listOf(item), 0, "Jukebox infinito")
+                tocar(listOf(item), 0, tr("Jukebox infinito"))
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                Jukebox.definir(EstadoJukebox.Erro(m, if (e is OutOfMemoryError) "A música é grande demais para o Jukebox neste aparelho." else e.message ?: "Não deu para preparar o Jukebox."))
+                Jukebox.definir(EstadoJukebox.Erro(m, if (e is OutOfMemoryError) tr("A música é grande demais para o Jukebox neste aparelho.") else e.message ?: tr("Não deu para preparar o Jukebox.")))
             }
         }
     }
@@ -1039,7 +1046,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     fun saltarJukeboxAgora() {
         val c = controle ?: return
         val destino = Jukebox.parecidaCom(c.currentPosition)
-        if (destino == null) { _aviso.value = "Essa batida não tem salto parecido."; return }
+        if (destino == null) { _aviso.value = tr("Essa batida não tem salto parecido."); return }
         saltarJukebox(destino)
     }
 
@@ -1152,7 +1159,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         val id = idDoItem.removePrefix(Jukebox.PREFIXO_ID)
         val sim = id !in _curtidas.value
         _curtidas.update { if (sim) it + id else it - id }
-        _aviso.value = if (sim) "Adicionada às curtidas" else "Removida das curtidas"
+        _aviso.value = if (sim) tr("Adicionada às curtidas") else tr("Removida das curtidas")
         val m = (if (id != idDoItem) (Jukebox.estado.value as? EstadoJukebox.Pronto)?.musica else _tocador.value.fila.firstOrNull { it.id == id }) ?: return
         _biblioteca.update { b -> b.copy(curtidas = if (sim) listOf(m) + b.curtidas.filter { it.id != id } else b.curtidas.filter { it.id != id }) }
         val video = m.videoId
@@ -1161,7 +1168,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         if (!sim) viewModelScope.launch { Armazem.curtir(m, false) }
         viewModelScope.launch {
             runCatching { Yt.curtir(video, sim) }.onFailure {
-                _aviso.value = "Não deu para salvar no YouTube Music."
+                _aviso.value = tr("Não deu para salvar no YouTube Music.")
                 _curtidas.update { c -> if (sim) c - id else c + id }
             }
         }
@@ -1184,16 +1191,16 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
 
     fun baixar(ms: List<Musica>) {
         if (ajustes.value.baixarSoWifi && !emRedeSemCobranca()) {
-            _aviso.value = "Baixar só no Wi-Fi está ligado. Conecte a um Wi-Fi ou desligue em Armazenamento."
+            _aviso.value = tr("Baixar só no Wi-Fi está ligado. Conecte a um Wi-Fi ou desligue em Armazenamento.")
             return
         }
         val ytm = ms.filter { it.videoId != null && Armazem.baixada(it.videoId) == null }
-        if (ytm.isEmpty()) { _aviso.value = "Nada novo para baixar."; return }
-        _aviso.value = if (ytm.size == 1) "Baixando ${ytm[0].titulo}" else "Baixando ${ytm.size} músicas"
+        if (ytm.isEmpty()) { _aviso.value = tr("Nada novo para baixar."); return }
+        _aviso.value = if (ytm.size == 1) tr("Baixando {0}", ytm[0].titulo) else tr("Baixando {0} músicas", ytm.size)
         ytm.forEach { m ->
             puladas.edit().remove(m.videoId).apply()
             viewModelScope.launch {
-                Baixador.baixar(getApplication(), m).onFailure { if (it.message != "Já está baixando") _aviso.value = "Não deu para baixar ${m.titulo}." }
+                Baixador.baixar(getApplication(), m).onFailure { if (it.message != tr("Já está baixando")) _aviso.value = tr("Não deu para baixar {0}.", m.titulo) }
             }
         }
     }
@@ -1245,35 +1252,35 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         val logado = Yt.conta.value != null
         if (logado && ajustes.value.playlistNoYt != noYt) salvarAjustes { it.copy(playlistNoYt = noYt) }
         if (noYt && logado) {
-            val titulo = nome.trim().ifBlank { "Nova playlist" }
+            val titulo = nome.trim().ifBlank { tr("Nova playlist") }
             val videos = com.mapNotNull { it.videoId }.distinct().take(200)
             runCatching { Yt.criarPlaylist(titulo, videos) }
                 .onSuccess { id ->
-                    _biblioteca.update { b -> b.copy(playlists = listOf(Playlist(titulo, "Playlist", 0, Origem.YtMusic, videos.size, id = id, autor = Yt.conta.value?.nome)) + b.playlists) }
+                    _biblioteca.update { b -> b.copy(playlists = listOf(Playlist(titulo, tr("Playlist"), 0, Origem.YtMusic, videos.size, id = id, autor = Yt.conta.value?.nome)) + b.playlists) }
                     val fora = com.size - videos.size
-                    _aviso.value = "Playlist $titulo criada no YouTube Music" + if (fora > 0) ". $fora ficaram de fora (só vão as músicas do YouTube Music)" else ""
+                    _aviso.value = if (fora > 0) tr("Playlist {0} criada no YouTube Music. {1} ficaram de fora (só vão as músicas do YouTube Music)", titulo, fora) else tr("Playlist {0} criada no YouTube Music", titulo)
                 }
-                .onFailure { _aviso.value = "Não deu para criar no YouTube Music. Confira a conexão e tente de novo." }
+                .onFailure { _aviso.value = tr("Não deu para criar no YouTube Music. Confira a conexão e tente de novo.") }
             return@launch
         }
-        val p = Armazem.criarPlaylist(nome.trim().ifBlank { "Nova playlist" }, com.distinctBy { it.id })
-        _aviso.value = when (com.size) { 0 -> "Playlist ${p.nome} criada"; 1 -> "Adicionada a ${p.nome}"; else -> "${com.size} músicas em ${p.nome}" }
+        val p = Armazem.criarPlaylist(nome.trim().ifBlank { tr("Nova playlist") }, com.distinctBy { it.id })
+        _aviso.value = when (com.size) { 0 -> tr("Playlist {0} criada", p.nome); 1 -> tr("Adicionada a {0}", p.nome); else -> tr("{0} músicas em {1}", com.size, p.nome) }
     }
 
     /** Põe músicas numa playlist da própria conta do YouTube Music. */
     fun adicionarAPlaylistYt(p: Playlist, ms: List<Musica>) = viewModelScope.launch {
         val id = p.id ?: return@launch
         val videos = ms.mapNotNull { it.videoId }.distinct()
-        if (videos.isEmpty()) { _aviso.value = "Só músicas do YouTube Music entram nessa playlist."; return@launch }
+        if (videos.isEmpty()) { _aviso.value = tr("Só músicas do YouTube Music entram nessa playlist."); return@launch }
         runCatching { Yt.adicionarAPlaylist(id, videos) }
-            .onSuccess { _aviso.value = (if (videos.size == 1) "1 música adicionada" else "${videos.size} músicas adicionadas") + " a ${p.nome} no YouTube Music" }
-            .onFailure { _aviso.value = "Não deu para adicionar. Confira a conexão e se a playlist é sua." }
+            .onSuccess { _aviso.value = if (videos.size == 1) tr("1 música adicionada a {0} no YouTube Music", p.nome) else tr("{0} músicas adicionadas a {1} no YouTube Music", videos.size, p.nome) }
+            .onFailure { _aviso.value = tr("Não deu para adicionar. Confira a conexão e se a playlist é sua.") }
     }
 
     fun apagarPlaylistYt(id: String) = viewModelScope.launch {
         runCatching { Yt.apagarPlaylist(id) }
-            .onSuccess { _biblioteca.update { b -> b.copy(playlists = b.playlists.filter { it.id != id }) }; _aviso.value = "Playlist apagada do YouTube Music" }
-            .onFailure { _aviso.value = "Não deu para apagar no YouTube Music." }
+            .onSuccess { _biblioteca.update { b -> b.copy(playlists = b.playlists.filter { it.id != id }) }; _aviso.value = tr("Playlist apagada do YouTube Music") }
+            .onFailure { _aviso.value = tr("Não deu para apagar no YouTube Music.") }
     }
 
     fun renomearPlaylistYt(id: String, nome: String) = viewModelScope.launch {
@@ -1283,15 +1290,15 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
                 _biblioteca.update { b -> b.copy(playlists = b.playlists.map { if (it.id == id) it.copy(nome = n) else it }) }
                 _playlist.update { a -> if (a?.id == id) a.copy(nome = n) else a }
             }
-            .onFailure { _aviso.value = "Não deu para renomear no YouTube Music." }
+            .onFailure { _aviso.value = tr("Não deu para renomear no YouTube Music.") }
     }
 
     fun adicionarAPlaylist(p: PlaylistApp, ms: List<Musica>) = viewModelScope.launch {
         val n = Armazem.adicionar(p.id, ms)
         _aviso.value = when {
-            n == 0 -> "Já estavam em ${p.nome}"
-            n == 1 -> "1 música adicionada a ${p.nome}"
-            else -> "$n músicas adicionadas a ${p.nome}"
+            n == 0 -> tr("Já estavam em {0}", p.nome)
+            n == 1 -> tr("1 música adicionada a {0}", p.nome)
+            else -> tr("{0} músicas adicionadas a {1}", n, p.nome)
         }
         _playlist.update { a -> if (a?.id == p.id) a.copy(musicas = Armazem.playlists.value.firstOrNull { it.id == p.id }?.musicas ?: a.musicas) else a }
     }
@@ -1307,13 +1314,13 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     /** Tira músicas de uma playlist da conta do YouTube Music (as que têm o id da música dentro da playlist). */
     fun removerDaPlaylistYt(playlistId: String, ms: List<Musica>) = viewModelScope.launch {
         val itens = ms.filter { it.videoId != null && it.setVideoId != null }
-        if (itens.isEmpty()) { _aviso.value = "Não deu para identificar ${if (ms.size == 1) "essa música" else "essas músicas"} na playlist. Abra a playlist de novo e tente outra vez."; return@launch }
+        if (itens.isEmpty()) { _aviso.value = if (ms.size == 1) tr("Não deu para identificar essa música na playlist. Abra a playlist de novo e tente outra vez.") else tr("Não deu para identificar essas músicas na playlist. Abra a playlist de novo e tente outra vez."); return@launch }
         val tiradas = runCatching { Yt.removerDaPlaylist(playlistId, itens.map { it.videoId!! to it.setVideoId!! }) }.getOrDefault(emptyList()).toSet()
         _playlist.update { a -> a?.takeIf { it.id == playlistId }?.copy(musicas = a.musicas.filter { it.videoId !in tiradas }) ?: a }
         _aviso.value = when {
-            tiradas.size == ms.size -> if (ms.size == 1) "Música tirada da playlist." else "${ms.size} músicas tiradas da playlist."
-            tiradas.isEmpty() -> "O YouTube Music não deixou tirar. Confira a internet e se a playlist é sua."
-            else -> "Tirei ${tiradas.size} de ${ms.size} músicas. As outras não saíram."
+            tiradas.size == ms.size -> if (ms.size == 1) tr("Música tirada da playlist.") else tr("{0} músicas tiradas da playlist.", ms.size)
+            tiradas.isEmpty() -> tr("O YouTube Music não deixou tirar. Confira a internet e se a playlist é sua.")
+            else -> tr("Tirei {0} de {1} músicas. As outras não saíram.", tiradas.size, ms.size)
         }
     }
 
@@ -1325,7 +1332,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun pesquisarMusicas(q: String): List<Musica> = Yt.buscar(q)
 
-    fun limparBuscas() = viewModelScope.launch { Armazem.limparBuscas(); _aviso.value = "Buscas recentes apagadas." }
+    fun limparBuscas() = viewModelScope.launch { Armazem.limparBuscas(); _aviso.value = tr("Buscas recentes apagadas.") }
 
     // ---------- Backup ----------
 
@@ -1336,7 +1343,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
             withContext(Dispatchers.IO) {
                 getApplication<Application>().contentResolver.openOutputStream(uri, "wt")!!.use { it.write(o.toString().toByteArray()) }
             }
-        }.onSuccess { _aviso.value = "Backup salvo." }.onFailure { _aviso.value = "Não deu para salvar o backup." }
+        }.onSuccess { _aviso.value = tr("Backup salvo.") }.onFailure { _aviso.value = tr("Não deu para salvar o backup.") }
     }
 
     fun importarBackup(uri: Uri) = viewModelScope.launch {
@@ -1348,8 +1355,8 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
             require(o.optString("app") == "Kiri Music")
             o.optJSONObject("ajustes")?.let { repo.importar(it) }
             Armazem.importar(o.optJSONObject("dados") ?: org.json.JSONObject()).also { mostrarCurtidasDoAparelho() }
-        }.onSuccess { n -> _aviso.value = "Backup restaurado" + if (n > 0) ": $n playlists." else "." }
-            .onFailure { _aviso.value = "Este arquivo não é um backup do Kiri." }
+        }.onSuccess { n -> _aviso.value = if (n > 0) tr("Backup restaurado: {0} playlists.", n) else tr("Backup restaurado.") }
+            .onFailure { _aviso.value = tr("Este arquivo não é um backup do Kiri.") }
     }
 
     // ---------- Atalhos do ícone do app ----------
@@ -1367,7 +1374,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
             while (controle == null) delay(100)
         }
         val lista = _biblioteca.value.curtidas
-        if (lista.isEmpty()) _aviso.value = "Nenhuma música curtida ainda." else tocar(lista.shuffled(), 0, "Gostei")
+        if (lista.isEmpty()) _aviso.value = tr("Nenhuma música curtida ainda.") else tocar(lista.shuffled(), 0, tr("Gostei"))
     }
 
     // ---------- Links abertos de fora (YouTube e YouTube Music) ----------
@@ -1390,22 +1397,22 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Link `watch_videos?video_ids=...`, o mesmo que o código QR de uma playlist do app abre. */
     private fun abrirMusicasCompartilhadas(ids: List<String>) {
-        if (ids.isEmpty()) { _aviso.value = "Esse link não tem músicas."; return }
+        if (ids.isEmpty()) { _aviso.value = tr("Esse link não tem músicas."); return }
         val id = "compartilhada"
-        _playlist.value = PlaylistAberta(id, "Playlist compartilhada", null, "Link do YouTube")
+        _playlist.value = PlaylistAberta(id, tr("Playlist compartilhada"), null, tr("Link do YouTube"))
         _navegar.value = "playlist"
         viewModelScope.launch {
             val achadas = ids.take(50).chunked(8).flatMap { grupo ->
                 coroutineScope { grupo.map { v -> async { runCatching { Yt.radio(v).firstOrNull { it.videoId == v } }.getOrNull() } }.awaitAll().filterNotNull() }
             }
             _playlist.update { a ->
-                a?.takeIf { it.id == id }?.copy(musicas = achadas, carregando = false, erro = if (achadas.isEmpty()) "Não deu para abrir essas músicas." else null) ?: a
+                a?.takeIf { it.id == id }?.copy(musicas = achadas, carregando = false, erro = if (achadas.isEmpty()) tr("Não deu para abrir essas músicas.") else null) ?: a
             }
         }
     }
 
     fun abrirLink(texto: String) {
-        if (Retro.PREFIXO in texto) { if (!abrirCodigoAmigo(texto)) _aviso.value = "Esse código de retrospectiva não abriu."; return }
+        if (Retro.PREFIXO in texto) { if (!abrirCodigoAmigo(texto)) _aviso.value = tr("Esse código de retrospectiva não abriu."); return }
         val url = Regex("https?://\\S+").find(texto)?.value ?: return
         val u = runCatching { url.toUri() }.getOrNull() ?: return
         val host = u.host.orEmpty().removePrefix("www.").removePrefix("m.")
@@ -1416,18 +1423,18 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         }
         val lista = u.getQueryParameter("list")
         when {
-            !host.contains("youtube.com") && host != "youtu.be" -> _aviso.value = "Este link não é do YouTube."
+            !host.contains("youtube.com") && host != "youtu.be" -> _aviso.value = tr("Este link não é do YouTube.")
             u.path == "/watch_videos" -> abrirMusicasCompartilhadas(u.getQueryParameter("video_ids").orEmpty().split(',').filter { it.length == 11 }.distinct())
             video != null -> viewModelScope.launch {
                 val fila = runCatching { Yt.radio(video) }.getOrDefault(emptyList())
                 // Com o app abrindo pelo link, o tocador pode ainda não ter conectado.
                 repeat(50) { if (controle == null) delay(100) }
                 val i = fila.indexOfFirst { it.videoId == video }
-                if (fila.isEmpty()) _aviso.value = "Não deu para abrir este link."
-                else { tocar(fila, i.coerceAtLeast(0), "Rádio de ${fila[i.coerceAtLeast(0)].titulo}"); _navegar.value = "player" }
+                if (fila.isEmpty()) _aviso.value = tr("Não deu para abrir este link.")
+                else { tocar(fila, i.coerceAtLeast(0), tr("Rádio de {0}", fila[i.coerceAtLeast(0)].titulo)); _navegar.value = "player" }
             }
             lista != null -> {
-                abrirPlaylist(Playlist("Playlist", "", 0, com.isaacconst.kiri.dados.Origem.YtMusic, 0, id = lista))
+                abrirPlaylist(Playlist(tr("Playlist"), "", 0, com.isaacconst.kiri.dados.Origem.YtMusic, 0, id = lista))
                 _navegar.value = "playlist"
                 viewModelScope.launch {
                     val (nome, capa) = runCatching { Yt.infoPlaylist(lista) }.getOrNull() ?: return@launch
@@ -1435,22 +1442,22 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             u.path?.startsWith("/browse/MPRE") == true -> {
-                abrirAlbum(ItemYt(com.isaacconst.kiri.dados.TipoItem.Album, u.pathSegments[1], "Álbum", "", null)); _navegar.value = "playlist"
+                abrirAlbum(ItemYt(com.isaacconst.kiri.dados.TipoItem.Album, u.pathSegments[1], tr("Álbum"), "", null)); _navegar.value = "playlist"
             }
             u.path?.startsWith("/channel/") == true -> {
-                abrirArtista(ItemYt(com.isaacconst.kiri.dados.TipoItem.Artista, u.pathSegments[1], "Artista", "", null)); _navegar.value = "artista"
+                abrirArtista(ItemYt(com.isaacconst.kiri.dados.TipoItem.Artista, u.pathSegments[1], tr("Artista"), "", null)); _navegar.value = "artista"
             }
-            else -> _aviso.value = "Não reconheci este link."
+            else -> _aviso.value = tr("Não reconheci este link.")
         }
     }
 
     fun cacheAudioMb(): Float = CacheAudio.tamanhoBytes(getApplication()) / 1_048_576f
     fun limparCacheAudio() = viewModelScope.launch(Dispatchers.IO) {
-        CacheAudio.limpar(getApplication()); _aviso.value = "Áudio guardado apagado."
+        CacheAudio.limpar(getApplication()); _aviso.value = tr("Áudio guardado apagado.")
     }
 
     fun letrasGuardadasMb(): Float = CacheLetras.tamanhoBytes() / 1_048_576f
-    fun limparLetras() { CacheLetras.limpar(); _aviso.value = "Letras guardadas apagadas." }
+    fun limparLetras() { CacheLetras.limpar(); _aviso.value = tr("Letras guardadas apagadas.") }
 
     fun abrirPlaylistApp(p: PlaylistApp) {
         _playlist.value = PlaylistAberta(p.id, p.nome, p.musicas.firstOrNull()?.capaUrl, p.origem.rotulo, musicas = p.musicas, carregando = false)
@@ -1477,11 +1484,11 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
                 .onSuccess { r ->
                     _playlist.update { a ->
                         if (a?.id != item.id) a
-                        else if (r == null) a.copy(carregando = false, erro = "Não deu para abrir o álbum.")
+                        else if (r == null) a.copy(carregando = false, erro = tr("Não deu para abrir o álbum."))
                         else a.copy(nome = r.first.titulo, subtitulo = r.first.subtitulo, capaUrl = r.first.capaUrl ?: a.capaUrl, musicas = r.second, carregando = false)
                     }
                 }
-                .onFailure { _playlist.update { a -> a?.takeIf { it.id == item.id }?.copy(carregando = false, erro = "Não deu para abrir o álbum.") ?: a } }
+                .onFailure { _playlist.update { a -> a?.takeIf { it.id == item.id }?.copy(carregando = false, erro = tr("Não deu para abrir o álbum.")) ?: a } }
         }
     }
 
@@ -1493,11 +1500,11 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
                 .onSuccess { r ->
                     _playlist.update { a ->
                         if (a?.id != item.id) a
-                        else if (r == null) a.copy(carregando = false, erro = "Não deu para abrir o podcast.")
+                        else if (r == null) a.copy(carregando = false, erro = tr("Não deu para abrir o podcast."))
                         else a.copy(nome = r.first.titulo, subtitulo = r.first.subtitulo, capaUrl = r.first.capaUrl ?: a.capaUrl, musicas = r.second, carregando = false)
                     }
                 }
-                .onFailure { _playlist.update { a -> a?.takeIf { it.id == item.id }?.copy(carregando = false, erro = "Não deu para abrir o podcast.") ?: a } }
+                .onFailure { _playlist.update { a -> a?.takeIf { it.id == item.id }?.copy(carregando = false, erro = tr("Não deu para abrir o podcast.")) ?: a } }
         }
     }
 
@@ -1505,14 +1512,35 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         _artista.value = EstadoArtista(item.id, item.titulo)
         viewModelScope.launch {
             runCatching { Yt.artista(item.id) }
-                .onSuccess { p -> _artista.update { a -> a?.takeIf { it.id == item.id }?.copy(pagina = p, carregando = false, erro = if (p == null) "Não deu para abrir o artista." else null) ?: a } }
-                .onFailure { _artista.update { a -> a?.takeIf { it.id == item.id }?.copy(carregando = false, erro = "Não deu para abrir o artista.") ?: a } }
+                .onSuccess { p -> _artista.update { a -> a?.takeIf { it.id == item.id }?.copy(pagina = p, carregando = false, erro = if (p == null) tr("Não deu para abrir o artista.") else null) ?: a } }
+                .onFailure { _artista.update { a -> a?.takeIf { it.id == item.id }?.copy(carregando = false, erro = tr("Não deu para abrir o artista.")) ?: a } }
+        }
+    }
+
+    /**
+     * Toca as músicas do artista aberto: a lista completa das mais ouvidas quando o YouTube Music a dá,
+     * senão as da página. Com [aleatorio], começa misturado.
+     */
+    fun tocarArtista(aleatorio: Boolean) {
+        val a = _artista.value ?: return
+        val secao = a.pagina?.secoes?.firstOrNull { s -> s.itens.any { it.musica?.tocavel == true } } ?: return
+        if (a.preparando) return
+        _artista.value = a.copy(preparando = true)
+        viewModelScope.launch {
+            val todas = secao.maisId?.let { id -> runCatching { Yt.musicasDaPlaylist(id.removePrefix("VL"), 200) }.getOrNull() }.orEmpty()
+            val musicas = todas.filter { it.tocavel }.ifEmpty { secao.itens.mapNotNull { it.musica }.filter { it.tocavel } }
+            _artista.update { it?.takeIf { x -> x.id == a.id }?.copy(preparando = false) ?: it }
+            // Saiu da página ou abriu outro artista enquanto carregava: não começa a tocar do nada.
+            if (_artista.value?.id != a.id || musicas.isEmpty()) return@launch
+            val nome = a.pagina.nome
+            tocar(if (aleatorio) musicas.shuffled() else musicas, 0, nome)
+            if (aleatorio != _tocador.value.aleatorio) alternarAleatorio()
         }
     }
 
     /** Toca uma música e completa a fila com o rádio dela. */
     fun tocarRadio(m: Musica) {
-        tocar(listOf(m), 0, "Rádio de ${m.titulo}")
+        tocar(listOf(m), 0, tr("Rádio de {0}", m.titulo))
         val video = m.videoId ?: return
         val geracao = geracaoFila
         trabalhoFila = viewModelScope.launch {
@@ -1542,10 +1570,10 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         val novas = ms.filter { it.tocavel }.distinctBy { it.id }
         if (novas.isEmpty()) return
         val e = _tocador.value
-        if (e.fila.isEmpty() || !real) { tocar(novas, 0, "Selecionadas"); return }
+        if (e.fila.isEmpty() || !real) { tocar(novas, 0, tr("Selecionadas")); return }
         postasNaFila += novas.map { it.id }
         inserirNaFila((e.indice + 1).coerceAtMost(e.fila.size), novas)
-        _aviso.value = if (novas.size == 1) "Vai tocar depois desta." else "${novas.size} músicas vão tocar depois desta."
+        _aviso.value = if (novas.size == 1) tr("Vai tocar depois desta.") else tr("{0} músicas vão tocar depois desta.", novas.size)
     }
 
     /** Músicas que a pessoa pôs na fila nesta sessão: num rádio, as próximas entram depois delas. */
@@ -1559,16 +1587,16 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         val novas = ms.filter { it.tocavel }.distinctBy { it.id }
         if (novas.isEmpty()) return
         val e = _tocador.value
-        if (e.fila.isEmpty() || !real) { tocar(novas, 0, "Selecionadas"); return }
+        if (e.fila.isEmpty() || !real) { tocar(novas, 0, tr("Selecionadas")); return }
         val proxima = (e.indice + 1).coerceAtMost(e.fila.size)
-        val pos = if (e.origem.startsWith("Rádio")) {
+        val pos = if (ehRadio(e.origem)) {
             var i = proxima
             while (i < e.fila.size && e.fila[i].id in postasNaFila) i++
             i
         } else e.fila.indices.firstOrNull { it > e.indice && e.fila[it].id in e.automaticas } ?: e.fila.size
         postasNaFila += novas.map { it.id }
         inserirNaFila(pos, novas)
-        _aviso.value = if (novas.size == 1) "Adicionada à fila." else "${novas.size} músicas adicionadas à fila."
+        _aviso.value = if (novas.size == 1) tr("Adicionada à fila.") else tr("{0} músicas adicionadas à fila.", novas.size)
     }
 
     private fun inserirNaFila(pos: Int, novas: List<Musica>) {
@@ -1641,7 +1669,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
                 if (a?.id != id) a
                 else r.fold(
                     { mix -> a.copy(subtitulo = mix.resumo.ifBlank { modo.descricao }, capaUrl = mix.musicas.firstOrNull()?.capaUrl, musicas = mix.musicas, carregando = false, erro = mix.aviso) },
-                    { a.copy(carregando = false, erro = "Não deu para montar a lista agora. Confira a conexão e tente de novo.") },
+                    { a.copy(carregando = false, erro = tr("Não deu para montar a lista agora. Confira a conexão e tente de novo.")) },
                 )
             }
         }
@@ -1662,9 +1690,9 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
             val mix = runCatching { Descobrir.gerar(modo, gostoAtual(), FiltroDescoberta(ajustes.value.tetoViews.toLong())) }.getOrNull()
             _sorteando.value = false
             when {
-                mix == null -> _aviso.value = "Não deu para montar a lista agora. Confira a conexão."
-                mix.musicas.isEmpty() -> _aviso.value = mix.aviso ?: "Não achei nada novo agora. Tente de novo."
-                else -> { tocar(mix.musicas, 0, "Descobrir: ${modo.titulo}"); _aviso.value = "Tocando: ${modo.titulo}" }
+                mix == null -> _aviso.value = tr("Não deu para montar a lista agora. Confira a conexão.")
+                mix.musicas.isEmpty() -> _aviso.value = mix.aviso ?: tr("Não achei nada novo agora. Tente de novo.")
+                else -> { tocar(mix.musicas, 0, tr("Descobrir: {0}", modo.titulo)); _aviso.value = tr("Tocando: {0}", modo.titulo) }
             }
         }
     }
@@ -1680,7 +1708,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         val nome = artista.nome
         val a = runCatching { Yt.buscarItens(nome, SearchFilter.ARTISTS) }.getOrDefault(emptyList())
             .let { l -> l.firstOrNull { it.titulo.equals(nome, ignoreCase = true) } ?: l.firstOrNull() }
-        if (a == null) { _aviso.value = "Não achei a página de $nome."; return@launch }
+        if (a == null) { _aviso.value = tr("Não achei a página de {0}.", nome); return@launch }
         abrirArtista(a)
         pronto()
     }
@@ -1736,3 +1764,6 @@ private fun MediaItem.paraMusica(): Musica = Musica(
     arquivo = localConfiguration?.uri?.takeIf { it.scheme != FonteYt.ESQUEMA }?.toString()
         ?: mediaId.removePrefix("local:").takeIf { mediaId.startsWith("local:") }?.let { "content://media/external/audio/media/$it" },
 )
+
+/** A fila de rádio se reconhece pelo nome da origem, em português, inglês ou espanhol (o idioma pode ter mudado no meio). */
+private fun ehRadio(origem: String) = origem.startsWith("Rádio") || origem.startsWith("Radio")

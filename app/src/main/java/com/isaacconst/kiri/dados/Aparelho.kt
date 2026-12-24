@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.dados
 
+import com.isaacconst.kiri.idioma.tr
 import android.content.ContentUris
 import android.content.Context
 import android.provider.MediaStore
@@ -24,8 +25,8 @@ object Aparelho {
                 val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
                 val album = c.getLong(4)
                 lista += Musica(
-                    id = "local:$id", titulo = c.getString(1) ?: "Sem título",
-                    artista = c.getString(2)?.takeIf { it != "<unknown>" } ?: "Artista desconhecido",
+                    id = "local:$id", titulo = c.getString(1) ?: tr("Sem título"),
+                    artista = c.getString(2)?.takeIf { it != "<unknown>" } ?: tr("Artista desconhecido"),
                     capa = 0, duracaoMs = c.getLong(3), arquivo = uri.toString(),
                     capaUrl = "content://media/external/audio/albumart/$album",
                 )

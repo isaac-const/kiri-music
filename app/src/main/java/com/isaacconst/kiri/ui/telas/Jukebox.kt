@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.idioma.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -84,15 +85,15 @@ fun TelaJukebox(
     aoTentarDeNovo: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
-        CabecalhoVoltar(aoVoltar, "Jukebox infinito")
+        CabecalhoVoltar(aoVoltar, tr("Jukebox infinito"))
         when (estado) {
-            is EstadoJukebox.Ocioso -> Nota("Escolha uma música no menu dela, em Jukebox infinito.")
+            is EstadoJukebox.Ocioso -> Nota(tr("Escolha uma música no menu dela, em Jukebox infinito."))
             is EstadoJukebox.Preparando -> Preparando(estado, aoVoltar)
             is EstadoJukebox.Erro -> Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(estado.musica.titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(estado.mensagem, style = MaterialTheme.typography.bodyLarge)
-                Button(onClick = aoTentarDeNovo, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Tentar de novo") }
-                OutlinedButton(onClick = aoVoltar, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Voltar") }
+                Button(onClick = aoTentarDeNovo, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(tr("Tentar de novo")) }
+                OutlinedButton(onClick = aoVoltar, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(tr("Voltar")) }
             }
             is EstadoJukebox.Pronto -> Pronto(estado, tocando, frequencia, posicaoAgora, aoTocarPausar, aoSaltar, aoSaltarAgora, aoFrequencia)
         }
@@ -107,10 +108,10 @@ private fun Preparando(e: EstadoJukebox.Preparando, aoCancelar: () -> Unit) {
         LinearProgressIndicator(progress = { e.progresso.coerceIn(0f, 1f) }, Modifier.fillMaxWidth().padding(top = 12.dp))
         Text("${e.etapa}, ${(e.progresso * 100).roundToInt()}%", style = MaterialTheme.typography.bodyLarge)
         Text(
-            "O Kiri escuta a música inteira para achar as batidas e ver quais soam iguais. Leva alguns segundos.",
+            tr("O Kiri escuta a música inteira para achar as batidas e ver quais soam iguais. Leva alguns segundos."),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        OutlinedButton(onClick = aoCancelar, Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(top = 8.dp)) { Text("Cancelar") }
+        OutlinedButton(onClick = aoCancelar, Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(top = 8.dp)) { Text(tr("Cancelar")) }
     }
 }
 
@@ -119,7 +120,7 @@ private fun Pronto(
     e: EstadoJukebox.Pronto, tocando: Boolean, frequencia: Int, posicaoAgora: () -> Long,
     aoTocarPausar: () -> Unit, aoSaltar: (Int) -> Unit, aoSaltarAgora: () -> Unit, aoFrequencia: (Int) -> Unit,
 ) {
-    val pista = Jukebox.pista ?: return Nota("O Jukebox foi fechado. Abra de novo no menu da música.")
+    val pista = Jukebox.pista ?: return Nota(tr("O Jukebox foi fechado. Abra de novo no menu da música."))
     var atual by remember { mutableIntStateOf(0) }
     var inspecionada by remember { mutableStateOf<Int?>(null) }
     var ms by remember { mutableLongStateOf(0L) }
@@ -151,32 +152,32 @@ private fun Pronto(
             Modifier.widthIn(max = 460.dp).fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).aspectRatio(1f),
         )
         Text(
-            if (inspecionada != null) "Batida ${inspecionada!! + 1}: " + (if (destinos == 0) "sem saltos parecidos" else if (destinos == 1) "pode saltar para 1 lugar" else "pode saltar para $destinos lugares")
-            else "Batida ${atual + 1} de ${pista.quantas}",
+            if (inspecionada != null) when (destinos) { 0 -> tr("Batida {0}: sem saltos parecidos", inspecionada!! + 1); 1 -> tr("Batida {0}: pode saltar para 1 lugar", inspecionada!! + 1); else -> tr("Batida {0}: pode saltar para {1} lugares", inspecionada!! + 1, destinos) }
+            else tr("Batida {0} de {1}", atual + 1, pista.quantas),
             Modifier.padding(horizontal = 24.dp), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
         )
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 14.dp)) {
-            Dado("%.0f".format(pista.bpm), "batidas por minuto", Modifier.weight(1f))
-            Dado(Jukebox.saltos.toString().also { tique }, "saltos ouvidos", Modifier.weight(1f))
-            Dado(pista.grafo.total.toString(), "saltos possíveis", Modifier.weight(1f))
-            Dado(tempo(ms), "tempo tocando", Modifier.weight(1f))
+            Dado("%.0f".format(pista.bpm), tr("batidas por minuto"), Modifier.weight(1f))
+            Dado(Jukebox.saltos.toString().also { tique }, tr("saltos ouvidos"), Modifier.weight(1f))
+            Dado(pista.grafo.total.toString(), tr("saltos possíveis"), Modifier.weight(1f))
+            Dado(tempo(ms), tr("tempo tocando"), Modifier.weight(1f))
         }
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             FilledIconButton(onClick = aoTocarPausar, Modifier.size(64.dp)) {
-                Icon(if (tocando) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (tocando) "Pausar" else "Tocar", Modifier.size(32.dp))
+                Icon(if (tocando) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (tocando) tr("Pausar") else tr("Tocar"), Modifier.size(32.dp))
             }
             OutlinedButton(onClick = aoSaltarAgora, Modifier.heightIn(min = 52.dp)) {
                 Icon(Icons.Rounded.Shuffle, null, Modifier.padding(end = 8.dp))
-                Text("Saltar agora")
+                Text(tr("Saltar agora"))
             }
         }
         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Saltos", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            listOf("Poucos", "Normais", "Muitos").forEachIndexed { i, nome ->
+            Text(tr("Saltos"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            listOf(tr("Poucos"), tr("Normais"), tr("Muitos")).forEachIndexed { i, nome ->
                 FilterChip(selected = frequencia == i, onClick = { aoFrequencia(i) }, label = { Text(nome) }, modifier = Modifier.heightIn(min = 44.dp))
             }
         }
-        Nota("Toque numa batida do círculo para ir até ela. Segure ou arraste o dedo pelo círculo para ver os saltos possíveis de cada batida sem saltar: o traço cresce a cada vez que a batida toca e a cor vem do timbre.")
+        Nota(tr("Toque numa batida do círculo para ir até ela. Segure ou arraste o dedo pelo círculo para ver os saltos possíveis de cada batida sem saltar: o traço cresce a cada vez que a batida toca e a cor vem do timbre."))
     }
 }
 
@@ -205,7 +206,7 @@ private fun Circulo(
     val destaque = MaterialTheme.colorScheme.primary
     val folga = LocalViewConfiguration.current.touchSlop
     val cores = remember(pista, escuro) { Array(n) { corDaBatida(pista, it, escuro) } }
-    val descricao = "Círculo com as ${n} batidas da música. Toque numa batida para ir até ela."
+    val descricao = tr("Círculo com as {0} batidas da música. Toque numa batida para ir até ela.", n)
     Canvas(
         modifier
             .semantics { contentDescription = descricao }

@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.tocador
 
+import com.isaacconst.kiri.idioma.tr
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.C
@@ -57,14 +58,14 @@ class FonteSabrVideo : DataSource {
     override fun open(dataSpec: DataSpec): Long {
         uri = dataSpec.uri
         // O fluxo só anda para a frente: reabrir no meio (depois de um erro) não tem como.
-        if (dataSpec.position != 0L) throw IOException("O vídeo do clipe não permite pular")
-        val id = dataSpec.uri.host ?: throw IOException("Clipe sem ID")
+        if (dataSpec.position != 0L) throw IOException(tr("O vídeo do clipe não permite pular"))
+        val id = dataSpec.uri.host ?: throw IOException(tr("Clipe sem ID"))
         val inicio = inicioDe(dataSpec.uri)
         suspend fun sessao() = Extrator.escolherQualidade(checkNotNull(Extrator.resolverVideo(id).sabrVideoBootstrap))
         var bootstrap = try {
             runBlocking { sessao() }
         } catch (e: Exception) {
-            throw IOException("Sem vídeo para o clipe", e)
+            throw IOException(tr("Sem vídeo para o clipe"), e)
         }
         val c = Channel<ByteArray>(2)
         canal = c
@@ -89,7 +90,7 @@ class FonteSabrVideo : DataSource {
                             // Depois de recomeçar, o servidor pode repetir o último pedaço: o que já foi entregue não vai de novo.
                             if (comeco != null && comeco < entregueAteMs - 50) return@collect
                             if (!enviouCabecalho) {
-                                c.send(cabecalho ?: throw IOException("Pedaço de vídeo sem cabeçalho"))
+                                c.send(cabecalho ?: throw IOException(tr("Pedaço de vídeo sem cabeçalho")))
                                 enviouCabecalho = true
                             }
                             c.send(pedaco.data)
@@ -128,7 +129,7 @@ class FonteSabrVideo : DataSource {
             val r = runBlocking { canal?.receiveCatching() } ?: return C.RESULT_END_OF_INPUT
             if (r.isClosed) {
                 val causa = r.exceptionOrNull()
-                if (causa != null) throw IOException("O vídeo do clipe parou", causa)
+                if (causa != null) throw IOException(tr("O vídeo do clipe parou"), causa)
                 return C.RESULT_END_OF_INPUT
             }
             a = r.getOrThrow()

@@ -11,9 +11,9 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 
-/** Tradução das letras para português pelo tradutor público do Google, em blocos de linhas. */
+/** Tradução das letras para o idioma do app pelo tradutor público do Google, em blocos de linhas. */
 object Tradutor {
-    suspend fun traduzir(linhas: List<String>, para: String = "pt"): List<String> = withContext(Dispatchers.IO) {
+    suspend fun traduzir(linhas: List<String>, para: String = com.isaacconst.kiri.idioma.Textos.atual): List<String> = withContext(Dispatchers.IO) {
         val saida = MutableList(linhas.size) { "" }
         var inicio = 0
         while (inicio < linhas.size) {

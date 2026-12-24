@@ -108,8 +108,8 @@ internal fun CanvasDoFundo(trecho: TrechoCanvas, tocando: Boolean, aoAparecer: (
         if (quadro) Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = .6f), .18f to Color.Black.copy(alpha = .12f), .48f to Color.Black.copy(alpha = .2f),
-                    .68f to Color.Black.copy(alpha = .72f), 1f to Color.Black.copy(alpha = .9f),
+                    0f to Color.Black.copy(alpha = .7f), .12f to Color.Black.copy(alpha = .58f), .2f to Color.Black.copy(alpha = .15f),
+                    .48f to Color.Black.copy(alpha = .3f), .62f to Color.Black.copy(alpha = .66f), .72f to Color.Black.copy(alpha = .8f), 1f to Color.Black.copy(alpha = .9f),
                 ),
             ),
         )

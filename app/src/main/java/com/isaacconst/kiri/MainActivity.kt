@@ -1,5 +1,8 @@
 package com.isaacconst.kiri
 
+import com.isaacconst.kiri.idioma.Textos
+import androidx.compose.runtime.LaunchedEffect
+import com.isaacconst.kiri.idioma.tr
 import android.content.Intent
 import android.os.Bundle
 import androidx.core.content.pm.ShortcutInfoCompat
@@ -18,8 +21,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { KiriApp(vm) }
-        criarAtalhos()
+        // Com "Do sistema", segue o idioma do aparelho também quando ele muda com o app aberto.
+        Textos.escolher(vm.ajustes.value.idioma)
+        setContent {
+            KiriApp(vm)
+            LaunchedEffect(Textos.atual) { criarAtalhos() }
+        }
         if (savedInstanceState == null) receber(intent)
         // Depois de o Android encerrar o app, o widget fica em branco até alguém o redesenhar.
         WidgetTocador.desenhar(applicationContext)
@@ -55,8 +62,8 @@ class MainActivity : ComponentActivity() {
         ShortcutManagerCompat.setDynamicShortcuts(
             this,
             listOf(
-                atalho("buscar", "Buscar", R.drawable.ic_atalho_buscar, ATALHO_BUSCAR),
-                atalho("curtidas", "Tocar curtidas", R.drawable.ic_atalho_curtidas, ATALHO_CURTIDAS),
+                atalho("buscar", tr("Buscar"), R.drawable.ic_atalho_buscar, ATALHO_BUSCAR),
+                atalho("curtidas", tr("Tocar curtidas"), R.drawable.ic_atalho_curtidas, ATALHO_CURTIDAS),
             ),
         )
     }

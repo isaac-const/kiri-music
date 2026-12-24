@@ -1,5 +1,10 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.idioma.tr
+import com.isaacconst.kiri.ui.Mascote
+import com.isaacconst.kiri.ui.HumorMascote
+import com.isaacconst.kiri.ui.Falhou
+import com.isaacconst.kiri.ui.Esperando
 import com.isaacconst.kiri.ui.DeslizarParaFila
 import com.isaacconst.kiri.dados.ItemYt
 import com.isaacconst.kiri.FiltroBusca
@@ -128,12 +133,12 @@ fun TelaExplorar(
     LaunchedEffect(online.filtro, busca.isBlank()) { if (lista.firstVisibleItemIndex > 1) lista.scrollToItem(1) }
     LazyColumn(Modifier.fillMaxSize(), state = lista, contentPadding = rodape) {
         item {
-            Text("Explorar", Modifier.statusBarsPadding().padding(start = 20.dp, top = 14.dp, bottom = 12.dp), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+            Text(tr("Explorar"), Modifier.statusBarsPadding().padding(start = 20.dp, top = 14.dp, bottom = 12.dp), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
             Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(56.dp)) {
                 Row(Modifier.padding(start = 18.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Box(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        if (busca.isEmpty()) Text("Buscar no YouTube Music", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (busca.isEmpty()) Text(tr("Buscar no YouTube Music"), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         BasicTextField(
                             busca, aoDigitar, singleLine = true,
                             textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
@@ -143,8 +148,8 @@ fun TelaExplorar(
                             modifier = Modifier.fillMaxWidth().focusRequester(foco).onFocusChanged { campoEmFoco = it.isFocused },
                         )
                     }
-                    if (busca.isNotEmpty()) IconButton(onClick = { aoDigitar("") }) { Icon(Icons.Rounded.Close, "Limpar busca") }
-                    IconButton(onClick = aoVoz) { Icon(Icons.Rounded.Mic, "Achar música pela voz") }
+                    if (busca.isNotEmpty()) IconButton(onClick = { aoDigitar("") }) { Icon(Icons.Rounded.Close, tr("Limpar busca")) }
+                    IconButton(onClick = aoVoz) { Icon(Icons.Rounded.Mic, tr("Achar música pela voz")) }
                 }
             }
         }
@@ -175,23 +180,23 @@ fun TelaExplorar(
             val filtro = online.filtro
             when {
                 online.buscando && online.vazio -> item { Carregando() }
-                online.erro != null && online.vazio -> item { Aviso(online.erro) }
+                online.erro != null && online.vazio -> item { Falhou(online.erro) }
                 filtro == FiltroBusca.Tudo -> {
-                    if (online.vazio) { if (!online.buscando) item { Aviso("Nada encontrado.") } }
+                    if (online.vazio) { if (!online.buscando) item { NadaEncontrado() } }
                     else {
                         online.melhor?.let { melhor ->
-                            item(key = "melhor") { TituloSecao("Melhor resultado") }
+                            item(key = "melhor") { TituloSecao(tr("Melhor resultado")) }
                             item(key = "melhor-cartao") { CartaoMelhorResultado(melhor) { aoAbrirItem(melhor) } }
                             items(online.melhorMusicas.take(3), key = { "mm-" + it.id }) { m -> LinhaMusica(m, aoSegurar = { aoTocarDepois(m) }) { aoTocarMusica(m, online.melhorMusicas) } }
                         }
                         val musicas = online.musicas(FiltroBusca.Musicas)
                         if (musicas.isNotEmpty()) {
-                            item(key = "t-musicas") { TituloSecao("Músicas", acao = { TextButton(onClick = { aoFiltrar(FiltroBusca.Musicas) }) { Text("Ver todas") } }) }
+                            item(key = "t-musicas") { TituloSecao(tr("Músicas"), acao = { TextButton(onClick = { aoFiltrar(FiltroBusca.Musicas) }) { Text(tr("Ver todas")) } }) }
                             items(musicas.take(5), key = { "m-" + it.id }) { m -> LinhaMusica(m, aoSegurar = { aoTocarDepois(m) }) { aoTocarMusica(m, musicas) } }
                         }
                         val videos = online.musicas(FiltroBusca.Videos)
                         if (videos.isNotEmpty()) {
-                            item(key = "t-videos") { TituloSecao("Vídeos", acao = { TextButton(onClick = { aoFiltrar(FiltroBusca.Videos) }) { Text("Ver todos") } }) }
+                            item(key = "t-videos") { TituloSecao(tr("Vídeos"), acao = { TextButton(onClick = { aoFiltrar(FiltroBusca.Videos) }) { Text(tr("Ver todos")) } }) }
                             items(videos.take(4), key = { "v-" + it.id }) { m -> LinhaMusica(m, aoSegurar = { aoTocarDepois(m) }) { aoTocarMusica(m, videos) } }
                         }
                         // Carrosséis na ordem do YouTube Music; "Ver todos" abre o filtro daquele tipo.
@@ -202,7 +207,7 @@ fun TelaExplorar(
                     }
                 }
                 filtro == FiltroBusca.Musicas || filtro == FiltroBusca.Videos || filtro == FiltroBusca.Episodios -> {
-                    if (musicasDaVez.isEmpty() && filtro in online.carregados) item { Aviso("Nada encontrado.") }
+                    if (musicasDaVez.isEmpty() && filtro in online.carregados) item { NadaEncontrado() }
                     else if (musicasDaVez.isEmpty()) item { Carregando() }
                     items(online.itens(), key = { "f-" + it.id }) { i ->
                         val m = i.musica
@@ -211,7 +216,7 @@ fun TelaExplorar(
                 }
                 else -> {
                     val itens = online.itens()
-                    if (itens.isEmpty() && filtro in online.carregados) item { Aviso("Nada encontrado.") }
+                    if (itens.isEmpty() && filtro in online.carregados) item { NadaEncontrado() }
                     else if (itens.isEmpty()) item { Carregando() }
                     items(itens, key = { "i-" + it.tipo.name + it.id }) { i -> LinhaItem(i) { aoAbrirItem(i) } }
                 }
@@ -220,19 +225,19 @@ fun TelaExplorar(
         } else {
             if (aoDescobrir != null) item(key = "descobrir") { CartaoDescobrir(aoDescobrir, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) }
             if (recentes.isNotEmpty() && campoEmFoco) {
-                item { TituloSecao("Buscas recentes") }
+                item { TituloSecao(tr("Buscas recentes")) }
                 items(recentes, key = { "r-$it" }) { q ->
                     ListItem(
                         headlineContent = { Text(q, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         leadingContent = { Icon(Icons.Rounded.History, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-                        trailingContent = { IconButton(onClick = { aoEsquecerBusca(q) }) { Icon(Icons.Rounded.Close, "Apagar $q do histórico") } },
+                        trailingContent = { IconButton(onClick = { aoEsquecerBusca(q) }) { Icon(Icons.Rounded.Close, tr("Apagar {0} do histórico", q)) } },
                         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
                         modifier = Modifier.padding(horizontal = 4.dp).clip(RoundedCornerShape(16.dp)).clickable { aoDigitar(q) },
                     )
                 }
             }
             if (climas.isEmpty()) {
-                item { TituloSecao("Climas e gêneros") }
+                item { TituloSecao(tr("Climas e gêneros")) }
                 item { Carregando() }
             }
             climas.forEachIndexed { n, g ->
@@ -246,7 +251,7 @@ fun TelaExplorar(
 @Composable
 private fun CartaoMelhorResultado(i: ItemYt, aoAbrir: () -> Unit) {
     val c = MaterialTheme.colorScheme
-    val tipo = when (i.tipo) { TipoItem.Artista -> "Artista"; TipoItem.Album -> "Álbum"; TipoItem.Playlist -> "Playlist"; TipoItem.Podcast -> "Podcast"; TipoItem.Musica -> "Música" }
+    val tipo = when (i.tipo) { TipoItem.Artista -> tr("Artista"); TipoItem.Album -> tr("Álbum"); TipoItem.Playlist -> tr("Playlist"); TipoItem.Podcast -> tr("Podcast"); TipoItem.Musica -> tr("Música") }
     Surface(
         shape = RoundedCornerShape(28.dp), color = c.secondaryContainer, contentColor = c.onSecondaryContainer,
         modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().clicavelAnimado(RoundedCornerShape(28.dp)) { aoAbrir() },
@@ -260,13 +265,19 @@ private fun CartaoMelhorResultado(i: ItemYt, aoAbrir: () -> Unit) {
                 val detalhe = i.subtitulo.removePrefix("$tipo • ").removePrefix("$tipo · ")
                 if (detalhe.isNotBlank()) Text(detalhe, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            Icon(if (i.tipo == TipoItem.Musica) Icons.Rounded.PlayArrow else Icons.Rounded.ChevronRight, if (i.tipo == TipoItem.Musica) "Tocar" else "Abrir", Modifier.size(28.dp))
+            Icon(if (i.tipo == TipoItem.Musica) Icons.Rounded.PlayArrow else Icons.Rounded.ChevronRight, if (i.tipo == TipoItem.Musica) tr("Tocar") else tr("Abrir"), Modifier.size(28.dp))
         }
     }
 }
 
 @Composable
-private fun Carregando() = Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+private fun Carregando() = Esperando(humor = HumorMascote.Procurando, texto = tr("Procurando"))
+
+@Composable
+private fun NadaEncontrado() = Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Mascote(HumorMascote.Confuso, Modifier.width(144.dp))
+    Text(tr("Nada encontrado."), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
 
 @Composable
 private fun Aviso(texto: String) =
@@ -277,7 +288,7 @@ private fun Aviso(texto: String) =
 private fun GradeClimas(g: GrupoClimas, aoAbrir: (Clima) -> Unit) {
     var todos by rememberSaveable(g.titulo) { mutableStateOf(false) }
     val mostrar = if (todos) g.itens else g.itens.take(8)
-    TituloSecao(g.titulo.ifBlank { "Climas e gêneros" }, acao = if (g.itens.size > 8) { { TextButton(onClick = { todos = !todos }) { Text(if (todos) "Menos" else "Ver todos") } } } else null)
+    TituloSecao(g.titulo.ifBlank { tr("Climas e gêneros") }, acao = if (g.itens.size > 8) { { TextButton(onClick = { todos = !todos }) { Text(if (todos) tr("Menos") else tr("Ver todos")) } } } else null)
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         mostrar.chunked(2).forEach { par ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -335,7 +346,7 @@ fun LinhaMusica(m: Musica, tocandoAgora: Boolean = false, aoSegurar: (() -> Unit
             modifier = Modifier.padding(horizontal = 4.dp).clip(RoundedCornerShape(16.dp)).combinedClickable(
                 onLongClick = if (selecionando) ({ sel.alternar(m) }) else aoSegurar,
                 onClick = { if (selecionando) sel.alternar(m) else aoClicar() },
-            ).semantics { if (selecionando) stateDescription = if (marcada) "Selecionada" else "Não selecionada" },
+            ).semantics { if (selecionando) stateDescription = if (marcada) tr("Selecionada") else tr("Não selecionada") },
         )
     }
 }

@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.idioma.tr
 import android.text.format.DateFormat
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -98,21 +99,21 @@ internal fun FolhaTimer(fimMs: Long?, fimDaMusica: Boolean, aoComecar: (Int) -> 
     val ctx = LocalContext.current
     fun horaDe(ms: Long) = DateFormat.getTimeFormat(ctx).format(Date(ms))
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Parar de tocar", Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        Text(tr("Parar de tocar"), Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         if (ligado) Text(
-            if (fimMs != null) "Ligado: para às ${horaDe(fimMs)}" else "Ligado: para quando esta música acabar",
+            if (fimMs != null) tr("Ligado: para às {0}", horaDe(fimMs)) else tr("Ligado: para quando esta música acabar"),
             Modifier.fillMaxWidth(), color = c.primary, style = MaterialTheme.typography.bodyMedium,
         )
         Text(ReguaTimer.texto(minutos), Modifier.padding(top = 16.dp), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Black, color = c.onSurface)
-        Text("para às ${horaDe(System.currentTimeMillis() + minutos * 60_000L)}", style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+        Text(tr("para às {0}", horaDe(System.currentTimeMillis() + minutos * 60_000L)), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
         SliderTimer(minutos, { minutos = it }, Modifier.padding(top = 12.dp))
         Button(onClick = { aoComecar(minutos) }, Modifier.padding(top = 16.dp).fillMaxWidth().heightIn(min = 52.dp)) {
             Icon(Icons.Rounded.Bedtime, null)
-            Text(if (ligado) "Trocar para ${ReguaTimer.texto(minutos)}" else "Começar", Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            Text(if (ligado) tr("Trocar para {0}", ReguaTimer.texto(minutos)) else tr("Começar"), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1)
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(onClick = aoFimDaMusica, Modifier.weight(1f).heightIn(min = 52.dp)) { Text("No fim desta música", maxLines = 1) }
-            if (ligado) TextButton(onClick = aoDesligar, Modifier.heightIn(min = 52.dp)) { Text("Desligar", color = c.error) }
+            FilledTonalButton(onClick = aoFimDaMusica, Modifier.weight(1f).heightIn(min = 52.dp)) { Text(tr("No fim desta música"), maxLines = 1) }
+            if (ligado) TextButton(onClick = aoDesligar, Modifier.heightIn(min = 52.dp)) { Text(tr("Desligar"), color = c.error) }
         }
     }
 }
@@ -143,7 +144,7 @@ private fun SliderTimer(minutos: Int, aoMudar: (Int) -> Unit, modifier: Modifier
     Canvas(
         modifier.fillMaxWidth().height(88.dp)
             .semantics {
-                contentDescription = "Tempo até parar de tocar"
+                contentDescription = tr("Tempo até parar de tocar")
                 stateDescription = ReguaTimer.texto(minutos)
                 progressBarRangeInfo = ProgressBarRangeInfo(ReguaTimer.fracao(minutos), 0f..1f)
                 setProgress { f -> mudar.value(ReguaTimer.minutos(f)); true }

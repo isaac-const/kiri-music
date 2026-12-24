@@ -1,5 +1,8 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.idioma.Textos
+import com.isaacconst.kiri.idioma.txt
+import com.isaacconst.kiri.idioma.tr
 import com.isaacconst.kiri.ui.DeslizarParaFila
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.TextButton
@@ -58,9 +61,7 @@ import com.isaacconst.kiri.ui.Capa
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
-import java.util.Locale
 
-private val ptBR = Locale.forLanguageTag("pt-BR")
 
 @OptIn(ExperimentalFoundationApi::class)
 private fun Modifier.segurarOuTocar(aoSegurar: (() -> Unit)?, aoTocar: () -> Unit) = combinedClickable(onLongClick = aoSegurar, onClick = aoTocar)
@@ -72,16 +73,16 @@ private fun inicioDoDia(ms: Long): Long = Calendar.getInstance().apply {
 private fun nomeDoDia(dia: Long): String {
     val hoje = inicioDoDia(System.currentTimeMillis())
     return when (dia) {
-        hoje -> "Hoje"
-        inicioDoDia(hoje - 3_600_000L) -> "Ontem"
-        else -> SimpleDateFormat("EEEE, d 'de' MMMM", ptBR).format(Date(dia)).replaceFirstChar { it.uppercase() }
+        hoje -> tr("Hoje")
+        inicioDoDia(hoje - 3_600_000L) -> tr("Ontem")
+        else -> SimpleDateFormat(tr("EEEE, d 'de' MMMM"), Textos.locale).format(Date(dia)).replaceFirstChar { it.uppercase() }
     }
 }
 
 private fun duracaoLonga(ms: Long): String {
     val min = ms / 60_000
     return when {
-        min < 1 -> "menos de 1 min"
+        min < 1 -> tr("menos de 1 min")
         min < 60 -> "$min min"
         else -> "${min / 60} h ${min % 60} min"
     }
@@ -90,7 +91,7 @@ private fun duracaoLonga(ms: Long): String {
 @Composable
 private fun Topo(titulo: String, aoVoltar: () -> Unit, acao: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = aoVoltar) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Voltar") }
+        IconButton(onClick = aoVoltar) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Voltar")) }
         Text(titulo, Modifier.weight(1f).padding(start = 6.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         acao()
     }
@@ -103,12 +104,12 @@ fun TelaHistorico(
     aoTocar: (List<Musica>, Int) -> Unit, aoSegurar: (Musica) -> Unit, aoRemover: (Audicao) -> Unit, aoEstatisticas: () -> Unit,
 ) {
     val dias = remember(historico) { historico.groupBy { inicioDoDia(it.em) }.toList() }
-    val hora = remember { SimpleDateFormat("HH:mm", ptBR) }
+    val hora = remember(Textos.locale) { SimpleDateFormat("HH:mm", Textos.locale) }
     Column(Modifier.fillMaxSize()) {
-        Topo("Histórico", aoVoltar) { IconButton(onClick = aoEstatisticas) { Icon(Icons.Rounded.BarChart, "Estatísticas") } }
+        Topo(tr("Histórico"), aoVoltar) { IconButton(onClick = aoEstatisticas) { Icon(Icons.Rounded.BarChart, tr("Estatísticas")) } }
         if (historico.isEmpty()) {
             Text(
-                "Nada por aqui ainda.",
+                tr("Nada por aqui ainda."),
                 Modifier.padding(24.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             return@Column
@@ -130,7 +131,7 @@ fun TelaHistorico(
                             },
                             supportingContent = { Column { Text("${m.artista} · ${hora.format(Date(a.em))}"); NumerosDaMusica(m.videoId) } },
                             leadingContent = { Capa(m, Modifier.size(52.dp), RoundedCornerShape(12.dp)) },
-                            trailingContent = { IconButton(onClick = { aoRemover(a) }) { Icon(Icons.Rounded.Close, "Tirar ${m.titulo} do histórico") } },
+                            trailingContent = { IconButton(onClick = { aoRemover(a) }) { Icon(Icons.Rounded.Close, tr("Tirar {0} do histórico", m.titulo)) } },
                             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
                             modifier = Modifier.segurarOuTocar({ aoSegurar(m) }) { aoTocar(lista.map { it.musica }.distinctBy { it.id }, lista.map { it.musica }.distinctBy { it.id }.indexOfFirst { it.id == m.id }.coerceAtLeast(0)) },
                         )
@@ -141,7 +142,10 @@ fun TelaHistorico(
     }
 }
 
-private enum class Periodo(val rotulo: String, val dias: Int?) { Semana("7 dias", 7), Mes("30 dias", 30), Ano("12 meses", 365), Tudo("Tudo", null) }
+private enum class Periodo(private val pt: String, val dias: Int?) { Semana(txt("7 dias"), 7), Mes(txt("30 dias"), 30), Ano(txt("12 meses"), 365), Tudo(txt("Tudo"), null);
+
+    val rotulo: String get() = tr(pt)
+}
 
 /** Mais ouvidas, artistas, tempo e horário em que mais se ouve, calculados do histórico. */
 @Composable
@@ -165,7 +169,7 @@ fun TelaEstatisticas(historico: List<Audicao>, rodape: PaddingValues, aoVoltar: 
         IntArray(24).also { h -> dados.forEach { c.timeInMillis = it.em; h[c.get(Calendar.HOUR_OF_DAY)]++ } }
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = rodape) {
-        item { Topo("Estatísticas", aoVoltar) { TextButton(onClick = aoRetro, Modifier.heightIn(min = 48.dp)) { Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(18.dp)); Text("Retrospectiva", Modifier.padding(start = 6.dp)) } } }
+        item { Topo(tr("Estatísticas"), aoVoltar) { TextButton(onClick = aoRetro, Modifier.heightIn(min = 48.dp)) { Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(18.dp)); Text(tr("Retrospectiva"), Modifier.padding(start = 6.dp)) } } }
         item {
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(Periodo.entries.size) { i ->
@@ -175,23 +179,23 @@ fun TelaEstatisticas(historico: List<Audicao>, rodape: PaddingValues, aoVoltar: 
         }
         if (dados.isEmpty()) {
             item {
-                Text("Sem músicas ouvidas neste período.", Modifier.padding(24.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("Sem músicas ouvidas neste período."), Modifier.padding(24.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             return@LazyColumn
         }
         item {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Cartao("Tempo ouvido", duracaoLonga(tempo), Modifier.weight(1f))
-                Cartao("Músicas", dados.map { it.musica.id }.distinct().size.toString(), Modifier.weight(1f))
-                Cartao("Artistas", dados.map { Lrc.primeiroArtista(it.musica.artista) }.distinct().size.toString(), Modifier.weight(1f))
+                Cartao(tr("Tempo ouvido"), duracaoLonga(tempo), Modifier.weight(1f))
+                Cartao(tr("Músicas"), dados.map { it.musica.id }.distinct().size.toString(), Modifier.weight(1f))
+                Cartao(tr("Artistas"), dados.map { Lrc.primeiroArtista(it.musica.artista) }.distinct().size.toString(), Modifier.weight(1f))
             }
         }
-        item { Secao("Mais ouvidas") }
+        item { Secao(tr("Mais ouvidas")) }
         itemsIndexed(musicas, key = { _, t -> "m-" + t.first.id }) { i, (m, vezes, ms) ->
             DeslizarParaFila(m) {
                 ListItem(
                     headlineContent = { Text(m.titulo) },
-                    supportingContent = { Column { Text("${m.artista} · ${if (vezes == 1) "1 vez" else "$vezes vezes"} · ${duracaoLonga(ms)}"); NumerosDaMusica(m.videoId) } },
+                    supportingContent = { Column { Text("${m.artista} · " + (if (vezes == 1) tr("1 vez") else tr("{0} vezes", vezes)) + " · ${duracaoLonga(ms)}"); NumerosDaMusica(m.videoId) } },
                     leadingContent = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("${i + 1}", Modifier.padding(end = 10.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
@@ -203,11 +207,11 @@ fun TelaEstatisticas(historico: List<Audicao>, rodape: PaddingValues, aoVoltar: 
                 )
             }
         }
-        item { Secao("Artistas") }
+        item { Secao(tr("Artistas")) }
         itemsIndexed(artistas, key = { _, t -> "a-" + t.first }) { i, (nome, vezes, m) ->
             ListItem(
                 headlineContent = { Text(nome) },
-                supportingContent = { Text(if (vezes == 1) "1 música tocada" else "$vezes músicas tocadas") },
+                supportingContent = { Text(if (vezes == 1) tr("1 música tocada") else tr("{0} músicas tocadas", vezes)) },
                 leadingContent = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("${i + 1}", Modifier.padding(end = 10.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
@@ -217,7 +221,7 @@ fun TelaEstatisticas(historico: List<Audicao>, rodape: PaddingValues, aoVoltar: 
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
             )
         }
-        item { Secao("Horário em que você mais ouve") }
+        item { Secao(tr("Horário em que você mais ouve")) }
         item { GraficoHoras(porHora) }
     }
 }
@@ -241,7 +245,7 @@ private fun GraficoHoras(porHora: IntArray) {
     val max = (porHora.maxOrNull() ?: 0).coerceAtLeast(1)
     val pico = porHora.indices.maxByOrNull { porHora[it] } ?: 0
     val c = MaterialTheme.colorScheme
-    Column(Modifier.padding(horizontal = 20.dp).semantics(mergeDescendants = true) { contentDescription = "Você mais ouve por volta das $pico horas" }) {
+    Column(Modifier.padding(horizontal = 20.dp).semantics(mergeDescendants = true) { contentDescription = tr("Você mais ouve por volta das {0} horas", pico) }) {
         Row(Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
             porHora.forEachIndexed { h, n ->
                 Box(Modifier.weight(1f).fillMaxHeight(n / max.toFloat() * .95f + .05f).clip(RoundedCornerShape(4.dp)).background(if (h == pico) c.primary else c.secondaryContainer))
@@ -253,6 +257,6 @@ private fun GraficoHoras(porHora: IntArray) {
                 Text(t, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
             }
         }
-        Text("Mais música por volta das ${pico}h.", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+        Text(tr("Mais música por volta das {0}h.", pico), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
     }
 }

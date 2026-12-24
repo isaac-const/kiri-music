@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.ui
 
+import com.isaacconst.kiri.idioma.tr
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -151,77 +152,6 @@ fun tempo(ms: Long): String {
     return "%d:%02d".format(s / 60, s % 60)
 }
 
-private const val PERIODO_ONDA_MS = 1600f
-
-/**
- * Barra de progresso ondulada que dá para arrastar: a parte tocada é uma onda que anda enquanto a música toca,
- * o marcador é um traço vertical e o resto é uma linha reta.
- */
-@Composable
-fun BarraOndulada(
-    progresso: Float,
-    tocando: Boolean,
-    aoBuscar: (Float) -> Unit,
-    modifier: Modifier = Modifier,
-    altura: Dp = 32.dp,
-) {
-    val cor = MaterialTheme.colorScheme.primary
-    val trilho = MaterialTheme.colorScheme.surfaceContainerHighest
-    var arrastando by remember { mutableStateOf<Float?>(null) }
-    val amplitude by animateFloatAsState(if (tocando) 1f else 0f, tween(400), label = "amplitude")
-    // A onda anda a 20 quadros por segundo e só enquanto toca. Cada quadro novo redesenha a janela inteira,
-    // então uma animação a 60 quadros por segundo, que continuava até com a música pausada, deixava o player pesado.
-    val fase = remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(tocando) {
-        if (!tocando) return@LaunchedEffect
-        val inicio = System.nanoTime() - (fase.floatValue / (2 * PI).toFloat() * PERIODO_ONDA_MS * 1_000_000L).toLong()
-        while (true) {
-            fase.floatValue = ((System.nanoTime() - inicio) / 1_000_000f % PERIODO_ONDA_MS) / PERIODO_ONDA_MS * (2 * PI).toFloat()
-            delay(50)
-        }
-    }
-    val valor = (arrastando ?: progresso).coerceIn(0f, 1f)
-    Canvas(
-        modifier
-            .fillMaxWidth()
-            .height(altura)
-            .semantics { contentDescription = "Posição da música" }
-            .pointerInput(Unit) { detectTapGestures { aoBuscar((it.x / size.width).coerceIn(0f, 1f)) } }
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures(
-                    onDragStart = { arrastando = (it.x / size.width).coerceIn(0f, 1f) },
-                    onDragEnd = { arrastando?.let(aoBuscar); arrastando = null },
-                    onDragCancel = { arrastando = null },
-                ) { change, _ -> arrastando = (change.position.x / size.width).coerceIn(0f, 1f) }
-            },
-    ) {
-        val fase = fase.floatValue
-        val meio = size.height / 2
-        val x = size.width * valor
-        val folga = 6.dp.toPx()
-        val amp = 3.2.dp.toPx() * amplitude
-        val comprimento = 22.dp.toPx()
-        val espessura = 4.dp.toPx()
-        if (x - folga > 0) {
-            val p = Path().apply {
-                moveTo(0f, meio + amp * sin(fase))
-                var px = 0f
-                while (px < x - folga) {
-                    px = (px + 4f).coerceAtMost(x - folga)
-                    lineTo(px, meio + amp * sin(2 * PI.toFloat() * px / comprimento + fase))
-                }
-            }
-            drawPath(p, cor, style = Stroke(espessura, cap = StrokeCap.Round))
-        }
-        if (x + folga < size.width) {
-            drawLine(trilho, Offset(x + folga + espessura / 2, meio), Offset(size.width - espessura / 2, meio), espessura, StrokeCap.Round)
-        }
-        val alt = 26.dp.toPx()
-        val larg = if (arrastando != null) 6.dp.toPx() else 4.dp.toPx()
-        drawRoundRect(cor, Offset(x - larg / 2, meio - alt / 2), Size(larg, alt), CornerRadius(larg / 2))
-    }
-}
-
 /**
  * Mini player em quatro estilos (ver [EstiloMini]). Todos deslizam para o lado para trocar de
  * música e têm as mesmas ações de acessibilidade.
@@ -271,10 +201,10 @@ fun MiniPlayer(
         }
         .semantics {
             customActions = listOf(
-                CustomAccessibilityAction("Próxima música") { aoProxima(); true },
-                CustomAccessibilityAction("Música anterior") { aoAnterior(); true },
-                CustomAccessibilityAction("Abrir o player") { aoAbrir(); true },
-                CustomAccessibilityAction("Fechar o mini player") { aoFechar(); true },
+                CustomAccessibilityAction(tr("Próxima música")) { aoProxima(); true },
+                CustomAccessibilityAction(tr("Música anterior")) { aoAnterior(); true },
+                CustomAccessibilityAction(tr("Abrir o player")) { aoAbrir(); true },
+                CustomAccessibilityAction(tr("Fechar o mini player")) { aoFechar(); true },
             )
         }
     val m = DadosMini(musica, estado.tocando, estado.carregando && estado.tocando, estado.progresso, aoAbrir, aoTocarPausar, aoProxima)
@@ -295,7 +225,7 @@ fun NomeDoArtista(
     val abre = m.videoId != null && m.artista.isNotBlank()
     if (!abre) { Text(m.artista, modifier, style = estilo, color = cor, maxLines = 1, overflow = TextOverflow.Ellipsis); return }
     Row(
-        modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = "Ver o artista") { aoAbrir(m) },
+        modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = tr("Ver o artista")) { aoAbrir(m) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(m.artista, Modifier.weight(1f, fill = false), style = estilo, color = cor, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -325,7 +255,7 @@ private fun TextosMini(m: Musica, modifier: Modifier, cor: Color = Color.Unspeci
 }
 
 private fun iconePlay(tocando: Boolean) = if (tocando) Icons.Rounded.Pause else Icons.Rounded.PlayArrow
-private fun nomePlay(tocando: Boolean) = if (tocando) "Pausar" else "Tocar"
+private fun nomePlay(tocando: Boolean) = if (tocando) tr("Pausar") else tr("Tocar")
 
 /** Cartão flutuante com o play dentro de um anel de progresso. */
 @Composable
@@ -334,7 +264,7 @@ private fun MiniCartao(d: DadosMini, modifier: Modifier) {
         Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Capa(d.musica, Modifier.size(48.dp), RoundedCornerShape(14.dp))
             TextosMini(d.musica, Modifier.weight(1f))
-            IconButton(onClick = d.aoProxima) { Icon(Icons.Rounded.SkipNext, "Próxima música") }
+            IconButton(onClick = d.aoProxima) { Icon(Icons.Rounded.SkipNext, tr("Próxima música")) }
             Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClick = d.aoTocarPausar), contentAlignment = Alignment.Center) {
                 if (d.carregando) CircularProgressIndicator(Modifier.size(46.dp), color = MaterialTheme.colorScheme.primary, strokeWidth = 4.dp)
                 else CircularProgressIndicator(
@@ -361,7 +291,7 @@ private fun MiniBarra(d: DadosMini, modifier: Modifier) {
                 Capa(d.musica, Modifier.size(44.dp), RoundedCornerShape(8.dp))
                 TextosMini(d.musica, Modifier.weight(1f))
                 IconButton(onClick = d.aoTocarPausar, Modifier.size(48.dp)) { Icon(iconePlay(d.tocando), nomePlay(d.tocando), Modifier.size(30.dp)) }
-                IconButton(onClick = d.aoProxima, Modifier.size(48.dp)) { Icon(Icons.Rounded.SkipNext, "Próxima música", Modifier.size(28.dp)) }
+                IconButton(onClick = d.aoProxima, Modifier.size(48.dp)) { Icon(Icons.Rounded.SkipNext, tr("Próxima música"), Modifier.size(28.dp)) }
             }
         }
     }
@@ -390,8 +320,8 @@ private fun MiniPilula(d: DadosMini, modifier: Modifier) {
                 )
                 Capa(d.musica, Modifier.size(44.dp).graphicsLayer { rotationZ = angulo.value % 360f }, CircleShape)
             }
-            TextosMini(d.musica, Modifier.weight(1f), corSecundaria = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = .8f))
-            IconButton(onClick = d.aoProxima, Modifier.size(48.dp)) { Icon(Icons.Rounded.SkipNext, "Próxima música") }
+            TextosMini(d.musica, Modifier.weight(1f), corSecundaria = MaterialTheme.colorScheme.onSecondaryContainer)
+            IconButton(onClick = d.aoProxima, Modifier.size(48.dp)) { Icon(Icons.Rounded.SkipNext, tr("Próxima música")) }
             Box(Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable(onClick = d.aoTocarPausar), contentAlignment = Alignment.Center) {
                 if (d.carregando) CircularProgressIndicator(Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.5.dp)
                 else Icon(iconePlay(d.tocando), nomePlay(d.tocando), tint = MaterialTheme.colorScheme.onPrimary)
@@ -410,8 +340,8 @@ private fun MiniExpressivo(d: DadosMini, modifier: Modifier) {
         Column(Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Capa(d.musica, Modifier.size(52.dp), RoundedCornerShape(16.dp))
-                TextosMini(d.musica, Modifier.weight(1f), cor = texto, corSecundaria = texto.copy(alpha = .8f))
-                IconButton(onClick = d.aoProxima, Modifier.size(48.dp)) { Icon(Icons.Rounded.SkipNext, "Próxima música") }
+                TextosMini(d.musica, Modifier.weight(1f), cor = texto, corSecundaria = texto)
+                IconButton(onClick = d.aoProxima, Modifier.size(48.dp)) { Icon(Icons.Rounded.SkipNext, tr("Próxima música")) }
                 Box(
                     Modifier.size(52.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(MaterialTheme.colorScheme.primary).clickable(onClick = d.aoTocarPausar),
                     contentAlignment = Alignment.Center,
@@ -436,7 +366,7 @@ fun PlayBiscoito(aoTocar: () -> Unit, modifier: Modifier = Modifier, tamanho: Dp
     Box(
         modifier.size(tamanho).clip(MaterialShapes.Cookie9Sided.toShape()).background(MaterialTheme.colorScheme.primary).clickable(onClick = aoTocar),
         contentAlignment = Alignment.Center,
-    ) { Icon(Icons.Rounded.PlayArrow, "Tocar", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(30.dp)) }
+    ) { Icon(Icons.Rounded.PlayArrow, tr("Tocar"), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(30.dp)) }
 }
 
 @Composable

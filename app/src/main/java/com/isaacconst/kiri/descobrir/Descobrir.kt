@@ -1,5 +1,7 @@
 package com.isaacconst.kiri.descobrir
 
+import com.isaacconst.kiri.idioma.txt
+import com.isaacconst.kiri.idioma.tr
 import com.isaacconst.kiri.dados.Armazem
 import com.isaacconst.kiri.dados.ArtistaRef
 import com.isaacconst.kiri.dados.ItemYt
@@ -17,12 +19,15 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 
 /** Jeitos de achar música nova a partir do que a pessoa ouve e curte. */
-enum class ModoDescobrir(val titulo: String, val descricao: String) {
-    Surpreenda("Surpreenda-me", "Uma mistura do seu gosto com coisas que você ainda não ouviu."),
-    Parecidas("Parecidas com o que você ouve", "Músicas novas no estilo das que você mais toca."),
-    ArtistasNovos("Artistas novos para você", "Artistas parecidos com os seus favoritos que você ainda não ouviu."),
-    PoucoConhecidos("Menos conhecidos", "Artistas pequenos no estilo dos seus favoritos."),
-    Redescobrir("Redescobrir", "Músicas que você curtiu e faz tempo que não toca."),
+enum class ModoDescobrir(private val pt: String, private val ptDescricao: String) {
+    Surpreenda(txt("Surpreenda-me"), txt("Uma mistura do seu gosto com coisas que você ainda não ouviu.")),
+    Parecidas(txt("Parecidas com o que você ouve"), txt("Músicas novas no estilo das que você mais toca.")),
+    ArtistasNovos(txt("Artistas novos para você"), txt("Artistas parecidos com os seus favoritos que você ainda não ouviu.")),
+    PoucoConhecidos(txt("Menos conhecidos"), txt("Artistas pequenos no estilo dos seus favoritos.")),
+    Redescobrir(txt("Redescobrir"), txt("Músicas que você curtiu e faz tempo que não toca."));
+
+    val titulo: String get() = tr(pt)
+    val descricao: String get() = tr(ptDescricao)
 }
 
 /** Ajustes da descoberta: views máximas por música nos menos conhecidos e em quem se basear (vazio: os favoritos). */
@@ -30,7 +35,7 @@ data class FiltroDescoberta(val teto: Long = Descobrir.TETO_VIEWS, val baseadoEm
 
 /** O que o app monta: as músicas, de quem são e, quando não deu, o motivo. */
 class Mix(val musicas: List<Musica>, val artistas: List<String> = emptyList(), val aviso: String? = null) {
-    val resumo: String get() = if (artistas.isEmpty()) "" else "Com " + artistas.take(6).joinToString(", ") + if (artistas.size > 6) " e outros" else ""
+    val resumo: String get() = if (artistas.isEmpty()) "" else artistas.take(6).joinToString(", ").let { if (artistas.size > 6) tr("Com {0} e outros", it) else tr("Com {0}", it) }
 }
 
 /**
@@ -98,7 +103,7 @@ class Gosto(val historico: List<Armazem.Audicao>, val curtidas: List<Musica>, va
 }
 
 object Descobrir {
-    private val SEM_GOSTO = "Ainda não conheço o seu gosto. Ouça algumas músicas ou curta as que você gosta e volte aqui."
+    private val SEM_GOSTO get() = tr("Ainda não conheço o seu gosto. Ouça algumas músicas ou curta as que você gosta e volte aqui.")
 
     /** "7,5 mi", "195 mil", "1.2M", "523": quantas pessoas, ou null se o texto não diz. */
     fun audiencia(texto: String?): Long? {
@@ -125,7 +130,7 @@ object Descobrir {
     suspend fun gerar(modo: ModoDescobrir, gosto: Gosto, filtro: FiltroDescoberta = FiltroDescoberta(), random: Random = Random.Default): Mix {
         if (modo == ModoDescobrir.Redescobrir) {
             val m = gosto.esquecidas(45).shuffled(random).take(30)
-            return if (m.isEmpty()) Mix(emptyList(), aviso = "Você tem ouvido tudo o que curte. Volte quando passar mais tempo.") else Mix(m)
+            return if (m.isEmpty()) Mix(emptyList(), aviso = tr("Você tem ouvido tudo o que curte. Volte quando passar mais tempo.")) else Mix(m)
         }
         if (!gosto.suficiente) return Mix(emptyList(), aviso = SEM_GOSTO)
         return when (modo) {
@@ -193,7 +198,7 @@ object Descobrir {
         val paginas = favoritos.map { nome -> async { idDoArtista(gosto, nome)?.let { runCatching { Yt.artista(it) }.getOrNull() } } }.awaitAll()
         val vistos = HashSet<String>()
         val candidatos = parecidos(paginas.filterNotNull(), gosto, vistos, random)
-        if (candidatos.isEmpty()) return@coroutineScope Mix(emptyList(), aviso = "Não achei artistas novos agora. Tente de novo ou mude os filtros.")
+        if (candidatos.isEmpty()) return@coroutineScope Mix(emptyList(), aviso = tr("Não achei artistas novos agora. Tente de novo ou mude os filtros."))
         val abertos = abrir(candidatos)
         val achados = ArrayList<Pair<String, List<Musica>>>()
         fun guardar(nome: String, musicas: List<Musica>?) {
@@ -217,7 +222,7 @@ object Descobrir {
                 peneirar(abrir(parecidos(menores, gosto, vistos, random)))
             }
         }
-        if (achados.isEmpty()) return@coroutineScope Mix(emptyList(), aviso = if (pequenos) "Não achei artistas pequenos agora. Tente de novo ou aumente o limite." else "Não achei artistas novos agora.")
+        if (achados.isEmpty()) return@coroutineScope Mix(emptyList(), aviso = if (pequenos) tr("Não achei artistas pequenos agora. Tente de novo ou aumente o limite.") else tr("Não achei artistas novos agora."))
         Mix(intercalar(achados.map { it.second }), achados.map { it.first })
     }
 

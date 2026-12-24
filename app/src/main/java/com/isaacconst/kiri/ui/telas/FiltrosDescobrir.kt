@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.idioma.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -48,7 +49,7 @@ fun FiltrosDescobrir(comTeto: Boolean, teto: Long, escolhidos: Set<String>, favo
         if (comTeto) TETOS.forEach { t -> PilulaTeto(t, t == teto) { if (t != teto) aoMudar(t, escolhidos) } }
         FilterChip(
             selected = escolhidos.isNotEmpty(), onClick = { aberto = true },
-            label = { Text(if (escolhidos.isEmpty()) "Filtros" else "Filtros · ${escolhidos.size}", maxLines = 1) },
+            label = { Text(if (escolhidos.isEmpty()) tr("Filtros") else tr("Filtros · {0}", escolhidos.size), maxLines = 1) },
             leadingIcon = { Icon(Icons.Rounded.Tune, null, Modifier.size(FilterChipDefaults.IconSize)) },
         )
     }
@@ -59,17 +60,17 @@ fun FiltrosDescobrir(comTeto: Boolean, teto: Long, escolhidos: Set<String>, favo
     ModalBottomSheet(onDismissRequest = { aberto = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
             if (comTeto) {
-                Secao("Views por música")
+                Secao(tr("Views por música"))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { TETOS.forEach { t -> PilulaTeto(t, t == novoTeto) { novoTeto = t } } }
             }
-            Secao("Parecido com")
+            Secao(tr("Parecido com"))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = nomes.isEmpty(), onClick = { nomes = emptySet() }, label = { Text("Todos os favoritos", maxLines = 1) })
+                FilterChip(selected = nomes.isEmpty(), onClick = { nomes = emptySet() }, label = { Text(tr("Todos os favoritos"), maxLines = 1) })
                 artistas.forEach { n ->
                     FilterChip(selected = n in nomes, onClick = { nomes = if (n in nomes) nomes - n else nomes + n }, label = { Text(n, maxLines = 1) })
                 }
             }
-            Button(onClick = { aberto = false; aoMudar(novoTeto, nomes) }, Modifier.fillMaxWidth().padding(top = 20.dp).heightIn(min = 48.dp)) { Text("Aplicar") }
+            Button(onClick = { aberto = false; aoMudar(novoTeto, nomes) }, Modifier.fillMaxWidth().padding(top = 20.dp).heightIn(min = 48.dp)) { Text(tr("Aplicar")) }
         }
     }
 }
@@ -80,6 +81,6 @@ private fun Secao(titulo: String) =
 
 @Composable
 private fun PilulaTeto(teto: Long, marcada: Boolean, aoClicar: () -> Unit) = FilterChip(
-    selected = marcada, onClick = aoClicar, label = { Text("Até ${EstatVideo.curto(teto)}", maxLines = 1) },
-    leadingIcon = { Icon(Icons.Rounded.Visibility, "Views", Modifier.size(FilterChipDefaults.IconSize)) },
+    selected = marcada, onClick = aoClicar, label = { Text(tr("Até {0}", EstatVideo.curto(teto)), maxLines = 1) },
+    leadingIcon = { Icon(Icons.Rounded.Visibility, tr("Views"), Modifier.size(FilterChipDefaults.IconSize)) },
 )

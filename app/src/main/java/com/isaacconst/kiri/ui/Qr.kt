@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.ui
 
+import com.isaacconst.kiri.idioma.tr
 import android.content.Intent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -56,7 +57,7 @@ fun DialogoQr(titulo: String, link: String, nota: String, aoFechar: () -> Unit) 
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (matriz != null) {
                     Box(Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White).padding(12.dp)) {
-                        Canvas(Modifier.size(220.dp).semantics { contentDescription = "Código QR da playlist" }) {
+                        Canvas(Modifier.size(220.dp).semantics { contentDescription = tr("Código QR da playlist") }) {
                             val n = matriz.width
                             val m = size.width / n
                             for (y in 0 until matriz.height) for (x in 0 until n) {
@@ -65,7 +66,7 @@ fun DialogoQr(titulo: String, link: String, nota: String, aoFechar: () -> Unit) 
                         }
                     }
                 } else {
-                    Text("Esta playlist é grande demais para caber num código QR. Compartilhe o link.", textAlign = TextAlign.Center)
+                    Text(tr("Esta playlist é grande demais para caber num código QR. Compartilhe o link."), textAlign = TextAlign.Center)
                 }
                 Text(nota, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
@@ -73,9 +74,9 @@ fun DialogoQr(titulo: String, link: String, nota: String, aoFechar: () -> Unit) 
         confirmButton = {
             TextButton(onClick = {
                 val envio = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "$titulo\n$link")
-                ctx.startActivity(Intent.createChooser(envio, "Compartilhar playlist").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }) { Text("Compartilhar o link") }
+                ctx.startActivity(Intent.createChooser(envio, tr("Compartilhar playlist")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }) { Text(tr("Compartilhar o link")) }
         },
-        dismissButton = { TextButton(onClick = aoFechar) { Text("Fechar") } },
+        dismissButton = { TextButton(onClick = aoFechar) { Text(tr("Fechar")) } },
     )
 }

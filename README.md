@@ -4,7 +4,7 @@
 
 <p align="center">A Material 3 Expressive music player for Android, made for listening to Japanese music with romaji lyrics.</p>
 
-> **Status: preview.** Plays YouTube Music, downloaded songs and files on the phone, with synced lyrics, automatic romaji and translation.
+> **Status: preview.** Plays YouTube Music, downloaded songs and files on the phone, with synced lyrics, automatic romaji and translation. The interface is in Portuguese, English and Spanish (Settings > Language).
 
 ## Screenshots
 
@@ -32,7 +32,7 @@
 - Explore searches YouTube Music the way its own app does. All opens with a best result card (an artist, album or song) and a few of its songs, then songs, videos, albums, featured playlists, artists and community playlists, each with a See all link. Filters narrow it to one kind, podcasts and episodes included, and each filtered list loads more results as you scroll. Suggestions appear while you type, and the last ten searches show up only when you tap the search field, to repeat or delete.
 - Podcasts open as a list of episodes, and an episode plays like a song.
 - Without a search, Explore shows YouTube Music's moods and genres, each opening a page with its playlists, songs and artists.
-- Albums, artists and playlists open in their own screens.
+- Albums, artists and playlists open in their own screens. An artist page has Play and Shuffle buttons for their song list.
 - Tapping a search result starts that song's radio, so the queue keeps going with similar songs.
 - Library shows your liked songs, playlists, saved albums and followed artists. Liking a song in Kiri also likes it on YouTube Music, and a short notice confirms each like and unlike. Without an account, likes are kept on the phone (and in the backup) and show in Library > Liked.
 - Settings > Account and sync is its own screen: who is signed in, how many liked songs, playlists, albums and artists came from the account, a button to refresh them, where new playlists are created, and Sign out last, behind a confirmation. Signed out, it explains what signing in brings.
@@ -77,13 +77,14 @@
 
 ### Adaptive color
 - The whole app takes its colors from the cover of the song that is playing, and changes in a few quick steps when the song changes. The main color and an accent of another hue come from the cover itself; backgrounds, cards and buttons share its tone. The colors of the next two songs in the queue are worked out ahead, and the app keeps the current colors until the new ones are ready.
-- Turn it off to use a fixed color instead: blue (default), peach, green or amber.
+- Turn it off to use a fixed color instead: blue (default), peach, green or amber, or any color you pick with hue, saturation and brightness sliders or a hex code.
+- A High contrast switch makes text and buttons stand out more. The top of the player never tints so strongly that its text drops below 4.5:1, and a unit test checks text and background pairs across many colors.
 - Four styles: Faithful (the cover's own color with matching backgrounds, the default), Soft, Vibrant and Expressive. Light, dark or system theme, and a pure black mode.
 
 ### Lyrics
 - Synced lyrics from four sources, searched at the same time: [LrcLib](https://lrclib.net), NetEase Cloud Music, KuGou and YouTube Music. Kiri picks one automatically, and you can switch source from the lyrics screen or set a preferred one in Settings.
 - Automatic romaji for Japanese lyrics, made on the phone with the Kuromoji dictionary (Hepburn, with particles read as wa, e and o). NetEase and KuGou often ship their own romaji; Kiri uses it when its own reading is unsure, or always if you choose so. When that romaji comes one syllable at a time ("a i shi te ru"), Kiri joins the syllables back into words using its own reading of the line.
-- Optional translation into Portuguese under each line.
+- Optional translation under each line, into the app language (Portuguese, English or Spanish).
 - Romaji and the original text appear only for Japanese lyrics (detected from the kana in the lines; lyrics with only kanji are treated as Chinese and get no romaji). Other songs show just the lyrics.
 - Large romaji with the kana above it, or large original text with romaji below. Japanese lines wrap by phrase, so words are not split.
 - The line being sung grows and brightens, and the list glides to it continuously instead of jumping. Scrolling by hand pauses the glide for a few seconds. There is no per-word coloring, because the timing is per line.
@@ -93,7 +94,7 @@
 - Lyrics found once are kept on the phone (up to 400 songs), so they open at once and work offline. Settings shows the space used and clears it.
 
 ### Player
-- Cover in the shape you pick (cookie, arch, square or circle), a wavy progress bar you can drag, like button, shuffle and repeat.
+- Cover in the shape you pick (cookie, arch, square or circle), a progress line you can drag (wave, straight, thin, thick or bars), like button, shuffle and repeat. The play buttons come in four styles (joined, circles, simple and large), picked in Appearance with a live preview.
 - Swipe up anywhere on the player and the queue slides up following your finger (it also opens from the Queue button). Swipe down to close the player, which follows the finger too.
 - The five playback buttons shrink together on narrow screens, so shuffle and repeat never leave the screen.
 - Cover and title slide to the side when the song changes (next from the right, previous from the left); play and pause swap with a spring, and the like button bounces.
@@ -155,6 +156,9 @@
 - Changing songs used to stutter. I measured it on the emulator by switching off one suspect at a time: the app-wide color change was the cost (with it off, the time spent in slow frames per song change dropped by about 85%), while loading lyrics, saving the history and the queue made no difference. The color change recolored everything on screen on every frame for 600 ms, and ran twice because the theme first fell back to the fixed color. Now it keeps the previous colors until the new ones are ready and changes in four steps, which cut that time by about a third in the same build.
 - Anything that animates redraws the whole window on every frame, so the player's wavy progress bar and the rotating cover of the pill mini player were a constant load, even with the music paused. They now run at 20 frames per second and only while the music plays: the player went from about 60 frames per second to 22 while playing and none paused, and from about 200 slow frames per 8 seconds to none on the emulator.
 - The emulator draws with software rendering, so absolute times are worse than on a phone; only the comparisons are meaningful. Not measured on a real phone.
+
+### Mascot
+- The cloud mascot moves to show what is going on: listening while something loads, searching with a magnifying glass, sad under a rain cloud after an error, holding an unplugged cable without internet, asleep on empty screens, puzzled when nothing is found and jumping when all is well. It is drawn in layers in Compose, with no animation library, and stays still when Android animations are off.
 
 ### Voice search
 - The microphone in Explore's search field turns a few sung or spoken words into a search, using Android's own speech recognition. Pick the language (automatic, Portuguese, English, Japanese or Spanish). The audio goes to the phone's speech recognizer (Google's, on most phones); Kiri itself stores no audio. The app's own music pauses while listening and comes back afterwards.

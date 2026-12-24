@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.yt
 
+import com.isaacconst.kiri.idioma.tr
 import android.content.Context
 import android.webkit.CookieManager
 import androidx.datastore.preferences.core.edit
@@ -7,6 +8,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.isaacconst.kiri.dados.ArtistaRef
 import com.isaacconst.kiri.dados.ContaYt
+import com.isaacconst.kiri.idioma.Textos
 import com.isaacconst.kiri.dados.LinhaLetra
 import com.isaacconst.kiri.dados.Musica
 import com.isaacconst.kiri.dados.Origem
@@ -83,11 +85,18 @@ object Yt {
             }
         }
 
-        // O app é em português: títulos e seções do YouTube Music vêm em português, com o país do aparelho.
-        val innerTube = InnerTube(httpClient = http).apply { locale = YouTubeLocale(gl = java.util.Locale.getDefault().country.ifBlank { "BR" }, hl = "pt-BR") }
+        // Títulos e seções do YouTube Music vêm no idioma do app, com o país do aparelho.
+        val innerTube = InnerTube(httpClient = http).apply { locale = localeYt() }
     }
 
     @Volatile private var rede: Rede? = null
+
+    private fun localeYt() = YouTubeLocale(
+        gl = java.util.Locale.getDefault().country.ifBlank { "BR" },
+        hl = when (Textos.atual) { "en" -> "en"; "es" -> "es"; else -> "pt-BR" },
+    )
+
+    init { Textos.aoMudar { rede?.innerTube?.locale = localeYt() } }
     @Volatile private var cookieAtual: String? = null
 
     @Synchronized private fun abrirRede() = rede ?: Rede().also { rede = it }
@@ -123,9 +132,9 @@ object Yt {
     /** Valida o cookie pedindo os dados da conta; só salva se a conta responder. */
     suspend fun entrar(context: Context, cookie: String): Result<ContaYt> = withContext(Dispatchers.IO) {
         runCatching {
-            require("SAPISID" in cookie) { "Login incompleto" }
+            require("SAPISID" in cookie) { tr("Login incompleto") }
             usarCookie(cookie)
-            val conta = lerConta() ?: error("Conta não encontrada")
+            val conta = lerConta() ?: error(tr("Conta não encontrada"))
             context.contaYt.edit {
                 it[COOKIE] = Cofre.cifrar(cookie)
                 it[NOME] = conta.nome
@@ -209,7 +218,7 @@ object Yt {
     /** Cria uma playlist na conta e põe nela as músicas (os ids dos vídeos); devolve o id da nova playlist. */
     suspend fun criarPlaylist(nome: String, videoIds: List<String>): String = withContext(Dispatchers.IO) {
         val resposta = innerTube.createPlaylist(YouTubeClient.WEB_REMIX, nome)
-        check(resposta.status.isSuccess()) { "O YouTube Music recusou criar a playlist (${resposta.status.value})" }
+        check(resposta.status.isSuccess()) { tr("O YouTube Music recusou criar a playlist ({0})", resposta.status.value) }
         val id = resposta.body<CreatePlaylistResponse>().playlistId
         adicionarAPlaylist(id, videoIds)
         id
@@ -219,7 +228,7 @@ object Yt {
     suspend fun adicionarAPlaylist(playlistId: String, videoIds: List<String>) = withContext(Dispatchers.IO) {
         videoIds.forEach { v ->
             val r = innerTube.addToPlaylist(YouTubeClient.WEB_REMIX, playlistId, v)
-            check(r.status.isSuccess()) { "O YouTube Music recusou adicionar (${r.status.value})" }
+            check(r.status.isSuccess()) { tr("O YouTube Music recusou adicionar ({0})", r.status.value) }
         }
     }
 
@@ -238,12 +247,12 @@ object Yt {
 
     suspend fun apagarPlaylist(playlistId: String) = withContext(Dispatchers.IO) {
         val r = innerTube.deletePlaylist(YouTubeClient.WEB_REMIX, playlistId)
-        check(r.status.isSuccess()) { "O YouTube Music recusou apagar (${r.status.value})" }
+        check(r.status.isSuccess()) { tr("O YouTube Music recusou apagar ({0})", r.status.value) }
     }
 
     suspend fun renomearPlaylist(playlistId: String, nome: String) = withContext(Dispatchers.IO) {
         val r = innerTube.renamePlaylist(YouTubeClient.WEB_REMIX, playlistId, nome)
-        check(r.status.isSuccess()) { "O YouTube Music recusou renomear (${r.status.value})" }
+        check(r.status.isSuccess()) { tr("O YouTube Music recusou renomear ({0})", r.status.value) }
     }
 
     /** Artistas e álbuns que combinam com a busca (até 10 de cada). */
@@ -359,7 +368,7 @@ object Yt {
         val p = innerTube.artistPage(browseId) ?: return@withContext null
         PaginaArtista(
             p.artist.title, p.artist.thumbnail?.let(::capaGrande), p.subscriberCountText,
-            p.sections.mapNotNull { s -> s.items.mapNotNull { it.paraItem() }.takeIf { it.isNotEmpty() }?.let { SecaoYt(s.title.orEmpty(), it) } },
+            p.sections.mapNotNull { s -> s.items.mapNotNull { it.paraItem() }.takeIf { it.isNotEmpty() }?.let { SecaoYt(s.title.orEmpty(), it, s.more?.id) } },
         )
     }
 
