@@ -49,6 +49,8 @@ object Estatisticas {
     /** Uma lista na tela pede várias músicas de uma vez; no máximo 3 pedidos andam juntos. */
     private val vaga = Semaphore(3)
 
+    private val pausa = Pausa()
+
     /** Só o que o app lê da página: a resposta cai de uns 75 KB para menos de 1 KB, o que permite mostrar em listas. */
     private const val PARTE = "contents.twoColumnWatchNextResults.results.results.contents.videoPrimaryInfoRenderer"
     private const val CAMPOS = "$PARTE.viewCount,$PARTE.videoActions.menuRenderer.topLevelButtons.segmentedLikeDislikeButtonViewModel" +
@@ -59,7 +61,7 @@ object Estatisticas {
         vistas[videoId]?.let { return it }
         if (videoId in semNumeros) return null
         return vaga.withPermit {
-            vistas[videoId] ?: withContext(Dispatchers.IO) {
+            vistas[videoId] ?: if (pausa.ativa) null else withContext(Dispatchers.IO) {
                 // Falha de rede não marca a música: a próxima vez que ela aparecer tenta de novo.
                 val texto = runCatching { pedir(videoId) }.onFailure { android.util.Log.w("KiriYt", "estatísticas: pedido falhou", it) }.getOrNull() ?: return@withContext null
                 val e = ler(texto)
@@ -87,7 +89,7 @@ object Estatisticas {
         }
         try {
             con.outputStream.use { it.write(corpo.toByteArray()) }
-            if (con.responseCode !in 200..299) error("HTTP ${con.responseCode}")
+            if (con.responseCode !in 200..299) { pausa.recusou(con.responseCode); error("HTTP ${con.responseCode}") }
             return con.inputStream.use { String(it.readNBytes(3 shl 20), Charsets.UTF_8) }
         } finally { con.disconnect() }
     }

@@ -1677,7 +1677,13 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         // Trocar de filtro no meio de uma busca não pode deixar a antiga chegar por último.
         tarefaDescobrir?.cancel()
         tarefaDescobrir = viewModelScope.launch {
-            val r = runCatching { Descobrir.gerar(modo, gostoAtual(), filtro) }
+            val r = runCatching {
+                Descobrir.gerar(modo, gostoAtual(), filtro) { mix ->
+                    _playlist.update { a ->
+                        if (a?.id != id) a else a.copy(subtitulo = mix.resumo.ifBlank { modo.descricao }, capaUrl = mix.musicas.firstOrNull()?.capaUrl, musicas = mix.musicas)
+                    }
+                }
+            }
             ensureActive()
             _playlist.update { a ->
                 if (a?.id != id) a

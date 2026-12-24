@@ -25,6 +25,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -187,7 +190,7 @@ fun TelaPlaylist(
             if (filtro.isNotBlank() && vistas.isEmpty()) Text(tr("Nada com \"{0}\" nesta playlist.", filtro), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         when {
-            p.carregando -> item { Esperando() }
+            p.carregando && p.musicas.isEmpty() -> item { Esperando() }
             p.erro != null -> item { Falhou(p.erro) }
             p.musicas.isEmpty() -> item {
                 Vazio(tr("Playlist vazia"), if (aoAdicionarMusicas != null) tr("Toque em Adicionar músicas.") else tr("Nenhuma música por aqui ainda."))
@@ -195,6 +198,10 @@ fun TelaPlaylist(
         }
         itemsIndexed(vistas, key = { i, m -> "$i-${m.id}" }) { i, m ->
             LinhaMusica(m, tocandoAgora = m.id == tocandoId, aoSegurar = { aoSegurar(m) }) { aoTocar(vistas, i, false) }
+        }
+        // A lista já aparece enquanto o resto chega.
+        if (p.carregando && p.musicas.isNotEmpty()) item {
+            LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 20.dp).semantics { contentDescription = tr("Procurando mais músicas") })
         }
     }
 }

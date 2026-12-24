@@ -9,7 +9,7 @@ import com.isaacconst.kiri.dados.Musica
 import com.isaacconst.kiri.dados.PaginaArtista
 import com.isaacconst.kiri.dados.TipoItem
 import com.isaacconst.kiri.letras.Lrc
-import com.isaacconst.kiri.yt.Estatisticas
+import com.isaacconst.kiri.yt.Contagens
 import com.isaacconst.kiri.yt.Yt
 import com.metrolist.innertubex.pages.SearchFilter
 import kotlin.math.pow
@@ -17,6 +17,7 @@ import kotlin.random.Random
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 /** Jeitos de achar música nova a partir do que a pessoa ouve e curte. */
 enum class ModoDescobrir(private val pt: String, private val ptDescricao: String) {
@@ -127,7 +128,8 @@ object Descobrir {
         return saida
     }
 
-    suspend fun gerar(modo: ModoDescobrir, gosto: Gosto, filtro: FiltroDescoberta = FiltroDescoberta(), random: Random = Random.Default): Mix {
+    /** [parcial] recebe a lista enquanto ela cresce, para já dar para ouvir sem esperar o fim. */
+    suspend fun gerar(modo: ModoDescobrir, gosto: Gosto, filtro: FiltroDescoberta = FiltroDescoberta(), random: Random = Random.Default, parcial: (Mix) -> Unit = {}): Mix {
         if (modo == ModoDescobrir.Redescobrir) {
             val m = gosto.esquecidas(45).shuffled(random).take(30)
             return if (m.isEmpty()) Mix(emptyList(), aviso = tr("Você tem ouvido tudo o que curte. Volte quando passar mais tempo.")) else Mix(m)
@@ -136,7 +138,7 @@ object Descobrir {
         return when (modo) {
             ModoDescobrir.Parecidas -> parecidas(gosto, 30, random)
             ModoDescobrir.ArtistasNovos -> artistasNovos(gosto, 6, 4, pequenos = false, filtro, random)
-            ModoDescobrir.PoucoConhecidos -> artistasNovos(gosto, 6, 4, pequenos = true, filtro, random)
+            ModoDescobrir.PoucoConhecidos -> artistasNovos(gosto, 6, 4, pequenos = true, filtro, random, parcial)
             else -> coroutineScope {
                 val a = async { parecidas(gosto, 12, random) }
                 val b = async { artistasNovos(gosto, 3, 4, pequenos = false, FiltroDescoberta(), random) }
@@ -165,9 +167,6 @@ object Descobrir {
      * mais tocadas abaixo de 100 mil, mas quem não passa de 1 milhão costuma ter faixas abaixo disso.
      */
     private const val PISO_ARTISTA = 1_000_000L
-    /** Quantos lançamentos abrir, e quantas faixas de cada, quando as mais tocadas não bastam. */
-    private const val LANCAMENTOS = 3
-    private const val FAIXAS = 6
     /** Acima disto de público nem vale a pena olhar as views. */
     private const val TETO_PUBLICO = 500_000L
 
@@ -187,22 +186,21 @@ object Descobrir {
         return dentro
     }
 
-    /** As de um artista pequeno que cabem no limite: das mais tocadas e, faltando, das faixas dos álbuns e singles. */
+    /**
+     * As de um artista pequeno que cabem no limite. A lista com todas as músicas dele diz as views de cada uma num
+     * pedido só; sem ela, valem as reproduções da página.
+     */
     private suspend fun doArtistaPequeno(a: Aberto, teto: Long, quantas: Int): List<Musica> {
-        val views: suspend (String) -> Long? = { Estatisticas.buscar(it)?.visualizacoes }
         // Há páginas com nome genérico que juntam envios de outras pessoas: só vale o que é do próprio artista.
         fun dele(m: Musica) = m.artistas.any { it.id == a.id }
-        val dentro = poucoTocadas(musicasDe(a.pagina).filter(::dele), views, teto)?.toMutableList() ?: return emptyList()
-        val lancamentos = a.pagina.secoes.flatMap { it.itens }.filter { it.tipo == TipoItem.Album }
-        for (lancamento in lancamentos.take(LANCAMENTOS)) {
-            if (dentro.size >= quantas) break
-            val faixas = runCatching { Yt.album(lancamento.id) }.getOrNull()?.second.orEmpty()
-            for (m in faixas.filter { it.tocavel && dele(it) }.take(FAIXAS)) {
-                if (dentro.size >= quantas) break
-                val n = views(m.videoId ?: continue) ?: continue
-                if (n <= teto && dentro.none { it.videoId == m.videoId }) dentro.add(m)
-            }
-        }
+        val lista = secaoDeMusicas(a.pagina)?.maisId
+        val numeros = lista?.let { Contagens.viewsDaLista(it) }.orEmpty().ifEmpty { Contagens.reproducoesDaPagina(a.id) }
+        val dentro = poucoTocadas(musicasDe(a.pagina).filter(::dele), numeros::get, teto)?.toMutableList() ?: return emptyList()
+        if (dentro.size >= quantas || lista == null) return dentro
+        // Faltando, vale o resto das músicas dele.
+        val todas = runCatching { Yt.musicasDaPlaylist(lista.removePrefix("VL"), 100) }.getOrDefault(emptyList())
+        dentro += todas.filter { m -> m.tocavel && dele(m) && numeros[m.videoId]?.let { it <= teto } == true && dentro.none { it.videoId == m.videoId } }
+            .distinctBy { it.videoId }.take(quantas - dentro.size)
         return dentro
     }
 
@@ -220,7 +218,7 @@ object Descobrir {
      * conhece. Em [pequenos], só quem não tem música acima do teto do [filtro]; faltando gente, olha também os
      * parecidos dos menores. Devolve as músicas mais tocadas de cada um, intercaladas.
      */
-    private suspend fun artistasNovos(gosto: Gosto, artistas: Int, porArtista: Int, pequenos: Boolean, filtro: FiltroDescoberta, random: Random): Mix = coroutineScope {
+    private suspend fun artistasNovos(gosto: Gosto, artistas: Int, porArtista: Int, pequenos: Boolean, filtro: FiltroDescoberta, random: Random, parcial: (Mix) -> Unit = {}): Mix = coroutineScope {
         val favoritos = filtro.baseadoEm.map { it.lowercase() }.ifEmpty { gosto.favoritos(8) }.shuffled(random).take(4)
         val paginas = favoritos.map { nome -> async { idDoArtista(gosto, nome)?.let { runCatching { Yt.artista(it) }.getOrNull() } } }.awaitAll()
         val vistos = HashSet<String>()
@@ -230,17 +228,19 @@ object Descobrir {
         val achados = ArrayList<Pair<String, List<Musica>>>()
         fun guardar(nome: String, musicas: List<Musica>?) {
             val novas = musicas.orEmpty().filter { it.id !in gosto.ouvidas }.take(porArtista)
-            if (novas.isNotEmpty() && achados.size < artistas) achados.add(nome to novas)
+            if (novas.isEmpty() || achados.size >= artistas) return
+            achados.add(nome to novas)
+            // Entra no fim, sem mexer no que já está na tela.
+            if (pequenos) parcial(Mix(achados.flatMap { it.second }, achados.map { it.first }))
         }
         if (!pequenos) abertos.forEach { guardar(it.nome, musicasDe(it.pagina)) }
         else {
             val publicoMaximo = maxOf(TETO_PUBLICO, filtro.teto / 10)
             suspend fun peneirar(lista: List<Aberto>) {
-                // Os menores primeiro, e de três em três para parar assim que houver gente bastante.
-                for (grupo in lista.filter { (it.publico ?: 0L) <= publicoMaximo }.sortedBy { it.publico }.chunked(3)) {
+                // Os menores primeiro, em levas, para parar assim que houver gente bastante.
+                for (grupo in lista.filter { (it.publico ?: 0L) <= publicoMaximo }.sortedBy { it.publico }.chunked(artistas)) {
                     if (achados.size >= artistas) return
-                    grupo.map { a -> async { a.nome to doArtistaPequeno(a, filtro.teto, porArtista) } }
-                        .awaitAll().forEach { (nome, m) -> guardar(nome, m) }
+                    coroutineScope { grupo.forEach { a -> launch { guardar(a.nome, doArtistaPequeno(a, filtro.teto, porArtista)) } } }
                 }
             }
             peneirar(abertos)
@@ -250,11 +250,12 @@ object Descobrir {
             }
         }
         if (achados.isEmpty()) return@coroutineScope Mix(emptyList(), aviso = if (pequenos) tr("Não achei artistas pequenos agora. Tente de novo ou aumente o limite.") else tr("Não achei artistas novos agora."))
-        Mix(intercalar(achados.map { it.second }), achados.map { it.first })
+        Mix(if (pequenos) achados.flatMap { it.second } else intercalar(achados.map { it.second }), achados.map { it.first })
     }
 
-    private fun musicasDe(p: PaginaArtista): List<Musica> =
-        p.secoes.firstOrNull { s -> s.itens.any { it.tipo == TipoItem.Musica && it.musica?.tocavel == true } }?.itens?.mapNotNull { it.musica }?.filter { it.tocavel }.orEmpty()
+    private fun secaoDeMusicas(p: PaginaArtista) = p.secoes.firstOrNull { s -> s.itens.any { it.tipo == TipoItem.Musica && it.musica?.tocavel == true } }
+
+    private fun musicasDe(p: PaginaArtista): List<Musica> = secaoDeMusicas(p)?.itens?.mapNotNull { it.musica }?.filter { it.tocavel }.orEmpty()
 
     private suspend fun idDoArtista(gosto: Gosto, nome: String): String? {
         gosto.refDe(nome)?.id?.let { return it }

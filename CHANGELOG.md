@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Changed
 - The mascot's eyes no longer have a glint.
 - A paused player can be swiped out of the notifications after a few seconds, instead of after 10 minutes.
+- Discover, Lesser known: the list is built in seconds instead of 20 to 45, with one request per artist instead of one per song, and songs appear as each artist is checked.
+- When YouTube refuses view requests as automated traffic, Kiri stops asking for five minutes.
 
 ### Fixed
 - Discover, up to 100 thousand views: it found almost nothing. An artist now counts as small up to 1 million views, and songs also come from their albums and singles.
