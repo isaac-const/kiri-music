@@ -171,12 +171,9 @@ private fun DrawScope.olho(x: Float, y: Float, raio: Float, fechado: Float) {
         drawLine(TINTA, Offset(x - raio, y), Offset(x + raio, y), 2.4f, StrokeCap.Round)
         return
     }
+    // Olho chapado, sem ponto de luz, no mesmo traço simples do ícone.
     val ry = raio * 1.22f * (1f - fechado)
     drawOval(TINTA, Offset(x - raio, y - ry), Size(raio * 2f, ry * 2f))
-    if (fechado < .4f) {
-        drawCircle(Color.White, raio * .36f, Offset(x + raio * .32f, y - ry * .38f))
-        drawCircle(Color.White.copy(alpha = .8f), raio * .17f, Offset(x - raio * .34f, y + ry * .34f))
-    }
 }
 
 private fun DrawScope.olhosAbertos(olharX: Float = 0f, olharY: Float = 0f, fechado: Float = 0f, esquerdo: Float = 3.1f, direito: Float = 3.1f) {
