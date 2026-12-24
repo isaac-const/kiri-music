@@ -259,7 +259,7 @@ private fun CartaoMelhorResultado(i: ItemYt, aoAbrir: () -> Unit) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Capa(miniatura(i.capaUrl, 288), 0, Modifier.size(96.dp), if (i.tipo == TipoItem.Artista) CircleShape else RoundedCornerShape(22.dp))
             Column(Modifier.weight(1f)) {
-                Text(tipo, style = MaterialTheme.typography.labelLarge, color = c.primary)
+                Text(tipo, style = MaterialTheme.typography.labelLarge)
                 Text(i.titulo, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 // O YouTube Music repete o tipo no começo do subtítulo ("Artista • 34 mi ouvintes"): o rótulo de cima já diz isso.
                 val detalhe = i.subtitulo.removePrefix("$tipo • ").removePrefix("$tipo · ")

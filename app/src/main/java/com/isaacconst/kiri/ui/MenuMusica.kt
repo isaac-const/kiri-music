@@ -14,6 +14,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.VideocamOff
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Surface
@@ -214,7 +215,10 @@ fun BarraSelecao(
                     if (sel.itens.isEmpty()) tr("Toque nas músicas") else if (sel.itens.size == 1) tr("1 selecionada") else tr("{0} selecionadas", sel.itens.size),
                     Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                 )
-                if (sel.lista.isNotEmpty()) TextButton(onClick = sel::todas, Modifier.heightIn(min = 48.dp)) {
+                if (sel.lista.isNotEmpty()) TextButton(
+                    onClick = sel::todas, modifier = Modifier.heightIn(min = 48.dp),
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSecondaryContainer),
+                ) {
                     Text(if (sel.todasMarcadas) tr("Nenhuma") else tr("Todas"))
                 }
             }

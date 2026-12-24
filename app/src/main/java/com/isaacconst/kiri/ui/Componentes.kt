@@ -315,20 +315,22 @@ private fun MiniPilula(d: DadosMini, modifier: Modifier) {
             angulo.animateTo(angulo.value + resto, tween(ms, easing = { floor(it * passos) / passos }))
         }
     }
+    val c = MaterialTheme.colorScheme
+    val (destaque, sobreDestaque) = c.destaqueSobre(c.secondaryContainer, c.onSecondaryContainer)
     Surface(onClick = d.aoAbrir, modifier = modifier.height(64.dp), shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer, shadowElevation = 4.dp) {
         Row(Modifier.padding(start = 6.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.size(54.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(
                     progress = { d.progresso }, modifier = Modifier.size(54.dp), strokeWidth = 3.dp,
-                    color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = .15f), gapSize = 0.dp,
+                    color = destaque, trackColor = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = .15f), gapSize = 0.dp,
                 )
                 Capa(d.musica, Modifier.size(44.dp).graphicsLayer { rotationZ = angulo.value % 360f }, CircleShape)
             }
             TextosMini(d.musica, Modifier.weight(1f), corSecundaria = MaterialTheme.colorScheme.onSecondaryContainer)
             IconButton(onClick = d.aoProxima, Modifier.size(48.dp)) { Icon(Icons.Rounded.SkipNext, tr("Próxima música")) }
-            Box(Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable(onClick = d.aoTocarPausar), contentAlignment = Alignment.Center) {
-                if (d.carregando) CircularProgressIndicator(Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.5.dp)
-                else Icon(iconePlay(d.tocando), nomePlay(d.tocando), tint = MaterialTheme.colorScheme.onPrimary)
+            Box(Modifier.size(48.dp).clip(CircleShape).background(destaque).clickable(onClick = d.aoTocarPausar), contentAlignment = Alignment.Center) {
+                if (d.carregando) CircularProgressIndicator(Modifier.size(24.dp), color = sobreDestaque, strokeWidth = 2.5.dp)
+                else Icon(iconePlay(d.tocando), nomePlay(d.tocando), tint = sobreDestaque)
             }
         }
     }
@@ -340,6 +342,7 @@ private fun MiniPilula(d: DadosMini, modifier: Modifier) {
 private fun MiniExpressivo(d: DadosMini, modifier: Modifier) {
     val fundo = MaterialTheme.colorScheme.primaryContainer
     val texto = MaterialTheme.colorScheme.onPrimaryContainer
+    val (destaque, sobreDestaque) = MaterialTheme.colorScheme.destaqueSobre(fundo, texto)
     Surface(onClick = d.aoAbrir, modifier = modifier, shape = RoundedCornerShape(28.dp), color = fundo, contentColor = texto, shadowElevation = 6.dp) {
         Column(Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -347,16 +350,16 @@ private fun MiniExpressivo(d: DadosMini, modifier: Modifier) {
                 TextosMini(d.musica, Modifier.weight(1f), cor = texto, corSecundaria = texto)
                 IconButton(onClick = d.aoProxima, Modifier.size(48.dp)) { Icon(Icons.Rounded.SkipNext, tr("Próxima música")) }
                 Box(
-                    Modifier.size(52.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(MaterialTheme.colorScheme.primary).clickable(onClick = d.aoTocarPausar),
+                    Modifier.size(52.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(destaque).clickable(onClick = d.aoTocarPausar),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (d.carregando) CircularProgressIndicator(Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.5.dp)
-                    else Icon(iconePlay(d.tocando), nomePlay(d.tocando), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(28.dp))
+                    if (d.carregando) CircularProgressIndicator(Modifier.size(24.dp), color = sobreDestaque, strokeWidth = 2.5.dp)
+                    else Icon(iconePlay(d.tocando), nomePlay(d.tocando), tint = sobreDestaque, modifier = Modifier.size(28.dp))
                 }
             }
             LinearWavyProgressIndicator(
                 progress = { d.progresso }, modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 8.dp).height(10.dp),
-                color = MaterialTheme.colorScheme.primary, trackColor = texto.copy(alpha = .18f),
+                color = destaque, trackColor = texto.copy(alpha = .18f),
                 amplitude = { if (d.tocando) 1f else 0f },
             )
         }

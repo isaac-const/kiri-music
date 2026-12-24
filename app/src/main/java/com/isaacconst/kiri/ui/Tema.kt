@@ -89,6 +89,13 @@ fun contraste(a: Color, b: Color): Float {
     return (maxOf(x, y) + .05f) / (minOf(x, y) + .05f)
 }
 
+/**
+ * Cor de botão ou progresso sobre um fundo colorido, com o par que vai em cima dela. No alto contraste o fundo
+ * pode ficar tão forte quanto o destaque; aí valem as cores de texto do próprio fundo.
+ */
+fun ColorScheme.destaqueSobre(fundo: Color, sobre: Color): Pair<Color, Color> =
+    if (contraste(primary, fundo) >= 3f) primary to onPrimary else sobre to fundo
+
 /** Tom do topo do player: o mais forte possível que ainda deixa o texto de apoio legível sobre ele. */
 fun ColorScheme.topoTingido(): Color {
     var alfa = .55f

@@ -3,6 +3,7 @@ package com.isaacconst.kiri.ui.telas
 import com.isaacconst.kiri.idioma.Textos
 import com.isaacconst.kiri.idioma.txt
 import com.isaacconst.kiri.idioma.tr
+import com.isaacconst.kiri.ui.destaqueSobre
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.DisposableEffect
@@ -693,15 +694,19 @@ fun TelaAmigo(historico: List<Armazem.Audicao>, nome: String, amigo: Retro?, rod
             return@LazyColumn
         }
         item {
+            val (destaque, sobreDestaque) = c.destaqueSobre(c.primaryContainer, c.onPrimaryContainer)
             Surface(Modifier.padding(16.dp).fillMaxWidth(), shape = RoundedCornerShape(32.dp), color = c.primaryContainer, contentColor = c.onPrimaryContainer) {
                 Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(progress = { comp.pontos / 100f }, modifier = Modifier.size(168.dp), strokeWidth = 14.dp, color = c.primary, trackColor = c.onPrimaryContainer.copy(alpha = .12f))
+                        CircularProgressIndicator(progress = { comp.pontos / 100f }, modifier = Modifier.size(168.dp), strokeWidth = 14.dp, color = destaque, trackColor = c.onPrimaryContainer.copy(alpha = .12f))
                         Text("${comp.pontos}%", Modifier.semantics { contentDescription = tr("{0} por cento", comp.pontos) }, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Black)
                     }
                     Text(frase(comp.pontos), Modifier.padding(top = 16.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     Text(tr("{0} min seus · {1} min de {2}", numero(eu.minutos), numero(amigo.minutos), amigo.nome), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-                    if (comp.mix.isNotEmpty()) Button(onClick = { aoTocar(comp.mix, tr("Mix com {0}", amigo.nome)) }, Modifier.padding(top = 20.dp).heightIn(min = 52.dp)) {
+                    if (comp.mix.isNotEmpty()) Button(
+                        onClick = { aoTocar(comp.mix, tr("Mix com {0}", amigo.nome)) }, modifier = Modifier.padding(top = 20.dp).heightIn(min = 52.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = destaque, contentColor = sobreDestaque),
+                    ) {
                         Icon(Icons.Rounded.PlayArrow, null); Text(tr("Tocar o mix de vocês"), Modifier.padding(start = 8.dp))
                     }
                 }
