@@ -24,8 +24,10 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import com.isaacconst.kiri.MainActivity
 import com.isaacconst.kiri.R
+import com.isaacconst.kiri.dados.RepositorioAjustes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -47,8 +49,17 @@ data class EstadoWidget(
  */
 class WidgetKiri : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        // O Android pede a primeira imagem e as seguintes (rotação, redimensionar) por aqui.
-        WidgetTocador.desenhar(context, manager, ids)
+        // O Android pede a primeira imagem e as seguintes (rotação, redimensionar) por aqui. O processo pode
+        // ter acabado de nascer (atualização, celular reiniciado): ler os ajustes antes aplica o idioma escolhido.
+        val espera = goAsync()
+        CoroutineScope(Dispatchers.Main).launch {
+            try {
+                RepositorioAjustes(context.applicationContext).ajustes.first()
+                WidgetTocador.desenhar(context, manager, ids)
+            } finally {
+                espera.finish()
+            }
+        }
         // Um widget recém-colocado ainda não tem a capa: só o serviço sabe pedir.
         if (Ponte.servicoAtivo) Ponte.comandoWidget.tryEmit(WidgetTocador.REDESENHAR)
     }
