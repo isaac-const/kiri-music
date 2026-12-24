@@ -6,13 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- Queue: swipe a song to the right, or use "Adicionar ao fim da fila" in the song menu.
+- App icon shortcuts: search and play liked songs.
 - Player: the menu (three dots) turns the canvas on and off.
 - Downloads: an option, off by default, downloads your liked songs by itself on Wi-Fi.
 
 ### Changed
+- Explore: mood and genre cards are tinted with their color instead of having a colored strip on the left.
 - Canvas starts off, also for who had it on in 0.13.0.
 
 ### Fixed
+- Likes made without an account were lost when the app closed. They are now kept on the phone.
 - Widget: one added while a song was loaded showed the app mascot instead of the cover.
 - Settings pages and Statistics: scrolled text passed under the status bar clock.
 

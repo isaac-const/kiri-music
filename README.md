@@ -34,17 +34,19 @@
 - Without a search, Explore shows YouTube Music's moods and genres, each opening a page with its playlists, songs and artists.
 - Albums, artists and playlists open in their own screens.
 - Tapping a search result starts that song's radio, so the queue keeps going with similar songs.
-- Library shows your liked songs, playlists, saved albums and followed artists. Liking a song in Kiri also likes it on YouTube Music, and a short notice confirms each like and unlike.
+- Library shows your liked songs, playlists, saved albums and followed artists. Liking a song in Kiri also likes it on YouTube Music, and a short notice confirms each like and unlike. Without an account, likes are kept on the phone (and in the backup) and show in Library > Liked.
 - Settings > Account and sync is its own screen: who is signed in, how many liked songs, playlists, albums and artists came from the account, a button to refresh them, where new playlists are created, and Sign out last, behind a confirmation. Signed out, it explains what signing in brings.
 - Songs stream through [InnerTubeX](https://github.com/MetrolistGroup/innertubex), the same InnerTube client used by Muzza and Metrolist.
 
 ### Downloads and local files
 - Download a song, or a whole playlist or album, to listen without internet. Downloads keep their cover and show in Library > Downloads with the space they use.
-- Liked songs can download by themselves (Settings > Storage, off by default): one at a time, only on a network without data charges and while Kiri is running, with a signed-in account. A download you delete is not fetched again. Unliking a song keeps its download. Tested on the emulator with a stand-in list, not with a real account.
+- Liked songs can download by themselves (Settings > Storage, off by default): one at a time, only on a network without data charges and while Kiri is running, whether the likes come from your account or only from the phone. A download you delete is not fetched again. Unliking a song keeps its download. Tested on the emulator with a stand-in list, not with a real account.
 - A download is saved only after its size is checked, and broken or leftover files are cleaned when the app starts.
 - Library > On this device plays the music files already on the phone, after you allow access.
 
 ### Playlists
+- Add to the queue by swiping a song row to the right, or with Add to end of queue in the song menu: it goes after the songs you picked and before the ones Kiri adds on its own. Play next stays for the very next spot.
+- Hold the app icon for two shortcuts: Search and Play liked songs.
 - Create playlists inside the app and add any song to them: YouTube Music, downloaded or local.
 - Signed in, the new playlist dialog asks where to create it: only in the app, or on YouTube Music as well. The choice you make becomes the default for next time and can also be set in Settings > Account and sync. Playlists created on YouTube Music take songs from the song menu, can be renamed and deleted from Kiri, and show up on the YouTube Music site. Not tested against a real account: only the dialog and the app-only path were run.
 - Songs can be removed from a YouTube Music playlist you own, one at a time from the song menu or several at once from the selection bar. A confirmation says that the playlist changes on YouTube Music, on all your devices, while the songs stay on YouTube Music. Only the confirmation and the failure message (no account, so YouTube Music refused) were run; a successful removal on a real account was not.
@@ -142,7 +144,7 @@
 - The card on Home shows only in the last 10 days of each month and during all of December, once there is enough history. It can be opened at any time from Statistics and from Settings > Retrospective.
 
 ### Backup, storage and updates
-- Back up app playlists, history, recent searches and all settings to a JSON file, and restore it on another phone.
+- Back up app playlists, history, likes kept on the phone, recent searches and all settings to a JSON file, and restore it on another phone.
 - Storage screen with the space used by kept songs, lyrics and downloads, and buttons to clear them.
 - Settings > Updates looks for a newer GitHub release, on demand and when the app opens (at most every 6 hours, with a dot on the Settings tab). Kiri downloads the release APK, checks its size, SHA-256, package name and signing key, and hands it to Android's installer. Android asks once to let Kiri install apps, and asks to confirm each update.
 
