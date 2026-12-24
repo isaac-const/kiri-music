@@ -263,8 +263,8 @@ fun TelaLetras(
                         }
                         val marcada = i in escolhidas
                         // Sem transparência nas outras linhas: apagadas demais, elas não se liam.
-                        val corPrincipal = lerp(c.onSurfaceVariant, c.onSurface, foco)
-                        val corApoio = lerp(c.onSurfaceVariant, c.primary, foco)
+                        val corPrincipal = if (marcada) c.onSecondaryContainer else lerp(c.onSurfaceVariant, c.onSurface, foco)
+                        val corApoio = if (marcada) c.onSecondaryContainer else lerp(c.onSurfaceVariant, c.primary, foco)
                         Column(
                             Modifier.fillMaxWidth()
                                 .padding(end = (maxWidth - 52.dp) * (ESCALA_FOCO / (1f + ESCALA_FOCO)))
@@ -294,7 +294,7 @@ fun TelaLetras(
                                 style = LocalTextStyle.current.copy(lineBreak = LineBreak(LineBreak.Strategy.Balanced, LineBreak.Strictness.Strict, LineBreak.WordBreak.Phrase)),
                                 modifier = Modifier.padding(top = 2.dp),
                             )
-                            if (ajustes.traducao && l.traducao.isNotBlank()) Text(l.traducao, Modifier.padding(top = 6.dp), fontSize = 14.sp * escala, color = c.onSurfaceVariant)
+                            if (ajustes.traducao && l.traducao.isNotBlank()) Text(l.traducao, Modifier.padding(top = 6.dp), fontSize = 14.sp * escala, color = if (marcada) c.onSecondaryContainer else c.onSurfaceVariant)
                         }
                     }
                     item { Text(musica.fonteLetra, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp)) }

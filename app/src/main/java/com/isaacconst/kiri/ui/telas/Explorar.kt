@@ -324,13 +324,17 @@ fun LinhaMusica(m: Musica, tocandoAgora: Boolean = false, aoSegurar: (() -> Unit
     val sel = LocalSelecao.current
     val selecionando = sel?.ativa == true
     val marcada = selecionando && sel.marcada(m)
+    val c = MaterialTheme.colorScheme
+    // A linha marcada tem fundo escuro no alto contraste: texto e números usam o par dele.
+    val titulo = if (marcada) c.onSecondaryContainer else if (tocandoAgora) c.primary else c.onSurface
+    val apoio = if (marcada) c.onSecondaryContainer else c.onSurfaceVariant
     DeslizarParaFila(m, ligado = !selecionando) {
         ListItem(
-            headlineContent = { Text(m.titulo, maxLines = 2, overflow = TextOverflow.Ellipsis, color = if (tocandoAgora) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) },
+            headlineContent = { Text(m.titulo, maxLines = 2, overflow = TextOverflow.Ellipsis, color = titulo) },
             supportingContent = {
                 Column {
                     Text(if (m.duracaoMs > 0) "${m.artista} · ${tempo(m.duracaoMs)}" else m.artista)
-                    NumerosDaMusica(m.videoId)
+                    NumerosDaMusica(m.videoId, cor = apoio)
                 }
             },
             leadingContent = {
@@ -342,7 +346,7 @@ fun LinhaMusica(m: Musica, tocandoAgora: Boolean = false, aoSegurar: (() -> Unit
                 }
             },
             trailingContent = if (selecionando) { { Checkbox(marcada, onCheckedChange = null) } } else null,
-            colors = ListItemDefaults.colors(containerColor = if (marcada) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface),
+            colors = ListItemDefaults.colors(containerColor = if (marcada) c.secondaryContainer else c.surface, supportingColor = apoio),
             modifier = Modifier.padding(horizontal = 4.dp).clip(RoundedCornerShape(16.dp)).combinedClickable(
                 onLongClick = if (selecionando) ({ sel.alternar(m) }) else aoSegurar,
                 onClick = { if (selecionando) sel.alternar(m) else aoClicar() },

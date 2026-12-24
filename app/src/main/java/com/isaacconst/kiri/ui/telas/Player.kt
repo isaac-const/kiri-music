@@ -415,13 +415,15 @@ private fun ColumnScope.FolhaFila(estado: EstadoTocador, acoes: AcoesPlayer, mod
                     }
                 },
             ) {
+                // O fundo da linha atual fica escuro no alto contraste: texto e ícones usam o par dele.
+                val apoio = if (atual) c.onSecondaryContainer else c.onSurfaceVariant
                 ListItem(
                     headlineContent = { Text(m.titulo, fontWeight = if (atual) FontWeight.Bold else null) },
-                    supportingContent = { Column { Text("${m.artista} · ${tempo(m.duracaoMs)}"); NumerosDaMusica(m.videoId) } },
+                    supportingContent = { Column { Text("${m.artista} · ${tempo(m.duracaoMs)}"); NumerosDaMusica(m.videoId, cor = apoio) } },
                     leadingContent = { Capa(m, Modifier.size(48.dp), RoundedCornerShape(12.dp)) },
                     trailingContent = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (atual) Icon(Icons.Rounded.GraphicEq, tr("Tocando agora"), tint = c.primary, modifier = Modifier.padding(end = 4.dp))
+                            if (atual) Icon(Icons.Rounded.GraphicEq, tr("Tocando agora"), tint = c.onSecondaryContainer, modifier = Modifier.padding(end = 4.dp))
                             Box(
                                 Modifier.size(48.dp).semantics { contentDescription = tr("Arrastar {0}", m.titulo) }.pointerInput(k) {
                                     detectDragGestures(
@@ -453,10 +455,13 @@ private fun ColumnScope.FolhaFila(estado: EstadoTocador, acoes: AcoesPlayer, mod
                                     )
                                 },
                                 contentAlignment = Alignment.Center,
-                            ) { Icon(Icons.Rounded.DragHandle, null, tint = c.onSurfaceVariant) }
+                            ) { Icon(Icons.Rounded.DragHandle, null, tint = apoio) }
                         }
                     },
-                    colors = ListItemDefaults.colors(containerColor = if (atual) c.secondaryContainer else if (emArrasto) c.surfaceContainerHighest else c.surfaceContainerLow),
+                    colors = ListItemDefaults.colors(
+                        containerColor = if (atual) c.secondaryContainer else if (emArrasto) c.surfaceContainerHighest else c.surfaceContainerLow,
+                        headlineColor = if (atual) c.onSecondaryContainer else c.onSurface, supportingColor = apoio,
+                    ),
                     modifier = Modifier.clickableSemCor { acoes.irPara(itens.indexOfFirst { it.first == k }.takeIf { it >= 0 } ?: i) },
                 )
             }

@@ -277,10 +277,11 @@ private fun BlocoMusica(m: Musica, tocandoAgora: Boolean, aoSegurar: () -> Unit,
                 Icon(Icons.Rounded.Check, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.onPrimary)
             }
         }
+        val apoio = if (marcada) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
         Text(m.titulo, Modifier.padding(top = 8.dp, start = 2.dp, end = 2.dp), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            color = if (tocandoAgora) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-        Text(m.artista, Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        NumerosDaMusica(m.videoId, Modifier.padding(horizontal = 2.dp), tamanho = 11.sp)
+            color = if (marcada) MaterialTheme.colorScheme.onSecondaryContainer else if (tocandoAgora) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+        Text(m.artista, Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.bodySmall, color = apoio, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        NumerosDaMusica(m.videoId, Modifier.padding(horizontal = 2.dp), tamanho = 11.sp, cor = apoio)
     }
 }
 
