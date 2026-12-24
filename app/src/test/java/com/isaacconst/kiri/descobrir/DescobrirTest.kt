@@ -75,6 +75,13 @@ class DescobrirTest {
         assertNull(Descobrir.poucoTocadas(musicas, views::get))
         // Sem o sucesso ele entra, e a música sem número fica de fora.
         assertEquals(listOf("1", "3"), Descobrir.poucoTocadas(listOf(m("1", "A"), m("3", "A"), m("4", "A")), views::get)?.map { it.id })
-        assertNull(Descobrir.poucoTocadas(listOf(m("4", "A")), views::get))
+        assertEquals(emptyList<String>(), Descobrir.poucoTocadas(listOf(m("4", "A")), views::get)?.map { it.id })
+    }
+
+    @Test
+    fun comLimiteDeCemMilOArtistaPequenoEntraSoComAsMenores() = runBlocking {
+        val views = mapOf("1" to 300_000L, "2" to 1_500_000L, "3" to 90_000L)
+        assertEquals(listOf("3"), Descobrir.poucoTocadas(listOf(m("1", "A"), m("3", "A")), views::get, 100_000L)?.map { it.id })
+        assertNull(Descobrir.poucoTocadas(listOf(m("2", "A"), m("3", "A")), views::get, 100_000L))
     }
 }

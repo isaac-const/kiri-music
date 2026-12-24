@@ -160,23 +160,50 @@ object Descobrir {
 
     /** Basta uma das mais tocadas passar disto para o artista não ser "pouco conhecido". */
     const val TETO_VIEWS = 5_000_000L
+    /**
+     * Com limite menor que este, o artista continua contando como pequeno até aqui: quase ninguém tem todas as
+     * mais tocadas abaixo de 100 mil, mas quem não passa de 1 milhão costuma ter faixas abaixo disso.
+     */
+    private const val PISO_ARTISTA = 1_000_000L
+    /** Quantos lançamentos abrir, e quantas faixas de cada, quando as mais tocadas não bastam. */
+    private const val LANCAMENTOS = 3
+    private const val FAIXAS = 6
     /** Acima disto de público nem vale a pena olhar as views. */
     private const val TETO_PUBLICO = 500_000L
 
-    private class Aberto(val nome: String, val pagina: PaginaArtista, val publico: Long?)
+    private class Aberto(val id: String, val nome: String, val pagina: PaginaArtista, val publico: Long?)
 
     /**
-     * As músicas de um artista pequeno, ou null quando ele não é: uma acima de [teto] já o deixa de fora.
-     * As sem número não entram, porque podem ser justamente o sucesso.
+     * As músicas até [teto] de um artista pequeno, ou null quando ele não é: uma mais tocada acima de [teto] (ou de
+     * [PISO_ARTISTA], se for maior) já o deixa de fora. As sem número não entram, porque podem ser justamente o sucesso.
      */
     suspend fun poucoTocadas(musicas: List<Musica>, views: suspend (String) -> Long?, teto: Long = TETO_VIEWS): List<Musica>? {
         val dentro = ArrayList<Musica>()
         for (m in musicas) {
             val n = views(m.videoId ?: continue) ?: continue
-            if (n > teto) return null
-            dentro.add(m)
+            if (n > maxOf(teto, PISO_ARTISTA)) return null
+            if (n <= teto) dentro.add(m)
         }
-        return dentro.takeIf { it.isNotEmpty() }
+        return dentro
+    }
+
+    /** As de um artista pequeno que cabem no limite: das mais tocadas e, faltando, das faixas dos álbuns e singles. */
+    private suspend fun doArtistaPequeno(a: Aberto, teto: Long, quantas: Int): List<Musica> {
+        val views: suspend (String) -> Long? = { Estatisticas.buscar(it)?.visualizacoes }
+        // Há páginas com nome genérico que juntam envios de outras pessoas: só vale o que é do próprio artista.
+        fun dele(m: Musica) = m.artistas.any { it.id == a.id }
+        val dentro = poucoTocadas(musicasDe(a.pagina).filter(::dele), views, teto)?.toMutableList() ?: return emptyList()
+        val lancamentos = a.pagina.secoes.flatMap { it.itens }.filter { it.tipo == TipoItem.Album }
+        for (lancamento in lancamentos.take(LANCAMENTOS)) {
+            if (dentro.size >= quantas) break
+            val faixas = runCatching { Yt.album(lancamento.id) }.getOrNull()?.second.orEmpty()
+            for (m in faixas.filter { it.tocavel && dele(it) }.take(FAIXAS)) {
+                if (dentro.size >= quantas) break
+                val n = views(m.videoId ?: continue) ?: continue
+                if (n <= teto && dentro.none { it.videoId == m.videoId }) dentro.add(m)
+            }
+        }
+        return dentro
     }
 
     /** Quem está em "os fãs também podem gostar de..." dessas páginas, fora os conhecidos e os já vistos. */
@@ -185,7 +212,7 @@ object Descobrir {
             .filter { it.titulo.lowercase() !in gosto.conhecidos && vistos.add(it.id) }.shuffled(random).take(16)
 
     private suspend fun abrir(candidatos: List<ItemYt>): List<Aberto> = coroutineScope {
-        candidatos.map { c -> async { runCatching { Yt.artista(c.id) }.getOrNull()?.let { Aberto(c.titulo, it, audiencia(it.detalhe ?: c.subtitulo)) } } }.awaitAll().filterNotNull()
+        candidatos.map { c -> async { runCatching { Yt.artista(c.id) }.getOrNull()?.let { Aberto(c.id, c.titulo, it, audiencia(it.detalhe ?: c.subtitulo)) } } }.awaitAll().filterNotNull()
     }
 
     /**
@@ -212,7 +239,7 @@ object Descobrir {
                 // Os menores primeiro, e de três em três para parar assim que houver gente bastante.
                 for (grupo in lista.filter { (it.publico ?: 0L) <= publicoMaximo }.sortedBy { it.publico }.chunked(3)) {
                     if (achados.size >= artistas) return
-                    grupo.map { a -> async { a.nome to poucoTocadas(musicasDe(a.pagina), { Estatisticas.buscar(it)?.visualizacoes }, filtro.teto) } }
+                    grupo.map { a -> async { a.nome to doArtistaPequeno(a, filtro.teto, porArtista) } }
                         .awaitAll().forEach { (nome, m) -> guardar(nome, m) }
                 }
             }

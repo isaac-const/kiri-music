@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- The mascot's eyes no longer have a glint.
+
+### Fixed
+- Discover, up to 100 thousand views: it found almost nothing. An artist now counts as small up to 1 million views, and songs also come from their albums and singles.
+- The straight mini player floated above the bottom edge on screens without the navigation bar.
+
 ## [0.15.0] - 2026-12-24
 
 ### Added
