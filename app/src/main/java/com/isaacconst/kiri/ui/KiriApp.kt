@@ -557,6 +557,8 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                         } }
                         // A barra fica colada na navegação, de ponta a ponta; os outros estilos flutuam.
                         val colado = ajustes.estiloMini == EstiloMini.Barra
+                        // Sem a navegação do app embaixo, a barra vai até o fim da tela, por trás da área de gestos do sistema.
+                        val noFim = colado && (largo || !principal)
                         androidx.compose.animation.AnimatedVisibility(
                             temMini, Modifier.align(Alignment.BottomCenter),
                             enter = slideInVertically(spring(dampingRatio = .75f, stiffness = Spring.StiffnessMediumLow)) { it },
@@ -566,12 +568,13 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                                 Modifier.padding(horizontal = if (colado) 0.dp else 10.dp).widthIn(max = if (colado) Dp.Unspecified else 640.dp)
                                     .then(
                                         when {
-                                            largo || !principal -> Modifier.navigationBarsPadding().padding(bottom = if (colado) 0.dp else 12.dp)
+                                            noFim -> Modifier
+                                            largo || !principal -> Modifier.navigationBarsPadding().padding(bottom = 12.dp)
                                             else -> Modifier.padding(bottom = 80.dp + baixo + if (colado) 0.dp else 8.dp)
                                         },
                                     ),
                             ) {
-                                MiniPlayer(estado, aoAbrir = { playerAberto = true }, aoTocarPausar = vm::tocarPausar, aoProxima = vm::proxima, aoAnterior = vm::anterior, estilo = ajustes.estiloMini, aoFechar = vm::fecharMini)
+                                MiniPlayer(estado, aoAbrir = { playerAberto = true }, aoTocarPausar = vm::tocarPausar, aoProxima = vm::proxima, aoAnterior = vm::anterior, estilo = ajustes.estiloMini, aoFechar = vm::fecharMini, folgaNoPe = if (noFim) baixo else 0.dp)
                             }
                         }
                         if (!largo && principal) NavigationBar(Modifier.align(Alignment.BottomCenter), containerColor = MaterialTheme.colorScheme.surfaceContainer) {

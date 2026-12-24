@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -164,6 +165,7 @@ fun tempo(ms: Long): String {
 fun MiniPlayer(
     estado: EstadoTocador, aoAbrir: () -> Unit, aoTocarPausar: () -> Unit, aoProxima: () -> Unit, aoAnterior: () -> Unit = {},
     modifier: Modifier = Modifier, estilo: EstiloMini = EstiloMini.Cartao, aoFechar: () -> Unit = {},
+    folgaNoPe: Dp = 0.dp,
 ) {
     val musica = estado.atual ?: return
     // Deslizar para o lado troca de música (esquerda = próxima, direita = anterior), para cima abre o
@@ -214,7 +216,7 @@ fun MiniPlayer(
     val m = DadosMini(musica, estado.tocando, estado.carregando && estado.tocando, estado.progresso, aoAbrir, aoTocarPausar, aoProxima)
     when (estilo) {
         EstiloMini.Cartao -> MiniCartao(m, gestos)
-        EstiloMini.Barra -> MiniBarra(m, gestos)
+        EstiloMini.Barra -> MiniBarra(m, gestos, folgaNoPe)
         EstiloMini.Pilula -> MiniPilula(m, gestos)
         EstiloMini.Expressivo -> MiniExpressivo(m, gestos)
     }
@@ -283,7 +285,7 @@ private fun MiniCartao(d: DadosMini, modifier: Modifier) {
 
 /** Barra presa na navegação, de ponta a ponta, com uma linha fina de progresso em cima. */
 @Composable
-private fun MiniBarra(d: DadosMini, modifier: Modifier) {
+private fun MiniBarra(d: DadosMini, modifier: Modifier, folgaNoPe: Dp) {
     Surface(onClick = d.aoAbrir, modifier = modifier, shape = RectangleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column {
             if (d.carregando) LinearProgressIndicator(Modifier.fillMaxWidth().height(3.dp), color = MaterialTheme.colorScheme.primary, trackColor = Color.Transparent)
@@ -297,6 +299,7 @@ private fun MiniBarra(d: DadosMini, modifier: Modifier) {
                 IconButton(onClick = d.aoTocarPausar, Modifier.size(48.dp)) { Icon(iconePlay(d.tocando), nomePlay(d.tocando), Modifier.size(30.dp)) }
                 IconButton(onClick = d.aoProxima, Modifier.size(48.dp)) { Icon(Icons.Rounded.SkipNext, tr("Próxima música"), Modifier.size(28.dp)) }
             }
+            if (folgaNoPe > 0.dp) Spacer(Modifier.height(folgaNoPe))
         }
     }
 }
