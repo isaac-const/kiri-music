@@ -10,6 +10,8 @@ import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Surface
@@ -88,6 +90,9 @@ fun MenuMusica(
     playlistAtual: String?,
     /** Falso no player: lá não há lista para selecionar. */
     podeSelecionar: Boolean,
+    /** Se o canvas está ligado; null fora do player, onde a opção não aparece. */
+    canvas: Boolean? = null,
+    aoCanvas: (Boolean) -> Unit = {},
     acoes: AcoesMusica,
     aoFechar: () -> Unit,
 ) {
@@ -106,6 +111,9 @@ fun MenuMusica(
                 Opcao(Icons.Rounded.AllInclusive, "Abrir o Jukebox infinito") { aoFechar(); acoes.jukebox(m) }
                 return@Column
             }
+            if (canvas != null && m.videoId != null) Opcao(
+                if (canvas) Icons.Rounded.VideocamOff else Icons.Rounded.Videocam, if (canvas) "Desligar o canvas" else "Ligar o canvas",
+            ) { aoCanvas(!canvas); aoFechar() }
             Opcao(Icons.AutoMirrored.Rounded.QueueMusic, "Tocar depois da atual") { acoes.tocarDepois(listOf(m)); aoFechar() }
             if (m.videoId != null) Opcao(Icons.Rounded.Sensors, "Tocar o rádio da música") { acoes.radio(m); aoFechar() }
             if (m.tocavel) Opcao(Icons.Rounded.AllInclusive, "Jukebox infinito") { aoFechar(); acoes.jukebox(m) }

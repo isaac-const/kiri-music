@@ -296,6 +296,12 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
 
     fun salvarAjustes(muda: (Ajustes) -> Ajustes) = viewModelScope.launch { repo.salvar(muda(ajustes.value)) }
 
+    /** Pelo menu do player: avisa, porque numa música sem clipe nada muda na tela. */
+    fun ligarCanvas(sim: Boolean) {
+        salvarAjustes { it.copy(canvas = sim) }
+        _aviso.value = if (sim) "Canvas ligado, nas músicas com clipe" else "Canvas desligado"
+    }
+
     // ---------- Cor da capa ----------
 
     fun calcularSemente(m: Musica) {

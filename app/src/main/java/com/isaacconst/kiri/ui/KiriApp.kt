@@ -598,6 +598,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                         m, baixada = baixadas.any { it.videoId != null && it.videoId == m.videoId }, progresso = m.videoId?.let { progresso[it] },
                         playlistAtual = playlistAberta?.id?.takeIf { (it.startsWith("app:") || minhasYt.any { m -> m.id == it }) && rota == "playlist" && !playerAberto },
                         podeSelecionar = !playerAberto && !letraAberta,
+                        canvas = if (playerAberto && !letraAberta) ajustes.canvas else null, aoCanvas = vm::ligarCanvas,
                         acoes = AcoesMusica(
                             tocarDepois = vm::tocarDepois, radio = vm::tocarRadio, baixar = vm::baixar, apagarDownload = { vm.apagarDownload(it) },
                             escolherPlaylist = { escolhendo = it },

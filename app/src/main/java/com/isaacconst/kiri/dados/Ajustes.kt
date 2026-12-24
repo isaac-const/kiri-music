@@ -89,8 +89,8 @@ data class Ajustes(
     val playlistNoYt: Boolean = false,
     /** Só baixa músicas em Wi-Fi (rede sem cobrança por dados). Começa desligado. */
     val baixarSoWifi: Boolean = false,
-    /** Trecho do clipe em loop no fundo do player. */
-    val canvas: Boolean = true,
+    /** Trecho do clipe em loop no fundo do player. Começa desligado: toma a tela toda. */
+    val canvas: Boolean = false,
     /** Não mostra músicas marcadas como explícitas vindas do YouTube Music. Começa desligado. */
     val esconderExplicitas: Boolean = false,
     /** A próxima música entra enquanto a atual termina. Começa desligado. */
@@ -135,7 +135,7 @@ class RepositorioAjustes(private val contexto: Context) {
         val bibliotecaGrade = booleanPreferencesKey("biblioteca_grade")
         val playlistNoYt = booleanPreferencesKey("playlist_no_yt")
         val baixarSoWifi = booleanPreferencesKey("baixar_so_wifi")
-        val canvas = booleanPreferencesKey("canvas")
+        val canvas = booleanPreferencesKey("canvas_ligado")
         val esconderExplicitas = booleanPreferencesKey("esconder_explicitas")
         val crossfade = booleanPreferencesKey("crossfade")
         val crossfadeSegundos = intPreferencesKey("crossfade_s")
