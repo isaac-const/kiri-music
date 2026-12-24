@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-24
+
 ### Added
 - English and Spanish, chosen in Settings (or following the phone). Lyrics translation, YouTube Music pages and the widget follow it.
 - Artist page: Play and Shuffle buttons.
