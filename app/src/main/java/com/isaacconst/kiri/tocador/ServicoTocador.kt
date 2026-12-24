@@ -155,6 +155,9 @@ class ServicoTocador : MediaLibraryService() {
     override fun onCreate() {
         super.onCreate()
         Ponte.servicoAtivo = true
+        // Pausado, o serviço sai logo do primeiro plano e a notificação pode ser dispensada (o padrão são
+        // 10 minutos). A folga cobre os instantes em que o tocador para entre uma música e outra.
+        setForegroundServiceTimeoutMs(3_000)
         player = criarTocador(foco = true)
         mistura = Mistura(
             principal = { player }, criarTocador = { criarTocador(foco = false).also(::configurar) },

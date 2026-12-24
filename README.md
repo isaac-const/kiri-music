@@ -58,7 +58,7 @@
 - Rename app playlists.
 
 ### Playback
-- Plays in the background with Media3, with a media notification and lock screen, headset and Bluetooth controls.
+- Plays in the background with Media3, with a media notification and lock screen, headset and Bluetooth controls. A few seconds after you pause, the service leaves the foreground, so the notification can be swiped away (checked on the Android 13 and 15 emulators, not on a phone).
 - Audio is fetched in bounded byte ranges so streams do not stall.
 - Settings > Playback and audio: high quality or data saver, even volume between songs (from YouTube's loudness data), skip silence, and resume where you stopped.
 - The queue and position are saved, so reopening the app brings back the same song at the same second.
