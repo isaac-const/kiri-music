@@ -91,8 +91,9 @@ internal fun CartaoDaCapa(
     val giro by animateFloatAsState(if (ligado != null || procurando) 180f else 0f, tween(420, easing = FastOutSlowInEasing), label = "giro")
     val proporcao by animateFloatAsState(if (ligado != null) 16f / 9f else 1f, tween(300), label = "proporcao")
     Box(Modifier.fillMaxSize().padding(horizontal = if (ligado != null) 16.dp else 32.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+        // Sem fillMaxWidth: faltando altura, a capa encolhe em vez de passar por cima do nome da música e do topo.
         Box(
-            Modifier.widthIn(max = if (ligado != null) 520.dp else 360.dp).fillMaxWidth().aspectRatio(proporcao).graphicsLayer {
+            Modifier.widthIn(max = if (ligado != null) 520.dp else 360.dp).aspectRatio(proporcao).graphicsLayer {
                 // Passando da metade, o lado de trás entra já desvirado, para não aparecer espelhado.
                 rotationY = if (giro <= 90f) giro else giro - 180f
                 cameraDistance = 16f * density
