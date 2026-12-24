@@ -2,13 +2,15 @@ package com.isaacconst.kiri.letras
 
 import com.atilika.kuromoji.ipadic.Token
 import com.atilika.kuromoji.ipadic.Tokenizer
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Romaji gerado no aparelho, no estilo Hepburn. O Kuromoji separa as palavras e dá a leitura
  * dos kanji; depois cada leitura em katakana vira letras latinas.
  */
 object Romaji {
-    private val tokenizador by lazy { Tokenizer() }
+    private val dicionario = lazy { Tokenizer() }
+    private val tokenizador by dicionario
     private val japones = Regex("[\\u3040-\\u30ff\\u4e00-\\u9fff\\u3400-\\u4dbf]")
 
     fun temJapones(texto: String) = japones.containsMatchIn(texto)
@@ -20,6 +22,77 @@ object Romaji {
 
     /** Carrega o dicionário antes (leva um ou dois segundos na primeira vez). */
     fun aquecer() { tokenizador }
+
+    /** O dicionário já está na memória: dá para converter um nome sem travar a tela. */
+    fun pronto() = dicionario.isInitialized()
+
+    /** Ajuste "nomes em romaji", para quem está fora das telas (notificação, widget e avisos). */
+    @Volatile var nosNomes = true
+
+    /** O [nome] para quem não pode esperar o dicionário carregar. */
+    fun paraMostrar(titulo: String, artista: String = "") = if (nosNomes && pronto()) nome(titulo, artista) else titulo
+
+    // Só as letras (sem ・ e 。), com os números no meio delas, que mudam a leitura (3月).
+    private const val LETRAS = "\\u3041-\\u309f\\u30a1-\\u30fa\\u30fc-\\u30ff\\u3400-\\u4dbf\\u4e00-\\u9fff々〆"
+    private val trechoJapones = Regex("[0-9]*[$LETRAS]+(?:[0-9 　]*[$LETRAS]+)*")
+    // Ideogramas que o japonês não usa: sem nenhum kana por perto, o nome é chinês e fica como está.
+    private val chines = Regex("[们这说爱时为过发还么个样开关听风梦电话车马东长门问间气汉语书见现华对边难欢乐给让谁你妳您麼嗎吗啦喔哪咱]")
+    private val coreano = Regex("[\\uac00-\\ud7af]")
+    private val separadores = Regex("[-–—|/:()\\[\\]【】「」『』（）~～]")
+    private val nomes = ConcurrentHashMap<String, String>()
+
+    /**
+     * O nome de uma música com o que está em japonês escrito em romaji. Devolve o original quando não há japonês,
+     * quando parece chinês ou quando o dicionário não sabe ler tudo.
+     */
+    fun nome(titulo: String, artista: String = ""): String =
+        if (!temJapones(titulo)) titulo else nomes.getOrPut("$titulo\n$artista") { lerNome(titulo, artista) }
+
+    private fun lerNome(titulo: String, artista: String): String {
+        val temKana = kana.containsMatchIn(titulo) || kana.containsMatchIn(artista)
+        if (!temKana && (chines.containsMatchIn(titulo) || coreano.containsMatchIn(titulo + artista))) return titulo
+        val trechos = trechoJapones.findAll(titulo).toList()
+        val lidos = trechos.map { converter(it.value) }
+        // Palavra fora do dicionário: melhor o nome original do que meio convertido.
+        if (lidos.isEmpty() || lidos.any { it.isBlank() || temJapones(it) }) return titulo
+        // "熱帯ロマンス - Nettai Romance": o nome já traz a leitura, então fica só ela.
+        val leitura = soLetras(lidos.joinToString(""))
+        val jaTem = leitura.length >= 4 &&
+            trechoJapones.split(titulo).flatMap { it.split(separadores) }.any { soLetras(it).startsWith(leitura.take(4)) }
+        if (jaTem) return semJapones(titulo)
+        val saida = StringBuilder()
+        var fim = 0
+        trechos.zip(lidos).forEach { (t, lido) ->
+            saida.append(titulo, fim, t.range.first)
+            if (saida.lastOrNull()?.isLetterOrDigit() == true) saida.append(' ')
+            // Maiúscula só onde começa um pedaço do nome, não no meio da frase ("Rainbow no kimi").
+            val comeco = saida.trimEnd().lastOrNull()?.isLetterOrDigit() != true
+            saida.append(if (comeco) lido.replaceFirstChar { it.uppercaseChar() } else lido)
+            fim = t.range.last + 1
+            if (titulo.getOrNull(fim)?.isLetterOrDigit() == true) saida.append(' ')
+        }
+        saida.append(titulo, fim, titulo.length)
+        return saida.toString()
+            .replace("、", ", ").replace("。", ". ").replace("！", "! ").replace("？", "? ").replace('・', ' ')
+            .replace(espacos, " ").trim()
+    }
+
+    private val espacos = Regex("[\\s　]+")
+
+    /** Sem distinguir vogal longa, que cada um escreve de um jeito ("Kaiju", "Kaijuu"). */
+    private fun soLetras(s: String) = s.lowercase().filter { it in 'a'..'z' }.replace("ou", "o").replace("oo", "o").replace("uu", "u")
+
+    private val parVazio = Regex("\\(\\s*\\)|（\\s*）|\\[\\s*]|【\\s*】|「\\s*」|『\\s*』")
+    private val sobraDepoisDoColchete = Regex("(?<=[\\])】])\\s*[-–—|/:]\\s*")
+
+    private fun semJapones(titulo: String): String {
+        var s = trechoJapones.replace(titulo, "").replace(parVazio, "").replace(sobraDepoisDoColchete, " ")
+        s = s.trim { it.isWhitespace() || it in "-–—|/:・、。~～　" }
+        // Sobrou tudo entre parênteses, como em "残響散歌 (Zankyosanka)".
+        if (s.length > 2 && s.first() in "([【「『（" && s.last() in ")]】」』）" && s.substring(1, s.length - 1).none { it in "()[]【】「」『』（）" })
+            s = s.substring(1, s.length - 1)
+        return s.replace(espacos, " ").trim().ifEmpty { titulo }
+    }
 
     // O dicionário lê 一人 e 二人 como "ichinin" e "ninin"; na fala (e nas letras) são "hitori" e "futari".
     private val pessoas = Regex("(一人|二人)(?!称)")

@@ -137,6 +137,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import com.isaacconst.kiri.ui.nomeDaMusica
 
 /** Índice da linha cantada agora, já com o atraso que o usuário ajustou. */
 private fun linhaAtual(estado: EstadoTocador): Int {
@@ -220,7 +221,7 @@ fun TelaLetras(
                 Row(Modifier.padding(start = 20.dp, end = 12.dp, top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Capa(musica, Modifier.size(44.dp), RoundedCornerShape(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(musica.titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(nomeDaMusica(musica), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         NomeDoArtista(musica, aoArtista, cor = c.onSurfaceVariant)
                     }
                     FilledTonalIconButton(onClick = aoTocarPausar, Modifier.size(48.dp)) {
@@ -398,7 +399,7 @@ private fun FolhaCartaoLetra(musica: Musica, linhas: List<LinhaLetra>, ajustes: 
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Capa(musica, Modifier.size(52.dp), RoundedCornerShape(14.dp))
                             Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                                Text(musica.titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(nomeDaMusica(musica), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(musica.artista, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }

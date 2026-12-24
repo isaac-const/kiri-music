@@ -98,6 +98,7 @@ import com.isaacconst.kiri.ui.tempo
 import com.isaacconst.kiri.ui.clicavelAnimado
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.ChevronRight
+import com.isaacconst.kiri.ui.nomeDaMusica
 
 @Composable
 fun TelaExplorar(
@@ -311,7 +312,7 @@ private fun GradeClimas(g: GrupoClimas, aoAbrir: (Clima) -> Unit) {
 @Composable
 fun LinhaItem(i: ItemYt, aoClicar: () -> Unit) {
     ListItem(
-        headlineContent = { Text(i.titulo, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { Text(i.musica?.let { nomeDaMusica(it) } ?: i.titulo, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = if (i.subtitulo.isNotBlank()) { { Text(i.subtitulo, maxLines = 2, overflow = TextOverflow.Ellipsis) } } else null,
         leadingContent = { Capa(miniatura(i.capaUrl, 144), 0, Modifier.size(56.dp), if (i.tipo == TipoItem.Artista) CircleShape else RoundedCornerShape(12.dp)) },
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
@@ -330,7 +331,7 @@ fun LinhaMusica(m: Musica, tocandoAgora: Boolean = false, aoSegurar: (() -> Unit
     val apoio = if (marcada) c.onSecondaryContainer else c.onSurfaceVariant
     DeslizarParaFila(m, ligado = !selecionando) {
         ListItem(
-            headlineContent = { Text(m.titulo, maxLines = 2, overflow = TextOverflow.Ellipsis, color = titulo) },
+            headlineContent = { Text(nomeDaMusica(m), maxLines = 2, overflow = TextOverflow.Ellipsis, color = titulo) },
             supportingContent = {
                 Column {
                     Text(if (m.duracaoMs > 0) "${m.artista} · ${tempo(m.duracaoMs)}" else m.artista)

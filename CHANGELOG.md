@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- Japanese song names are shown in romaji, with the original under it in the player. There is a switch in the lyrics and romaji settings.
+
 ### Changed
 - The mascot's eyes no longer have a glint.
 - A paused player can be swiped out of the notifications after a few seconds, instead of after 10 minutes.

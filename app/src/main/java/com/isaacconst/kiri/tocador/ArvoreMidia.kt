@@ -43,7 +43,7 @@ object ArvoreMidia {
         .setMediaId(m.id)
         .setMediaMetadata(
             MediaMetadata.Builder().setTitle(m.titulo).setArtist(m.artista).setArtworkUri(m.capaUrl?.toUri())
-                .setIsBrowsable(false).setIsPlayable(true).setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC).build(),
+                .setIsBrowsable(false).setIsPlayable(true).setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC).comNomeLido(m.titulo, m.artista).build(),
         )
         .build()
 

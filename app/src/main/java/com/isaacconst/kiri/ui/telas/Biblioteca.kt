@@ -100,6 +100,7 @@ import androidx.compose.ui.semantics.stateDescription
 import com.isaacconst.kiri.ui.LocalSelecao
 import com.isaacconst.kiri.ui.clicavelAnimado
 import com.isaacconst.kiri.ui.miniatura
+import com.isaacconst.kiri.ui.nomeDaMusica
 
 /** Clique sem o brilho de toque, para áreas grandes com conteúdo próprio. */
 fun Modifier.clickableSemCor(aoClicar: () -> Unit): Modifier = composed {
@@ -278,7 +279,7 @@ private fun BlocoMusica(m: Musica, tocandoAgora: Boolean, aoSegurar: () -> Unit,
             }
         }
         val apoio = if (marcada) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-        Text(m.titulo, Modifier.padding(top = 8.dp, start = 2.dp, end = 2.dp), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        Text(nomeDaMusica(m), Modifier.padding(top = 8.dp, start = 2.dp, end = 2.dp), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
             color = if (marcada) MaterialTheme.colorScheme.onSecondaryContainer else if (tocandoAgora) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
         Text(m.artista, Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.bodySmall, color = apoio, maxLines = 1, overflow = TextOverflow.Ellipsis)
         NumerosDaMusica(m.videoId, Modifier.padding(horizontal = 2.dp), tamanho = 11.sp, cor = apoio)

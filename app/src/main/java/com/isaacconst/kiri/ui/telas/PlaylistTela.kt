@@ -69,6 +69,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedTextField
 import java.text.Normalizer
+import com.isaacconst.kiri.ui.LocalNomesRomaji
+import com.isaacconst.kiri.letras.Romaji
 
 /** Uma playlist do YouTube Music (ou a lista Gostei), com tocar tudo e tocar em ordem aleatória. */
 @Composable
@@ -95,12 +97,15 @@ fun TelaPlaylist(
     var filtro by remember(p.id) { mutableStateOf("") }
     var ordem by remember(p.id) { mutableStateOf(Ordem.Original) }
     var menuOrdem by remember { mutableStateOf(false) }
-    val vistas = remember(p.musicas, filtro, ordem) {
+    val romaji = LocalNomesRomaji.current
+    val vistas = remember(p.musicas, filtro, ordem, romaji) {
+        // Buscar e ordenar pelo nome que aparece na tela.
+        fun nome(m: Musica) = if (romaji) Romaji.paraMostrar(m.titulo, m.artista) else m.titulo
         val q = semAcento(filtro.trim())
-        val achadas = if (q.isEmpty()) p.musicas else p.musicas.filter { m -> listOf(m.titulo, m.artista, m.tituloRomaji).any { semAcento(it).contains(q) } }
+        val achadas = if (q.isEmpty()) p.musicas else p.musicas.filter { m -> listOf(m.titulo, nome(m), m.artista, m.tituloRomaji).any { semAcento(it).contains(q) } }
         when (ordem) {
             Ordem.Original -> achadas
-            Ordem.Titulo -> achadas.sortedBy { semAcento(it.titulo) }
+            Ordem.Titulo -> achadas.sortedBy { semAcento(nome(it)) }
             Ordem.Artista -> achadas.sortedBy { semAcento(it.artista) }
             Ordem.Curtas -> achadas.sortedBy { it.duracaoMs }
             Ordem.Longas -> achadas.sortedByDescending { it.duracaoMs }

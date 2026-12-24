@@ -66,6 +66,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import com.isaacconst.kiri.ui.nomeDaMusica
 
 /**
  * Jukebox infinito: o Kiri escuta a música, acha as batidas e, ao tocar, salta de uma batida para outra parecida
@@ -90,7 +91,7 @@ fun TelaJukebox(
             is EstadoJukebox.Ocioso -> Nota(tr("Escolha uma música no menu dela, em Jukebox infinito."))
             is EstadoJukebox.Preparando -> Preparando(estado, aoVoltar)
             is EstadoJukebox.Erro -> Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(estado.musica.titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(nomeDaMusica(estado.musica), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(estado.mensagem, style = MaterialTheme.typography.bodyLarge)
                 Button(onClick = aoTentarDeNovo, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(tr("Tentar de novo")) }
                 OutlinedButton(onClick = aoVoltar, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(tr("Voltar")) }
@@ -103,7 +104,7 @@ fun TelaJukebox(
 @Composable
 private fun Preparando(e: EstadoJukebox.Preparando, aoCancelar: () -> Unit) {
     Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(e.musica.titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(nomeDaMusica(e.musica), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(e.musica.artista, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         LinearProgressIndicator(progress = { e.progresso.coerceIn(0f, 1f) }, Modifier.fillMaxWidth().padding(top = 12.dp))
         Text("${e.etapa}, ${(e.progresso * 100).roundToInt()}%", style = MaterialTheme.typography.bodyLarge)
@@ -143,7 +144,7 @@ private fun Pronto(
     val destinos = (inspecionada ?: atual).let { pista.grafo.arestas.getOrNull(it)?.size ?: 0 }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-            Text(e.musica.titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(nomeDaMusica(e.musica), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(e.musica.artista, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Circulo(

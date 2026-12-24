@@ -61,6 +61,7 @@ import com.isaacconst.kiri.ui.Capa
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
+import com.isaacconst.kiri.ui.nomeDaMusica
 
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -127,11 +128,11 @@ fun TelaHistorico(
                     DeslizarParaFila(m) {
                         ListItem(
                             headlineContent = {
-                                Text(m.titulo, color = if (m.id == atualId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                                Text(nomeDaMusica(m), color = if (m.id == atualId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                             },
                             supportingContent = { Column { Text("${m.artista} · ${hora.format(Date(a.em))}"); NumerosDaMusica(m.videoId) } },
                             leadingContent = { Capa(m, Modifier.size(52.dp), RoundedCornerShape(12.dp)) },
-                            trailingContent = { IconButton(onClick = { aoRemover(a) }) { Icon(Icons.Rounded.Close, tr("Tirar {0} do histórico", m.titulo)) } },
+                            trailingContent = { IconButton(onClick = { aoRemover(a) }) { Icon(Icons.Rounded.Close, tr("Tirar {0} do histórico", nomeDaMusica(m))) } },
                             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
                             modifier = Modifier.segurarOuTocar({ aoSegurar(m) }) { aoTocar(lista.map { it.musica }.distinctBy { it.id }, lista.map { it.musica }.distinctBy { it.id }.indexOfFirst { it.id == m.id }.coerceAtLeast(0)) },
                         )
@@ -194,7 +195,7 @@ fun TelaEstatisticas(historico: List<Audicao>, rodape: PaddingValues, aoVoltar: 
         itemsIndexed(musicas, key = { _, t -> "m-" + t.first.id }) { i, (m, vezes, ms) ->
             DeslizarParaFila(m) {
                 ListItem(
-                    headlineContent = { Text(m.titulo) },
+                    headlineContent = { Text(nomeDaMusica(m)) },
                     supportingContent = { Column { Text("${m.artista} · " + (if (vezes == 1) tr("1 vez") else tr("{0} vezes", vezes)) + " · ${duracaoLonga(ms)}"); NumerosDaMusica(m.videoId) } },
                     leadingContent = {
                         Row(verticalAlignment = Alignment.CenterVertically) {

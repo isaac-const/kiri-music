@@ -548,7 +548,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
                         _aviso.value = tr("O clipe não tocou. Voltei para a música.")
                         return
                     }
-                    val nome = _tocador.value.atual?.titulo?.let { "\"$it\"" } ?: tr("esta música")
+                    val nome = _tocador.value.atual?.let { "\"${Romaji.paraMostrar(it.titulo, it.artista)}\"" } ?: tr("esta música")
                     _aviso.value = if (ajustes.value.pularErro && c.hasNextMediaItem()) tr("Não deu para tocar {0}. Fui para a próxima.", nome)
                     else tr("Não deu para tocar {0}.", nome)
                 }
@@ -1214,7 +1214,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         ytm.forEach { m ->
             puladas.edit().remove(m.videoId).apply()
             viewModelScope.launch {
-                Baixador.baixar(getApplication(), m).onFailure { if (it.message != tr("Já está baixando")) _aviso.value = tr("Não deu para baixar {0}.", m.titulo) }
+                Baixador.baixar(getApplication(), m).onFailure { if (it.message != tr("Já está baixando")) _aviso.value = tr("Não deu para baixar {0}.", Romaji.paraMostrar(m.titulo, m.artista)) }
             }
         }
     }
@@ -1554,7 +1554,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Toca uma música e completa a fila com o rádio dela. */
     fun tocarRadio(m: Musica) {
-        tocar(listOf(m), 0, tr("Rádio de {0}", m.titulo))
+        tocar(listOf(m), 0, tr("Rádio de {0}", Romaji.paraMostrar(m.titulo, m.artista)))
         val video = m.videoId ?: return
         val geracao = geracaoFila
         trabalhoFila = viewModelScope.launch {

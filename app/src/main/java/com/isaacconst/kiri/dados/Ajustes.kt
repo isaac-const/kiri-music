@@ -5,6 +5,7 @@ import com.isaacconst.kiri.idioma.Idioma
 import com.isaacconst.kiri.idioma.Textos
 import com.isaacconst.kiri.idioma.tr
 import com.isaacconst.kiri.idioma.txt
+import com.isaacconst.kiri.letras.Romaji
 import androidx.compose.ui.graphics.Color
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -113,6 +114,7 @@ data class Ajustes(
     val tema: Tema = Tema.Sistema,
     val pretoTotal: Boolean = false,
     val altoContraste: Boolean = false,
+    val nomesRomaji: Boolean = true,
     val formatoCapa: FormatoCapa = FormatoCapa.Biscoito,
     val estiloMini: EstiloMini = EstiloMini.Cartao,
     val modoLetra: ModoLetra = ModoLetra.RomajiGrande,
@@ -177,6 +179,7 @@ class RepositorioAjustes(private val contexto: Context) {
         val tema = stringPreferencesKey("tema")
         val pretoTotal = booleanPreferencesKey("preto_total")
         val altoContraste = booleanPreferencesKey("alto_contraste")
+        val nomesRomaji = booleanPreferencesKey("nomes_romaji")
         val formatoCapa = stringPreferencesKey("formato_capa")
         val estiloMini = stringPreferencesKey("estilo_mini")
         val modoLetra = stringPreferencesKey("modo_letra")
@@ -228,6 +231,7 @@ class RepositorioAjustes(private val contexto: Context) {
             tema = p.enum(K.tema, d.tema),
             pretoTotal = p[K.pretoTotal] ?: d.pretoTotal,
             altoContraste = p[K.altoContraste] ?: d.altoContraste,
+            nomesRomaji = p[K.nomesRomaji] ?: d.nomesRomaji,
             formatoCapa = p.enum(K.formatoCapa, d.formatoCapa),
             estiloMini = p.enum(K.estiloMini, d.estiloMini),
             modoLetra = p.enum(K.modoLetra, d.modoLetra),
@@ -266,7 +270,7 @@ class RepositorioAjustes(private val contexto: Context) {
             capasManoel = p[K.capasManoel] ?: d.capasManoel,
             idioma = p.enum(K.idioma, d.idioma),
         )
-    }.onEach { Textos.escolher(it.idioma) }
+    }.onEach { Textos.escolher(it.idioma); Romaji.nosNomes = it.nomesRomaji }
 
     suspend fun salvar(novo: Ajustes) {
         contexto.loja.edit { p ->
@@ -276,6 +280,7 @@ class RepositorioAjustes(private val contexto: Context) {
             p[K.tema] = novo.tema.name
             p[K.pretoTotal] = novo.pretoTotal
             p[K.altoContraste] = novo.altoContraste
+            p[K.nomesRomaji] = novo.nomesRomaji
             p[K.formatoCapa] = novo.formatoCapa.name
             p[K.estiloMini] = novo.estiloMini.name
             p[K.modoLetra] = novo.modoLetra.name

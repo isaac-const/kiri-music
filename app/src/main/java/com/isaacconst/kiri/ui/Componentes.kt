@@ -250,7 +250,7 @@ class DadosMini(
 private fun TextosMini(m: Musica, modifier: Modifier, cor: Color = Color.Unspecified, corSecundaria: Color = Color.Unspecified) {
     Column(modifier) {
         Text(
-            m.titulo, style = MaterialTheme.typography.titleMedium, maxLines = 1, color = cor,
+            nomeDaMusica(m), style = MaterialTheme.typography.titleMedium, maxLines = 1, color = cor,
             modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 2_500, repeatDelayMillis = 3_000),
         )
         Text(

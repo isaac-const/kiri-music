@@ -320,7 +320,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
     // Tirar músicas de uma playlist da conta pede confirmação: vale no YouTube Music, em todos os aparelhos.
     var removendoYt by remember { mutableStateOf<Pair<String, List<Musica>>?>(null) }
     fun tirarDaPlaylist(id: String, ms: List<Musica>) { if (id.startsWith("app:")) vm.removerDaPlaylist(id, ms) else removendoYt = id to ms }
-    KiriTema(ajustes, paleta) { CompositionLocalProvider(LocalSelecao provides selecao, LocalDestinoPlaylist provides destino, LocalPorNaFila provides porNaFila) {
+    KiriTema(ajustes, paleta) { CompositionLocalProvider(LocalSelecao provides selecao, LocalDestinoPlaylist provides destino, LocalPorNaFila provides porNaFila, LocalNomesRomaji provides ajustes.nomesRomaji) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val largo = maxWidth >= 600.dp

@@ -153,6 +153,7 @@ import androidx.compose.ui.draw.clip
 import com.isaacconst.kiri.dados.ModoFila
 import kotlinx.coroutines.launch
 import com.isaacconst.kiri.ui.tempo
+import com.isaacconst.kiri.ui.nomeDaMusica
 
 class AcoesPlayer(
     val fechar: () -> Unit,
@@ -268,7 +269,10 @@ fun TelaPlayer(estado: EstadoTocador, curtida: Boolean, formato: FormatoCapa, ve
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AnimatedContent(musica, Modifier.weight(1f), transitionSpec = troca, contentKey = { it.id }, label = "titulo") { m ->
                     Column {
-                        Text(m.titulo, Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 2_000, repeatDelayMillis = 3_000), fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        val nome = nomeDaMusica(m)
+                        Text(nome, Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 2_000, repeatDelayMillis = 3_000), fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        // Em romaji, o nome original continua à vista, menor.
+                        if (nome != m.titulo) Text(m.titulo, fontSize = 14.sp, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         NomeDoArtista(m, acoes.verArtista, estilo = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp), cor = c.onSurfaceVariant)
                         // Informação de apoio, sem destaque; a linha já reserva o espaço para a tela não pular quando o número chega.
                         if (!m.id.startsWith(Jukebox.PREFIXO_ID)) NumerosDaMusica(m.videoId, Modifier.padding(top = 2.dp), tamanho = 13.sp)
@@ -417,15 +421,16 @@ private fun ColumnScope.FolhaFila(estado: EstadoTocador, acoes: AcoesPlayer, mod
             ) {
                 // O fundo da linha atual fica escuro no alto contraste: texto e ícones usam o par dele.
                 val apoio = if (atual) c.onSecondaryContainer else c.onSurfaceVariant
+                val arrastar = tr("Arrastar {0}", nomeDaMusica(m))
                 ListItem(
-                    headlineContent = { Text(m.titulo, fontWeight = if (atual) FontWeight.Bold else null) },
+                    headlineContent = { Text(nomeDaMusica(m), fontWeight = if (atual) FontWeight.Bold else null) },
                     supportingContent = { Column { Text("${m.artista} · ${tempo(m.duracaoMs)}"); NumerosDaMusica(m.videoId, cor = apoio) } },
                     leadingContent = { Capa(m, Modifier.size(48.dp), RoundedCornerShape(12.dp)) },
                     trailingContent = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (atual) Icon(Icons.Rounded.GraphicEq, tr("Tocando agora"), tint = c.onSecondaryContainer, modifier = Modifier.padding(end = 4.dp))
                             Box(
-                                Modifier.size(48.dp).semantics { contentDescription = tr("Arrastar {0}", m.titulo) }.pointerInput(k) {
+                                Modifier.size(48.dp).semantics { contentDescription = arrastar }.pointerInput(k) {
                                     detectDragGestures(
                                         onDragStart = { arrastada = k; deslocamento = 0f; de = itens.indexOfFirst { it.first == k } },
                                         onDrag = { mudanca, d ->

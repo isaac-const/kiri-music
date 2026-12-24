@@ -105,7 +105,7 @@ class ServicoTocador : MediaLibraryService() {
         WidgetTocador.atualizar(
             this, escopo,
             EstadoWidget(
-                item != null, meta?.title?.toString().orEmpty(), meta?.artist?.toString().orEmpty(), meta?.artworkUri?.toString(), tocando,
+                item != null, (meta?.displayTitle ?: meta?.title)?.toString().orEmpty(), meta?.artist?.toString().orEmpty(), meta?.artworkUri?.toString(), tocando,
                 curtida = item?.mediaId?.removePrefix(com.isaacconst.kiri.jukebox.Jukebox.PREFIXO_ID) in Ponte.curtidas.value,
                 curtivel = Ponte.curtir.subscriptionCount.value > 0,
             ),
@@ -266,7 +266,7 @@ class ServicoTocador : MediaLibraryService() {
 
             override fun onPlayerError(error: PlaybackException) {
                 mistura?.cancelar(tr("erro no tocador"))
-                avisarFalha(player.currentMediaItem?.mediaMetadata?.title, error)
+                avisarFalha(player.currentMediaItem?.mediaMetadata?.run { displayTitle ?: title }, error)
                 // Pula a música que falhou, mas para depois de 3 seguidas (provavelmente sem internet).
                 if (!ajustes.pularErro || ++errosSeguidos > 3 || !player.hasNextMediaItem()) return
                 player.seekToNextMediaItem()

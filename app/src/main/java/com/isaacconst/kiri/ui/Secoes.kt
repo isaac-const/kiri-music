@@ -77,7 +77,7 @@ private fun GradeMusicas(itens: List<ItemYt>, aoAbrir: (ItemYt) -> Unit) {
             ) {
                 Capa(m.capaUrl, 0, Modifier.size(52.dp), RoundedCornerShape(10.dp))
                 Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                    Text(m.titulo, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
+                    Text(m.musica?.let { nomeDaMusica(it) } ?: m.titulo, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
                     Text(m.subtitulo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     NumerosDaMusica(m.musica?.videoId, tamanho = 11.sp)
                 }
@@ -90,7 +90,7 @@ private fun GradeMusicas(itens: List<ItemYt>, aoAbrir: (ItemYt) -> Unit) {
 fun CartaoItem(i: ItemYt, aoAbrir: (ItemYt) -> Unit) {
     Column(Modifier.width(166.dp).clicavelAnimado(RoundedCornerShape(24.dp)) { aoAbrir(i) }.padding(8.dp)) {
         Capa(i.capaUrl, 0, Modifier.size(150.dp), RoundedCornerShape(20.dp))
-        Text(i.titulo, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(i.musica?.let { nomeDaMusica(it) } ?: i.titulo, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (i.subtitulo.isNotBlank()) Text(i.subtitulo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         NumerosDaMusica(i.musica?.videoId, tamanho = 11.sp)
     }

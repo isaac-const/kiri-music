@@ -128,6 +128,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.NumberFormat
 import java.util.Calendar
+import com.isaacconst.kiri.ui.nomeDaMusica
 
 private enum class TipoRetro(private val pt: String) { Ano(txt("Ano")), Mes(txt("Mês")), Tudo(txt("Tudo"));
 
@@ -501,14 +502,14 @@ private fun PaginaMusicas(r: Retro, cor: Color, ativo: Boolean, aoTocar: () -> U
     val top = r.topMusicas.firstOrNull() ?: return
     Rotulo(tr("A que mais tocou"), cor, Modifier.surgir(ativo, 0))
     Capa(top.capaUrl, 0, Modifier.padding(vertical = 20.dp).size(180.dp).surgir(ativo, 1), RoundedCornerShape(28.dp))
-    Text(top.titulo, Modifier.surgir(ativo, 2), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, color = cor)
+    Text(nomeDaMusica(top.titulo, top.artista), Modifier.surgir(ativo, 2), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, color = cor)
     Text("${top.artista} · " + (if (top.vezes == 1) tr("1 vez") else tr("{0} vezes", top.vezes)), Modifier.surgir(ativo, 3), style = MaterialTheme.typography.titleMedium, color = cor)
     Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         r.topMusicas.drop(1).take(4).forEachIndexed { n, m ->
             Row(Modifier.surgir(ativo, 4 + n), verticalAlignment = Alignment.CenterVertically) {
                 Text("${n + 2}", Modifier.width(32.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = cor)
                 Column(Modifier.weight(1f)) {
-                    Text(m.titulo, style = MaterialTheme.typography.titleMedium, color = cor, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(nomeDaMusica(m.titulo, m.artista), style = MaterialTheme.typography.titleMedium, color = cor, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(m.artista, style = MaterialTheme.typography.bodyMedium, color = cor.copy(alpha = .8f))
                 }
             }
@@ -602,7 +603,7 @@ private fun CartaoResumo(r: Retro) {
             Capa(r.topArtistas.firstOrNull()?.capaUrl ?: r.topMusicas.firstOrNull()?.capaUrl, 0, Modifier.padding(vertical = 16.dp).fillMaxWidth().aspectRatio(2f), RoundedCornerShape(20.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 ListaResumo(tr("Artistas"), r.topArtistas.take(5).map { it.nome }, Modifier.weight(1f))
-                ListaResumo(tr("Músicas"), r.topMusicas.take(5).map { it.titulo }, Modifier.weight(1f))
+                ListaResumo(tr("Músicas"), r.topMusicas.take(5).map { nomeDaMusica(it.titulo, it.artista) }, Modifier.weight(1f))
             }
             Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.weight(1f)) {
@@ -725,7 +726,7 @@ fun TelaAmigo(historico: List<Armazem.Audicao>, nome: String, amigo: Retro?, rod
         }
         if (comp.musicas.isNotEmpty()) item {
             Text(tr("Músicas em comum"), Modifier.padding(start = 20.dp, top = 20.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            comp.musicas.forEach { m -> Text("${m.titulo} · ${m.artista}", Modifier.padding(horizontal = 20.dp, vertical = 4.dp), style = MaterialTheme.typography.bodyLarge) }
+            comp.musicas.forEach { m -> Text("${nomeDaMusica(m.titulo, m.artista)} · ${m.artista}", Modifier.padding(horizontal = 20.dp, vertical = 4.dp), style = MaterialTheme.typography.bodyLarge) }
         }
         item {
             Row(Modifier.padding(16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

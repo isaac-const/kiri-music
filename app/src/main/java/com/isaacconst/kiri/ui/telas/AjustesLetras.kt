@@ -59,6 +59,9 @@ fun TelaAjustesLetras(ajustes: Ajustes, aoVoltar: () -> Unit, aoMudar: ((Ajustes
                 Opcao(o.rotulo, explicaRomaji[o]?.let { tr(it) }.orEmpty(), ajustes.origemRomaji == o) { aoMudar { it.copy(origemRomaji = o) } }
             }
         }
+        Grupo(tr("Nomes das músicas")) {
+            Interruptor(tr("Nomes japoneses em romaji"), tr("Nas listas, no player e na notificação"), ajustes.nomesRomaji) { v -> aoMudar { it.copy(nomesRomaji = v) } }
+        }
         Grupo(tr("Tradução")) {
             Interruptor(tr("Mostrar tradução em português"), "", ajustes.traducao) { v -> aoMudar { it.copy(traducao = v) } }
         }

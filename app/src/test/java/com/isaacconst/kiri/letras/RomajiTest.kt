@@ -31,4 +31,25 @@ class RomajiTest {
     fun romajiJaSeparadoPorPalavraNaoMuda() {
         assertEquals("kimi no namae wo yonda", Romaji.juntarPorPalavra("kimi no namae wo yonda", "kimi no namae o yonda"))
     }
+
+    @Test
+    fun nomeEmJaponesViraRomajiEOResto() {
+        assertEquals("Hana ni bourei - Ghost In A Flower", Romaji.nome("花に亡霊 - Ghost In A Flower"))
+        assertEquals("Yoru ni kakeru", Romaji.nome("夜に駆ける"))
+        assertEquals("YOASOBI「Aidoru」", Romaji.nome("YOASOBI「アイドル」"))
+        assertEquals("SPECIALZ", Romaji.nome("SPECIALZ"))
+    }
+
+    @Test
+    fun nomeQueJaTrazALeituraNaoRepete() {
+        assertEquals("Nettai Romance", Romaji.nome("熱帯ロマンス - Nettai Romance"))
+        assertEquals("Zankyosanka", Romaji.nome("残響散歌 (Zankyosanka)"))
+        assertEquals("Yoru ni Kakeru", Romaji.nome("夜に駆ける / Yoru ni Kakeru"))
+    }
+
+    @Test
+    fun nomeChinesOuCoreanoFicaComoEsta() {
+        assertEquals("我们的爱", Romaji.nome("我们的爱"))
+        assertEquals("봄날 (春日)", Romaji.nome("봄날 (春日)"))
+    }
 }
