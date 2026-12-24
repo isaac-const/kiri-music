@@ -80,6 +80,8 @@ fun TelaPlaylist(
     aoAdicionarMusicas: (() -> Unit)? = null,
     /** Link para compartilhar por código QR e o texto que explica o que ele abre; nulo quando não dá para compartilhar. */
     qr: Pair<String, String>? = null,
+    /** Pílulas acima da lista (os filtros do Descobrir). */
+    filtros: (@Composable () -> Unit)? = null,
     aoTocar: (List<Musica>, Int, Boolean) -> Unit,
 ) {
     if (p == null) return
@@ -157,6 +159,7 @@ fun TelaPlaylist(
                 }
             }
         }
+        if (filtros != null) item { filtros() }
         if (p.musicas.size > 5) item {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(

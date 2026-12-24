@@ -95,7 +95,9 @@ import com.isaacconst.kiri.ui.telas.TelaInicio
 import com.isaacconst.kiri.ui.telas.TelaLetras
 import com.isaacconst.kiri.ui.telas.TelaPlayer
 import com.isaacconst.kiri.ui.telas.ClipeTelaCheia
+import com.isaacconst.kiri.descobrir.ModoDescobrir
 import com.isaacconst.kiri.ui.telas.TelaPlaylist
+import com.isaacconst.kiri.ui.telas.FiltrosDescobrir
 import com.isaacconst.kiri.ui.telas.TelaArtista
 import com.isaacconst.kiri.ui.telas.TelaCategoria
 import com.isaacconst.kiri.ui.telas.TelaJukebox
@@ -427,6 +429,15 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                                     },
                                     aoAdicionarMusicas = if (doApp) { { nav.navigate("adicionar") } } else null,
                                     qr = qrDaPlaylist(p),
+                                    filtros = ModoDescobrir.entries.firstOrNull { p?.id == "descobrir:${it.name}" && (it == ModoDescobrir.PoucoConhecidos || it == ModoDescobrir.ArtistasNovos) }?.let { modo ->
+                                        {
+                                            val artistas by vm.baseadoEm.collectAsStateWithLifecycle()
+                                            FiltrosDescobrir(
+                                                comTeto = modo == ModoDescobrir.PoucoConhecidos, teto = ajustes.tetoViews.toLong(), escolhidos = artistas,
+                                                favoritos = vm::artistasParaFiltro,
+                                            ) { teto, nomes -> vm.filtrarDescoberta(modo, teto, nomes) }
+                                        }
+                                    },
                                 ) { fila, i, misturar ->
                                     vm.tocar(fila, i, playlistAberta?.nome.orEmpty())
                                     if (misturar != estado.aleatorio) vm.alternarAleatorio()

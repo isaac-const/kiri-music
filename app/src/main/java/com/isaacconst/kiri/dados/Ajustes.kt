@@ -101,6 +101,8 @@ data class Ajustes(
     val crossfadeSegundos: Int = 5,
     /** Fila automática: de onde vêm as músicas que entram quando a fila acaba. */
     val modoFila: ModoFila = ModoFila.Padrao,
+    /** Descobrir, menos conhecidos: views máximas que uma música do artista pode ter. */
+    val tetoViews: Int = 5_000_000,
 )
 
 private val Context.loja by preferencesDataStore("ajustes")
@@ -143,6 +145,7 @@ class RepositorioAjustes(private val contexto: Context) {
         val crossfade = booleanPreferencesKey("crossfade")
         val crossfadeSegundos = intPreferencesKey("crossfade_s")
         val modoFila = stringPreferencesKey("modo_fila")
+        val tetoViews = intPreferencesKey("descobrir_teto_views")
     }
 
     private inline fun <reified E : Enum<E>> Preferences.enum(k: Preferences.Key<String>, padrao: E): E =
@@ -187,6 +190,7 @@ class RepositorioAjustes(private val contexto: Context) {
             crossfade = p[K.crossfade] ?: d.crossfade,
             crossfadeSegundos = (p[K.crossfadeSegundos] ?: d.crossfadeSegundos).coerceIn(2, 12),
             modoFila = p.enum(K.modoFila, d.modoFila),
+            tetoViews = p[K.tetoViews] ?: d.tetoViews,
         )
     }
 
@@ -226,6 +230,7 @@ class RepositorioAjustes(private val contexto: Context) {
             p[K.crossfade] = novo.crossfade
             p[K.crossfadeSegundos] = novo.crossfadeSegundos.coerceIn(2, 12)
             p[K.modoFila] = novo.modoFila.name
+            p[K.tetoViews] = novo.tetoViews
             p[K.fonteLetra] = novo.fonteLetra.name
             p[K.origemRomaji] = novo.origemRomaji.name
         }

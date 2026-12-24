@@ -25,6 +25,9 @@ enum class ModoDescobrir(val titulo: String, val descricao: String) {
     Redescobrir("Redescobrir", "Músicas que você curtiu e faz tempo que não toca."),
 }
 
+/** Ajustes da descoberta: views máximas por música nos menos conhecidos e em quem se basear (vazio: os favoritos). */
+data class FiltroDescoberta(val teto: Long = Descobrir.TETO_VIEWS, val baseadoEm: Set<String> = emptySet())
+
 /** O que o app monta: as músicas, de quem são e, quando não deu, o motivo. */
 class Mix(val musicas: List<Musica>, val artistas: List<String> = emptyList(), val aviso: String? = null) {
     val resumo: String get() = if (artistas.isEmpty()) "" else "Com " + artistas.take(6).joinToString(", ") + if (artistas.size > 6) " e outros" else ""
@@ -53,6 +56,16 @@ class Gosto(val historico: List<Armazem.Audicao>, val curtidas: List<Musica>, va
 
     /** Os artistas que mais pesam, do maior para o menor. */
     fun favoritos(n: Int): List<String> = pontos.entries.sortedByDescending { it.value }.take(n).map { it.key }
+
+    /** Os mesmos favoritos, escritos como o artista se escreve. */
+    fun nomesFavoritos(n: Int): List<String> {
+        val escritos = HashMap<String, String>()
+        (historico.map { it.musica } + curtidas).forEach { m ->
+            val original = m.artistas.firstOrNull()?.nome ?: Lrc.primeiroArtista(m.artista)
+            escritos.putIfAbsent(original.lowercase(), original)
+        }
+        return favoritos(n).map { escritos[it] ?: it }
+    }
 
     /** As músicas mais ouvidas (uma por artista, para o gosto não ficar num só). */
     fun maisOuvidas(n: Int): List<Musica> {
@@ -109,7 +122,7 @@ object Descobrir {
         return saida
     }
 
-    suspend fun gerar(modo: ModoDescobrir, gosto: Gosto, random: Random = Random.Default): Mix {
+    suspend fun gerar(modo: ModoDescobrir, gosto: Gosto, filtro: FiltroDescoberta = FiltroDescoberta(), random: Random = Random.Default): Mix {
         if (modo == ModoDescobrir.Redescobrir) {
             val m = gosto.esquecidas(45).shuffled(random).take(30)
             return if (m.isEmpty()) Mix(emptyList(), aviso = "Você tem ouvido tudo o que curte. Volte quando passar mais tempo.") else Mix(m)
@@ -117,11 +130,11 @@ object Descobrir {
         if (!gosto.suficiente) return Mix(emptyList(), aviso = SEM_GOSTO)
         return when (modo) {
             ModoDescobrir.Parecidas -> parecidas(gosto, 30, random)
-            ModoDescobrir.ArtistasNovos -> artistasNovos(gosto, 6, 4, pequenos = false, random)
-            ModoDescobrir.PoucoConhecidos -> artistasNovos(gosto, 6, 4, pequenos = true, random)
+            ModoDescobrir.ArtistasNovos -> artistasNovos(gosto, 6, 4, pequenos = false, filtro, random)
+            ModoDescobrir.PoucoConhecidos -> artistasNovos(gosto, 6, 4, pequenos = true, filtro, random)
             else -> coroutineScope {
                 val a = async { parecidas(gosto, 12, random) }
-                val b = async { artistasNovos(gosto, 3, 4, pequenos = false, random) }
+                val b = async { artistasNovos(gosto, 3, 4, pequenos = false, FiltroDescoberta(), random) }
                 val (x, y) = a.await() to b.await()
                 Mix(intercalar(listOf(x.musicas, y.musicas)), y.artistas)
             }
@@ -172,15 +185,15 @@ object Descobrir {
 
     /**
      * Parte de alguns favoritos, lê os parecidos na página de cada um e fica com os artistas que a pessoa não
-     * conhece. Em [pequenos], só quem não tem música acima de [TETO_VIEWS]; faltando gente, olha também os
+     * conhece. Em [pequenos], só quem não tem música acima do teto do [filtro]; faltando gente, olha também os
      * parecidos dos menores. Devolve as músicas mais tocadas de cada um, intercaladas.
      */
-    private suspend fun artistasNovos(gosto: Gosto, artistas: Int, porArtista: Int, pequenos: Boolean, random: Random): Mix = coroutineScope {
-        val favoritos = gosto.favoritos(8).shuffled(random).take(4)
+    private suspend fun artistasNovos(gosto: Gosto, artistas: Int, porArtista: Int, pequenos: Boolean, filtro: FiltroDescoberta, random: Random): Mix = coroutineScope {
+        val favoritos = filtro.baseadoEm.map { it.lowercase() }.ifEmpty { gosto.favoritos(8) }.shuffled(random).take(4)
         val paginas = favoritos.map { nome -> async { idDoArtista(gosto, nome)?.let { runCatching { Yt.artista(it) }.getOrNull() } } }.awaitAll()
         val vistos = HashSet<String>()
         val candidatos = parecidos(paginas.filterNotNull(), gosto, vistos, random)
-        if (candidatos.isEmpty()) return@coroutineScope Mix(emptyList(), aviso = "Não achei artistas novos agora. Tente de novo daqui a pouco.")
+        if (candidatos.isEmpty()) return@coroutineScope Mix(emptyList(), aviso = "Não achei artistas novos agora. Tente de novo ou mude os filtros.")
         val abertos = abrir(candidatos)
         val achados = ArrayList<Pair<String, List<Musica>>>()
         fun guardar(nome: String, musicas: List<Musica>?) {
@@ -189,11 +202,12 @@ object Descobrir {
         }
         if (!pequenos) abertos.forEach { guardar(it.nome, musicasDe(it.pagina)) }
         else {
+            val publicoMaximo = maxOf(TETO_PUBLICO, filtro.teto / 10)
             suspend fun peneirar(lista: List<Aberto>) {
                 // Os menores primeiro, e de três em três para parar assim que houver gente bastante.
-                for (grupo in lista.filter { (it.publico ?: 0L) <= TETO_PUBLICO }.sortedBy { it.publico }.chunked(3)) {
+                for (grupo in lista.filter { (it.publico ?: 0L) <= publicoMaximo }.sortedBy { it.publico }.chunked(3)) {
                     if (achados.size >= artistas) return
-                    grupo.map { a -> async { a.nome to poucoTocadas(musicasDe(a.pagina), { Estatisticas.buscar(it)?.visualizacoes }) } }
+                    grupo.map { a -> async { a.nome to poucoTocadas(musicasDe(a.pagina), { Estatisticas.buscar(it)?.visualizacoes }, filtro.teto) } }
                         .awaitAll().forEach { (nome, m) -> guardar(nome, m) }
                 }
             }
@@ -203,7 +217,7 @@ object Descobrir {
                 peneirar(abrir(parecidos(menores, gosto, vistos, random)))
             }
         }
-        if (achados.isEmpty()) return@coroutineScope Mix(emptyList(), aviso = if (pequenos) "Não achei artistas pequenos agora. Tente de novo ou use Artistas novos." else "Não achei artistas novos agora.")
+        if (achados.isEmpty()) return@coroutineScope Mix(emptyList(), aviso = if (pequenos) "Não achei artistas pequenos agora. Tente de novo ou aumente o limite." else "Não achei artistas novos agora.")
         Mix(intercalar(achados.map { it.second }), achados.map { it.first })
     }
 

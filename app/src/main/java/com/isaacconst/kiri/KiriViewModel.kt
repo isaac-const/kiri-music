@@ -21,6 +21,7 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import com.isaacconst.kiri.dados.Ajustes
 import com.isaacconst.kiri.descobrir.Descobrir
+import com.isaacconst.kiri.descobrir.FiltroDescoberta
 import com.isaacconst.kiri.descobrir.Gosto
 import com.isaacconst.kiri.descobrir.ModoDescobrir
 import com.isaacconst.kiri.dados.ArtistaRef
@@ -91,6 +92,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -1617,12 +1619,24 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         return Gosto(historico, (_biblioteca.value.curtidas + marcadas).distinctBy { it.id })
     }
 
+    private var tarefaDescobrir: Job? = null
+    private val _baseadoEm = MutableStateFlow(emptySet<String>())
+    /** Os artistas escolhidos nos filtros do Descobrir; vazio usa os favoritos. Vale até o app fechar. */
+    val baseadoEm = _baseadoEm.asStateFlow()
+
+    fun artistasParaFiltro(): List<String> = gostoAtual().nomesFavoritos(10)
+
+    private fun filtroDescoberta() = FiltroDescoberta(ajustes.value.tetoViews.toLong(), _baseadoEm.value)
+
     /** Monta uma lista de descoberta e a abre como uma playlist (com tocar tudo, misturar e filtrar). */
-    fun descobrir(modo: ModoDescobrir) {
+    fun descobrir(modo: ModoDescobrir, filtro: FiltroDescoberta = filtroDescoberta()) {
         val id = "descobrir:${modo.name}"
         _playlist.value = PlaylistAberta(id, modo.titulo, null, modo.descricao)
-        viewModelScope.launch {
-            val r = runCatching { Descobrir.gerar(modo, gostoAtual()) }
+        // Trocar de filtro no meio de uma busca não pode deixar a antiga chegar por último.
+        tarefaDescobrir?.cancel()
+        tarefaDescobrir = viewModelScope.launch {
+            val r = runCatching { Descobrir.gerar(modo, gostoAtual(), filtro) }
+            ensureActive()
             _playlist.update { a ->
                 if (a?.id != id) a
                 else r.fold(
@@ -1633,13 +1647,19 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun filtrarDescoberta(modo: ModoDescobrir, teto: Long, artistas: Set<String>) {
+        _baseadoEm.value = artistas
+        salvarAjustes { it.copy(tetoViews = teto.toInt()) }
+        descobrir(modo, FiltroDescoberta(teto, artistas))
+    }
+
     /** Escolhe um jeito de descobrir ao acaso, monta a lista e já começa a tocar. */
     fun sortearEDescobrir() {
         if (_sorteando.value) return
         _sorteando.value = true
         viewModelScope.launch {
             val modo = listOf(ModoDescobrir.Surpreenda, ModoDescobrir.Surpreenda, ModoDescobrir.Parecidas, ModoDescobrir.ArtistasNovos, ModoDescobrir.PoucoConhecidos).random()
-            val mix = runCatching { Descobrir.gerar(modo, gostoAtual()) }.getOrNull()
+            val mix = runCatching { Descobrir.gerar(modo, gostoAtual(), FiltroDescoberta(ajustes.value.tetoViews.toLong())) }.getOrNull()
             _sorteando.value = false
             when {
                 mix == null -> _aviso.value = "Não deu para montar a lista agora. Confira a conexão."
