@@ -21,6 +21,7 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import com.isaacconst.kiri.dados.SecaoYt
@@ -281,11 +282,11 @@ private fun GradeClimas(g: GrupoClimas, aoAbrir: (Clima) -> Unit) {
         mostrar.chunked(2).forEach { par ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 par.forEach { c ->
-                    val faixa = c.cor?.let { Color(it.toInt()) } ?: MaterialTheme.colorScheme.primary
-                    Surface(onClick = { aoAbrir(c) }, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
-                        Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.width(6.dp).fillMaxHeight().background(faixa))
-                            Text(c.titulo, Modifier.padding(horizontal = 14.dp, vertical = 12.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    val cor = c.cor?.let { Color(it.toInt()) } ?: MaterialTheme.colorScheme.primary
+                    // A cor do clima tinge o cartão inteiro.
+                    Surface(onClick = { aoAbrir(c) }, shape = RoundedCornerShape(16.dp), color = lerp(MaterialTheme.colorScheme.surfaceContainerHigh, cor, .22f), modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            Text(c.titulo, Modifier.padding(horizontal = 16.dp, vertical = 12.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -320,13 +321,21 @@ fun LinhaMusica(m: Musica, tocandoAgora: Boolean = false, aoSegurar: (() -> Unit
                     Text(if (m.duracaoMs > 0) "${m.artista} · ${tempo(m.duracaoMs)}" else m.artista)
                     NumerosDaMusica(m.videoId)
                 }
-            }
-        },
-        trailingContent = if (selecionando) { { Checkbox(marcada, onCheckedChange = null) } } else null,
-        colors = ListItemDefaults.colors(containerColor = if (marcada) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface),
-        modifier = Modifier.padding(horizontal = 4.dp).clip(RoundedCornerShape(16.dp)).combinedClickable(
-            onLongClick = if (selecionando) ({ sel.alternar(m) }) else aoSegurar,
-            onClick = { if (selecionando) sel.alternar(m) else aoClicar() },
-        ).semantics { if (selecionando) stateDescription = if (marcada) "Selecionada" else "Não selecionada" },
-    )
+            },
+            leadingContent = {
+                Box(contentAlignment = Alignment.Center) {
+                    Capa(m.copy(capaUrl = miniatura(m.capaUrl, 144)), Modifier.size(52.dp), RoundedCornerShape(12.dp))
+                    if (marcada) Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = .82f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.onPrimary)
+                    }
+                }
+            },
+            trailingContent = if (selecionando) { { Checkbox(marcada, onCheckedChange = null) } } else null,
+            colors = ListItemDefaults.colors(containerColor = if (marcada) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface),
+            modifier = Modifier.padding(horizontal = 4.dp).clip(RoundedCornerShape(16.dp)).combinedClickable(
+                onLongClick = if (selecionando) ({ sel.alternar(m) }) else aoSegurar,
+                onClick = { if (selecionando) sel.alternar(m) else aoClicar() },
+            ).semantics { if (selecionando) stateDescription = if (marcada) "Selecionada" else "Não selecionada" },
+        )
+    }
 }
