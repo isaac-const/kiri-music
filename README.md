@@ -168,6 +168,9 @@
 ### Library
 - Two columns on every phone, for playlists, albums, artists, downloads and files on the device. Songs can be shown as a grid of covers or as a list, with a toggle.
 
+### Meme mode
+- A temporary switch in Appearance replaces every cover with a photo of the singer Manoel Gomes, taken at run time from his covers and thumbnails on YouTube Music. No photo ships with the app. It will be removed in a later version.
+
 ### Navigation
 - Home, Explore, Library and Settings in the navigation bar, with a mini player above it that slides in and out.
 - Tabs slide sideways in the direction of the tab you pick; detail pages enter from the right while the page behind steps back a little. No fades.

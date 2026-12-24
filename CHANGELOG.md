@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - A color of your own, picked with sliders or a hex code.
 - A High contrast switch.
 - The mascot is animated on loading, search, error, offline, empty and up-to-date screens.
+- A temporary meme mode that swaps every cover for a photo of Manoel Gomes.
 - A notice says why a song could not be played.
 - Discover: pills set how little known the artists are (up to 100 thousand, 1, 5 or 20 million views per song), and a filters panel picks which favorite artists the list is based on.
 

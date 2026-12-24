@@ -276,6 +276,9 @@ fun TelaAparencia(ajustes: Ajustes, sementes: Map<String, Paleta>, aoVoltar: () 
             }
         }
         Cartao {
+            LinhaChave(tr("Modo Manoel Gomes"), tr("Todas as capas viram fotos dele"), ajustes.capasManoel) { v -> aoMudar { it.copy(capasManoel = v) } }
+        }
+        Cartao {
             Text(tr("Formato da capa no player"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FormatoCapa.entries.forEach { f ->
