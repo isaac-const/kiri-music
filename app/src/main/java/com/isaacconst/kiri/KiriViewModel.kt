@@ -249,6 +249,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
             Armazem.iniciar(app)
             Yt.esconderExplicitas = repo.ajustes.first().esconderExplicitas
             if (repo.ajustes.first().retomarFila) retomarFila()
+            mostrarCurtidasDoAparelho()
             Yt.iniciar(app)
             carregarInicio()
             if (Yt.conta.value != null) carregarBiblioteca()
@@ -344,9 +345,21 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         if (r.isSuccess) { carregarBiblioteca(); carregarInicio() } else _aviso.value = "Não deu para entrar. Tente de novo."
     }
 
+    /** As curtidas da conta mais as que só existem no aparelho. */
+    private fun comAsDoAparelho(daConta: List<Musica>): List<Musica> {
+        val ids = daConta.mapTo(HashSet()) { it.id }
+        return daConta + Armazem.curtidas.value.filter { it.id !in ids }
+    }
+
+    private fun mostrarCurtidasDoAparelho() {
+        _curtidas.update { it + Armazem.curtidas.value.map { m -> m.id } }
+        _biblioteca.update { it.copy(curtidas = comAsDoAparelho(it.curtidas)) }
+    }
+
     fun sair() = viewModelScope.launch {
         Yt.sair(getApplication())
-        _biblioteca.value = BibliotecaYt()
+        _biblioteca.value = BibliotecaYt(curtidas = comAsDoAparelho(emptyList()))
+        _curtidas.value = Armazem.curtidas.value.mapTo(HashSet()) { it.id }
         carregarInicio()
     }
 
@@ -361,7 +374,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
                 BibliotecaYt(c.await(), p.await(), al.await(), ar.await())
             }
         }.onSuccess { b ->
-            _biblioteca.value = b
+            _biblioteca.value = b.copy(curtidas = comAsDoAparelho(b.curtidas))
             // As curtidas da conta viram o coração do player.
             _curtidas.update { it + b.curtidas.map { m -> m.id } }
             b.curtidas.take(4).forEach(::calcularSemente)
@@ -1134,9 +1147,11 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         _curtidas.update { if (sim) it + id else it - id }
         _aviso.value = if (sim) "Adicionada às curtidas" else "Removida das curtidas"
         val m = (if (id != idDoItem) (Jukebox.estado.value as? EstadoJukebox.Pronto)?.musica else _tocador.value.fila.firstOrNull { it.id == id }) ?: return
-        val video = m.videoId ?: return
-        if (Yt.conta.value == null) return
         _biblioteca.update { b -> b.copy(curtidas = if (sim) listOf(m) + b.curtidas.filter { it.id != id } else b.curtidas.filter { it.id != id }) }
+        val video = m.videoId
+        // Sem conta (ou em música do aparelho) a curtida só existe aqui; com conta, descurtir também limpa a cópia local.
+        if (Yt.conta.value == null || video == null) { viewModelScope.launch { Armazem.curtir(m, sim) }; return }
+        if (!sim) viewModelScope.launch { Armazem.curtir(m, false) }
         viewModelScope.launch {
             runCatching { Yt.curtir(video, sim) }.onFailure {
                 _aviso.value = "Não deu para salvar no YouTube Music."
@@ -1325,7 +1340,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
             val o = org.json.JSONObject(texto)
             require(o.optString("app") == "Kiri Music")
             o.optJSONObject("ajustes")?.let { repo.importar(it) }
-            Armazem.importar(o.optJSONObject("dados") ?: org.json.JSONObject())
+            Armazem.importar(o.optJSONObject("dados") ?: org.json.JSONObject()).also { mostrarCurtidasDoAparelho() }
         }.onSuccess { n -> _aviso.value = "Backup restaurado" + if (n > 0) ": $n playlists." else "." }
             .onFailure { _aviso.value = "Este arquivo não é um backup do Kiri." }
     }
@@ -1508,7 +1523,6 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         if (filaNoTocador() && c != null) { c.addMediaItems(pos.coerceAtMost(c.mediaItemCount), novas.map { it.paraItem() }); espelharFila(e.fila + novas) }
         else _tocador.update { t -> t.copy(fila = t.fila.toMutableList().apply { addAll(pos, novas) }) }
         salvarFila()
-        _aviso.value = if (novas.size == 1) "Vai tocar depois desta." else "${novas.size} músicas vão tocar depois desta."
     }
 
     fun removerDaFila(indice: Int) = removerPosicoes(listOf(indice))

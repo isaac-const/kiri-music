@@ -322,7 +322,7 @@ fun TelaArmazenamento(
         }
         Grupo("Downloads") {
             Interruptor("Baixar só no Wi-Fi", "Em dados móveis ou rede com limite, o download não começa", ajustes.baixarSoWifi) { v -> aoMudar { it.copy(baixarSoWifi = v) } }
-            Interruptor("Baixar as curtidas", "Sozinho, só no Wi-Fi e com a conta conectada. Cada música ocupa uns 4 MB", ajustes.baixarCurtidas) { v -> aoMudar { it.copy(baixarCurtidas = v) } }
+            Interruptor("Baixar as curtidas", "Sozinho e só no Wi-Fi. Cada música ocupa uns 4 MB", ajustes.baixarCurtidas) { v -> aoMudar { it.copy(baixarCurtidas = v) } }
         }
         Grupo("Outros") {
             LinhaAcao("Letras guardadas", if (espaco == null) "Calculando…" else mb(espaco.letrasMb), "Limpar", (espaco?.letrasMb ?: 0f) > 0.005f, aoLimparLetras)

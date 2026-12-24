@@ -176,6 +176,11 @@ fun TelaBiblioteca(
                 }
             } else {
                 item(span = { GridItemSpan(maxLineSpan) }) { CartaoConectar(aoConectar) }
+                if (yt.curtidas.isNotEmpty()) item {
+                    BlocoGostei(if (yt.curtidas.size == 1) "1 música" else "${yt.curtidas.size} músicas") {
+                        aoAbrirPlaylist(Playlist("Gostei", "", 0, Origem.NoApp, yt.curtidas.size, id = "LM"))
+                    }
+                }
                 playlistsApp()
             }
             1 -> listaMusicas(
@@ -316,7 +321,7 @@ fun CartaoConectar(aoConectar: () -> Unit, modifier: Modifier = Modifier) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Traga sua música do YouTube Music", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(
-                "Entre na sua conta para ver o Gostei e suas playlists.",
+                "Entre na sua conta para trazer as curtidas e playlists de lá.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Button(onClick = aoConectar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Conectar YouTube Music") }

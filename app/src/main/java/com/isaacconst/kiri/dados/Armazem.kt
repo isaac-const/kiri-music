@@ -31,6 +31,18 @@ object Armazem {
     /** Mais recente primeiro, até 3000. */
     val historico = _historico.asStateFlow()
 
+    private val _curtidas = MutableStateFlow<List<Musica>>(emptyList())
+    /** Curtidas feitas sem conta (ou em músicas do aparelho): só existem aqui. A mais nova primeiro. */
+    val curtidas = _curtidas.asStateFlow()
+
+    suspend fun curtir(m: Musica, sim: Boolean) {
+        val antes = _curtidas.value
+        _curtidas.update { l -> l.filter { it.id != m.id }.let { if (sim) listOf(m.copy(letra = emptyList())) + it else it } }
+        if (_curtidas.value != antes) salvarCurtidas()
+    }
+
+    private suspend fun salvarCurtidas() = escrever("curtidas.json", _curtidas.value.map(::paraJson))
+
     /** A fila que tocava quando o app foi fechado. */
     data class FilaSalva(val musicas: List<Musica>, val indice: Int, val posicaoMs: Long, val origem: String, val automaticas: List<String> = emptyList())
 
@@ -56,6 +68,7 @@ object Armazem {
         pasta.listFiles()?.forEach { f -> if (f.name.endsWith(".part") || f.name.substringBefore('.') !in usados) f.delete() }
         if (boas.size != lidas.size) salvarBaixadas()
         _recentes.value = ler("recentes.json") { paraMusica(it) }
+        _curtidas.value = ler("curtidas.json") { paraMusica(it) }
         _buscas.value = ler("buscas.json") { it.getString("q") }
         _historico.value = ler("historico.json") { Audicao(paraMusica(it), it.getLong("em"), it.optLong("ouvidoMs")) }
     }
@@ -91,6 +104,7 @@ object Armazem {
             JSONObject().put("id", p.id).put("nome", p.nome).put("origem", p.origem.name).put("musicas", JSONArray(p.musicas.map(::paraJson)))
         }))
         .put("recentes", JSONArray(_recentes.value.map(::paraJson)))
+        .put("curtidas", JSONArray(_curtidas.value.map(::paraJson)))
         .put("buscas", JSONArray(_buscas.value))
         .put("historico", JSONArray(_historico.value.map { a -> paraJson(a.musica).put("em", a.em).put("ouvidoMs", a.ouvidoMs) }))
 
@@ -103,6 +117,9 @@ object Armazem {
         } }
         _playlists.update { atuais -> atuais.filter { p -> pls.none { it.id == p.id } } + pls }
         salvarPlaylists()
+        val curtidas = musicas(lista("curtidas"))
+        _curtidas.update { atuais -> (atuais + curtidas).distinctBy { it.id } }
+        salvarCurtidas()
         val hist = lista("historico").let { a -> (0 until a.length()).mapNotNull { i ->
             runCatching { a.getJSONObject(i).let { x -> Audicao(paraMusica(x), x.getLong("em"), x.optLong("ouvidoMs")) } }.getOrNull()
         } }
