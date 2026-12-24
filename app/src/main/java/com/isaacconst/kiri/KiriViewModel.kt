@@ -797,15 +797,27 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     private fun pedirLetra(m: Musica) {
         if (m.id.startsWith(Jukebox.PREFIXO_ID)) return // a posição do Jukebox não segue a da música: a letra sairia fora de tempo
         if (m.letra.isNotEmpty() && m.videoId == null) return // exemplos já têm letra
-        if (!letrasPedidas.add(m.id)) return
+        if (!letrasPedidas.add(m.id)) {
+            // A mesma música numa fila nova volta sem letra, mas ela já foi achada: devolve.
+            if (m.letra.isEmpty()) _infoLetra.value[m.id]?.fonte?.let { devolverLetra(m.id, it) }
+            return
+        }
         _infoLetra.update { it + (m.id to InfoLetra(buscando = true)) }
         viewModelScope.launch {
             val achadas = CacheLetras.ler(m.id) ?: Letreiro.buscarTodas(m).also { CacheLetras.salvar(m.id, it) }
             achadasPorMusica[m.id] = achadas
             val fonte = Letreiro.escolher(achadas, ajustes.value.fonteLetra)
             _infoLetra.update { it + (m.id to InfoLetra(buscando = false, fontes = achadas.keys.toList(), fonte = fonte)) }
-            if (fonte != null) aplicarFonte(m.id, fonte) else letrasPedidas.remove(m.id)
+            if (fonte != null) devolverLetra(m.id, fonte) else letrasPedidas.remove(m.id)
         }
+    }
+
+    private val aplicandoLetra = mutableSetOf<String>()
+
+    /** Põe a letra já achada na fila, uma vez por vez: o tocador avisa várias vezes enquanto ela é montada. */
+    private fun devolverLetra(id: String, fonte: FonteLetra) {
+        if (!aplicandoLetra.add(id)) return
+        viewModelScope.launch { try { aplicarFonte(id, fonte) } finally { aplicandoLetra.remove(id) } }
     }
 
     /** Usa a letra de [fonte] na música [id], com romaji e, se ligada, a tradução. */

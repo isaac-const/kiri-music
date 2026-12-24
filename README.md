@@ -82,7 +82,8 @@
 - Four styles: Faithful (the cover's own color with matching backgrounds, the default), Soft, Vibrant and Expressive. Light, dark or system theme, and a pure black mode.
 
 ### Lyrics
-- Synced lyrics from four sources, searched at the same time: [LrcLib](https://lrclib.net), NetEase Cloud Music, KuGou and YouTube Music. Kiri picks one automatically, and you can switch source from the lyrics screen or set a preferred one in Settings.
+- Synced lyrics from four sources, searched at the same time: [LrcLib](https://lrclib.net), NetEase Cloud Music, KuGou and YouTube Music. Kiri picks one automatically, and you can switch source from the lyrics screen or set a preferred one in Settings. If the preferred source has nothing, another one is used.
+- Video titles are cleaned before searching (tags such as "Official Video", "Artist - Song" and Japanese 「quotes」), and if no source finds anything Kiri tries other readings of the title. A result is only accepted when its title or artist matches, not just its length.
 - Automatic romaji for Japanese lyrics, made on the phone with the Kuromoji dictionary (Hepburn, with particles read as wa, e and o). NetEase and KuGou often ship their own romaji; Kiri uses it when its own reading is unsure, or always if you choose so. When that romaji comes one syllable at a time ("a i shi te ru"), Kiri joins the syllables back into words using its own reading of the line.
 - Optional translation under each line, into the app language (Portuguese, English or Spanish).
 - Romaji and the original text appear only for Japanese lyrics (detected from the kana in the lines; lyrics with only kanji are treated as Chinese and get no romaji). Other songs show just the lyrics.

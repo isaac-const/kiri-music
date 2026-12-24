@@ -17,7 +17,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import java.util.zip.Inflater
-import kotlin.math.abs
 
 /**
  * Letras do KuGou no formato KRC (cifrado com uma chave fixa e comprimido). Algumas trazem
@@ -28,18 +27,19 @@ object KuGou {
     private val linha = Regex("""^\[(\d+),(\d+)](.*)$""")
     private val silaba = Regex("""<\d+,\d+,\d+>""")
 
-    suspend fun buscar(titulo: String, artista: String, duracaoMs: Long): List<LinhaLetra> = withContext(Dispatchers.IO) {
+    suspend fun buscar(b: BuscaLetra, duracaoMs: Long, folgaMs: Long): List<LinhaLetra> = withContext(Dispatchers.IO) {
         val busca = json(
             Yt.http.get("https://krcs.kugou.com/search") {
                 parameter("ver", "1"); parameter("man", "yes"); parameter("client", "mobi")
-                parameter("keyword", "${Lrc.primeiroArtista(artista)} ${Lrc.limparTitulo(titulo)}")
+                parameter("keyword", "${b.artista} ${b.titulo}".trim())
                 parameter("duration", duracaoMs.toString()); parameter("hash", "")
             }.bodyAsText(),
         )
-        val c = (busca["candidates"] as? JsonArray)?.map { it.jsonObject }
-            ?.minByOrNull { abs((it["duration"]?.jsonPrimitive?.longOrNull ?: 0) - duracaoMs) }
-            ?.takeIf { duracaoMs <= 0 || abs((it["duration"]?.jsonPrimitive?.longOrNull ?: 0) - duracaoMs) < 15_000 }
-            ?: return@withContext emptyList()
+        val c = Lrc.melhor(
+            (busca["candidates"] as? JsonArray)?.map { it.jsonObject }.orEmpty(), b, duracaoMs, folgaMs,
+            { it["song"]?.jsonPrimitive?.content.orEmpty() }, { it["singer"]?.jsonPrimitive?.content.orEmpty() },
+            { it["duration"]?.jsonPrimitive?.longOrNull ?: 0 },
+        ) ?: return@withContext emptyList()
         val baixado = json(
             Yt.http.get("https://lyrics.kugou.com/download") {
                 parameter("ver", "1"); parameter("client", "pc"); parameter("fmt", "krc"); parameter("charset", "utf8")

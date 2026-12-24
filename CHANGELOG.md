@@ -11,6 +11,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Fixed
 - Discover, up to 100 thousand views: it found almost nothing. An artist now counts as small up to 1 million views, and songs also come from their albums and singles.
 - The straight mini player floated above the bottom edge on screens without the navigation bar.
+- Lyrics disappeared when the same song was played again.
+- Lyrics were not found for video titles with tags, quotes or the artist name in them.
+- NetEase and KuGou could show the lyrics of another song with a similar length.
 
 ## [0.15.0] - 2026-12-24
 

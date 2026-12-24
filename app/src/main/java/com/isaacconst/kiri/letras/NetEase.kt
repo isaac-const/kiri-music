@@ -23,13 +23,15 @@ import kotlin.math.abs
 object NetEase {
     private val creditos = Regex("""^\s*(作词|作曲|编曲|制作|监制|混音|和声|吉他|贝斯|鼓|弦乐|录音|母带|出品|演唱|原唱|Lyricist|Composer|Arranger)\s*[:：]""")
 
-    suspend fun buscar(titulo: String, artista: String, duracaoMs: Long): List<LinhaLetra> = withContext(Dispatchers.IO) {
-        val busca = pedir("https://music.163.com/api/search/get", "s" to "${Lrc.limparTitulo(titulo)} ${Lrc.primeiroArtista(artista)}", "type" to "1", "limit" to "10")
+    suspend fun buscar(b: BuscaLetra, duracaoMs: Long, folgaMs: Long): List<LinhaLetra> = withContext(Dispatchers.IO) {
+        val busca = pedir("https://music.163.com/api/search/get", "s" to "${b.titulo} ${b.artista}".trim(), "type" to "1", "limit" to "10")
         val musicas = (busca["result"] as? JsonObject)?.get("songs") as? JsonArray ?: return@withContext emptyList()
-        val escolhida = musicas.map { it.jsonObject }
-            .minByOrNull { abs((it["duration"]?.jsonPrimitive?.longOrNull ?: 0) - duracaoMs) }
-            ?.takeIf { duracaoMs <= 0 || abs((it["duration"]?.jsonPrimitive?.longOrNull ?: 0) - duracaoMs) < 15_000 }
-            ?: return@withContext emptyList()
+        val escolhida = Lrc.melhor(
+            musicas.map { it.jsonObject }, b, duracaoMs, folgaMs,
+            { it["name"]?.jsonPrimitive?.content.orEmpty() },
+            { m -> (m["artists"] as? JsonArray)?.joinToString(", ") { it.jsonObject["name"]?.jsonPrimitive?.content.orEmpty() }.orEmpty() },
+            { it["duration"]?.jsonPrimitive?.longOrNull ?: 0 },
+        ) ?: return@withContext emptyList()
         val id = escolhida["id"]!!.jsonPrimitive.content
         val letra = pedir("https://music.163.com/api/song/lyric", "id" to id, "lv" to "1", "tv" to "-1", "rv" to "-1")
         fun campo(k: String) = ((letra[k] as? JsonObject)?.get("lyric"))?.jsonPrimitive?.content.orEmpty()

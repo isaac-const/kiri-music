@@ -16,19 +16,30 @@ import kotlinx.coroutines.withTimeoutOrNull
 object Letreiro {
     val ordemAuto = listOf(FonteLetra.LrcLib, FonteLetra.NetEase, FonteLetra.KuGou, FonteLetra.YtMusic)
 
-    /** Busca em todas as fontes; devolve só as que acharam letra sincronizada. */
-    suspend fun buscarTodas(m: Musica): Map<FonteLetra, List<LinhaLetra>> = coroutineScope {
-        ordemAuto.map { f ->
-            async {
-                f to (withTimeoutOrNull(12_000) { runCatching { buscar(f, m) }.getOrNull() } ?: emptyList())
+    /**
+     * Busca em todas as fontes; devolve só as que acharam letra sincronizada. Se nenhuma achar, tenta de novo
+     * com outro jeito de escrever o título (a letra do YouTube Music só depende do vídeo e é pedida uma vez).
+     */
+    suspend fun buscarTodas(m: Musica): Map<FonteLetra, List<LinhaLetra>> {
+        for ((n, b) in Lrc.buscas(m.titulo, m.artista).withIndex()) {
+            // Só pelo título o risco de vir a letra de outra música é grande: a duração precisa bater de perto.
+            if (b.artista.isBlank() && m.duracaoMs <= 0) continue
+            val folga = if (b.artista.isBlank()) 3_000L else 15_000L
+            val fontes = if (n == 0) ordemAuto else ordemAuto - FonteLetra.YtMusic
+            val achadas = coroutineScope {
+                fontes.map { f ->
+                    async { f to (withTimeoutOrNull(12_000) { runCatching { buscar(f, m, b, folga) }.getOrNull() } ?: emptyList()) }
+                }.awaitAll().filter { it.second.size >= 3 }.toMap()
             }
-        }.awaitAll().filter { it.second.size >= 3 }.toMap()
+            if (achadas.isNotEmpty()) return achadas
+        }
+        return emptyMap()
     }
 
-    private suspend fun buscar(f: FonteLetra, m: Musica): List<LinhaLetra> = when (f) {
-        FonteLetra.LrcLib -> LrcLib.buscar(m.titulo, m.artista, m.duracaoMs)
-        FonteLetra.NetEase -> NetEase.buscar(m.titulo, m.artista, m.duracaoMs)
-        FonteLetra.KuGou -> KuGou.buscar(m.titulo, m.artista, m.duracaoMs)
+    private suspend fun buscar(f: FonteLetra, m: Musica, b: BuscaLetra, folgaMs: Long): List<LinhaLetra> = when (f) {
+        FonteLetra.LrcLib -> LrcLib.buscar(b, m.duracaoMs, folgaMs)
+        FonteLetra.NetEase -> NetEase.buscar(b, m.duracaoMs, folgaMs)
+        FonteLetra.KuGou -> KuGou.buscar(b, m.duracaoMs, folgaMs)
         FonteLetra.YtMusic -> m.videoId?.let { Yt.letra(it) }.orEmpty()
         FonteLetra.Auto -> emptyList()
     }
