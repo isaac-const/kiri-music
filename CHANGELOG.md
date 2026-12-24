@@ -6,9 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- A notice says why a song could not be played.
 - Discover: pills set how little known the artists are (up to 100 thousand, 1, 5 or 20 million views per song), and a filters panel picks which favorite artists the list is based on.
 
 ### Fixed
+- New songs could all be skipped until the app was force stopped. It now renews its connection to YouTube by itself when a song fails.
 - Playlists and Discover: scrolled text passed under the status bar clock.
 - Discover, lesser-known artists: it brought popular songs. An artist now only enters if none of their top songs passes 5 million views.
 - Discover, new artists and surprise: it used every artist found instead of the intended few, so the list was too long and tilted to them.

@@ -62,7 +62,7 @@
 - Audio is fetched in bounded byte ranges so streams do not stall.
 - Settings > Playback and audio: high quality or data saver, even volume between songs (from YouTube's loudness data), skip silence, and resume where you stopped.
 - The queue and position are saved, so reopening the app brings back the same song at the same second.
-- Endless radio: when a queue is about to end, similar songs are added so the music does not stop. A song that fails to load is skipped.
+- Endless radio: when a queue is about to end, similar songs are added so the music does not stop. When a song fails to load, the app renews its connection to YouTube and tries again; if it still fails, the song is skipped with a notice that says why.
 - Songs you play are kept on the phone (up to a limit you choose, 1 GB by default). Playing them again uses no data, and a fully kept song plays offline.
 - Playback speed (0.5x to 2x) and pitch in semitones.
 - Equalizer with presets (flat, bass, treble, vocal, pop, rock, electronic, acoustic, night) and bass boost, applied only to Kiri. The bands are a curve with a point per band: drag a point up or down, and a label shows the dB. Points snap to zero, the curve animates between presets, and a fine-tune list with sliders is one tap away. The system equalizer can also be opened.

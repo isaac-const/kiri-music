@@ -2,6 +2,7 @@ package com.isaacconst.kiri.tocador
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.widget.Toast
 import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
@@ -260,6 +261,7 @@ class ServicoTocador : MediaLibraryService() {
 
             override fun onPlayerError(error: PlaybackException) {
                 mistura?.cancelar("erro no tocador")
+                avisarFalha(player.currentMediaItem?.mediaMetadata?.title, error)
                 // Pula a música que falhou, mas para depois de 3 seguidas (provavelmente sem internet).
                 if (!ajustes.pularErro || ++errosSeguidos > 3 || !player.hasNextMediaItem()) return
                 player.seekToNextMediaItem()
@@ -344,6 +346,15 @@ class ServicoTocador : MediaLibraryService() {
     }
 
     /** Item vindo de fora só com o id (carro, Assistente): acha a música e põe o endereço de onde tocar. */
+    /** Diz por que a música foi pulada: sem isso ela só passa para a próxima, em silêncio. */
+    private fun avisarFalha(titulo: CharSequence?, erro: PlaybackException) {
+        val raiz = generateSequence<Throwable>(erro) { it.cause }.last()
+        val motivo = if (raiz is java.net.UnknownHostException) "sem conexão"
+        else raiz.message?.lineSequence()?.firstOrNull()?.take(80)?.takeIf { it.isNotBlank() } ?: erro.errorCodeName
+        val nome = titulo?.toString()?.let { if (it.length > 30) it.take(29) + "…" else it } ?: "a música"
+        Toast.makeText(this, "Não deu para tocar $nome: $motivo", Toast.LENGTH_LONG).show()
+    }
+
     private fun resolver(item: MediaItem): MediaItem {
         if (item.localConfiguration != null) return item
         ArvoreMidia.achar(item.mediaId)?.let { return it.paraItem() }
