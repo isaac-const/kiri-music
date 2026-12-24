@@ -71,20 +71,36 @@ private val Context.contaYt by preferencesDataStore("conta_yt")
  * biblioteca InnerTubeX. A sessão é o cookie do login feito na tela do Google dentro do app.
  */
 object Yt {
-    /**
-     * A InnerTubeX manda os corpos dos pedidos com login (conta, curtir) como objetos e espera que o
-     * cliente já saiba convertê-los em JSON, como no Metrolist.
-     */
-    val http: HttpClient by lazy {
-        HttpClient(OkHttp) {
+    /** A conexão e a sessão da InnerTube. Juntas num objeto para poderem ser trocadas ([renovar]). */
+    private class Rede {
+        /**
+         * A InnerTubeX manda os corpos dos pedidos com login (conta, curtir) como objetos e espera que o
+         * cliente já saiba convertê-los em JSON, como no Metrolist.
+         */
+        val http = HttpClient(OkHttp) {
             install(ContentNegotiation) {
                 json(Json { isLenient = true; ignoreUnknownKeys = true; explicitNulls = false; encodeDefaults = true })
             }
         }
+
+        // O app é em português: títulos e seções do YouTube Music vêm em português, com o país do aparelho.
+        val innerTube = InnerTube(httpClient = http).apply { locale = YouTubeLocale(gl = java.util.Locale.getDefault().country.ifBlank { "BR" }, hl = "pt-BR") }
     }
-    // O app é em português: títulos e seções do YouTube Music vêm em português, com o país do aparelho.
-    val innerTube: InnerTube by lazy {
-        InnerTube(httpClient = http).apply { locale = YouTubeLocale(gl = java.util.Locale.getDefault().country.ifBlank { "BR" }, hl = "pt-BR") }
+
+    @Volatile private var rede: Rede? = null
+    @Volatile private var cookieAtual: String? = null
+
+    @Synchronized private fun abrirRede() = rede ?: Rede().also { rede = it }
+
+    val http: HttpClient get() = (rede ?: abrirRede()).http
+    val innerTube: InnerTube get() = (rede ?: abrirRede()).innerTube
+
+    /** Troca a conexão e a sessão guardadas na memória por novas, mantendo a conta: o que só "Forçar parada" fazia. */
+    @Synchronized
+    fun renovar() {
+        val antiga = rede ?: return
+        rede = Rede().also { nova -> cookieAtual?.let { usarCookie(it, nova.innerTube) } }
+        antiga.http.close()
     }
 
     private val _conta = MutableStateFlow<ContaYt?>(null)
@@ -118,18 +134,25 @@ object Yt {
             }
             _conta.value = conta
             conta
-        }.onFailure { android.util.Log.w("KiriYt", "entrar falhou", it); innerTube.replaceSession(null, null, null, "0", useLoginForBrowse = false) }
+        }.onFailure { android.util.Log.w("KiriYt", "entrar falhou", it); esquecerCookie() }
     }
 
     suspend fun sair(context: Context) = withContext(Dispatchers.IO) {
-        innerTube.replaceSession(null, null, null, "0", useLoginForBrowse = false)
+        esquecerCookie()
         context.contaYt.edit { it.clear() }
         _conta.value = null
         withContext(Dispatchers.Main) { CookieManager.getInstance().removeAllCookies(null) }
     }
 
-    private fun usarCookie(cookie: String) =
-        innerTube.replaceSession(cookie = cookie, visitorData = null, dataSyncId = null, authUser = "0", useLoginForBrowse = true)
+    private fun usarCookie(cookie: String, em: InnerTube = innerTube) {
+        cookieAtual = cookie
+        em.replaceSession(cookie = cookie, visitorData = null, dataSyncId = null, authUser = "0", useLoginForBrowse = true)
+    }
+
+    private fun esquecerCookie() {
+        cookieAtual = null
+        innerTube.replaceSession(null, null, null, "0", useLoginForBrowse = false)
+    }
 
     private suspend fun lerConta(): ContaYt? {
         val raiz = innerTube.accountMenu(YouTubeClient.WEB_REMIX).bodyAsJsonObjectLimited(1 shl 20)

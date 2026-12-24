@@ -44,15 +44,21 @@ class FonteYt : DataSource {
         videoId = dataSpec.uri.host ?: error("Música sem ID")
         posicao = dataSpec.position
         try {
-            return abrir(dataSpec, novaTentativa = false)
+            return abrir(dataSpec)
         } catch (e: HttpDataSource.InvalidResponseCodeException) {
             // Endereço vencido ou recusado: pede outro uma vez.
             Extrator.esquecer(videoId)
-            return abrir(dataSpec, novaTentativa = true)
+        }
+        try {
+            return abrir(dataSpec)
+        } catch (e: HttpDataSource.InvalidResponseCodeException) {
+            // Recusado de novo: renova a sessão antes da última tentativa.
+            if (!Extrator.renovar()) throw e
+            return abrir(dataSpec)
         }
     }
 
-    private fun abrir(dataSpec: DataSpec, novaTentativa: Boolean): Long {
+    private fun abrir(dataSpec: DataSpec): Long {
         val s = runBlocking { Extrator.resolver(videoId) }
         fluxo = s
         val total = s.contentLengthBytes

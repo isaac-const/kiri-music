@@ -12,6 +12,7 @@ import com.metrolist.innertubex.extraction.StreamResolveException
 import com.metrolist.innertubex.extraction.YtConfigParserImpl
 import com.metrolist.innertubex.sabr.SabrBootstrap
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.ExperimentalTime
 
 /**
@@ -38,11 +39,26 @@ object Extrator {
         )
     }
 
-    // O extrator guarda na memória quais clientes do YouTube andam falhando. Depois de algumas falhas ele
-    // passa a recusar tudo ("This track is unavailable") até o app reiniciar; por isso, ao falhar de novo
-    // em seguida, o app começa com um extrator novo em vez de pular a fila inteira.
     @Volatile private var extrator = criarExtrator()
-    private val falhasSeguidas = java.util.concurrent.atomic.AtomicInteger(0)
+    private var renovadoEm: Long? = null
+
+    /**
+     * O extrator e a sessão guardam na memória o que andou falhando, e depois podem recusar tudo até o app ser
+     * fechado à força. Isto joga fora endereços, extrator, conexão e sessão. No máximo uma vez a cada 30 s;
+     * devolve se vale tentar de novo (renovou agora, ou outro pedido já renovou depois de [usado]).
+     */
+    @Synchronized
+    fun renovar(usado: InnerTubeExtractor? = null): Boolean {
+        if (usado != null && usado !== extrator) return true
+        val agora = android.os.SystemClock.elapsedRealtime()
+        renovadoEm?.let { if (agora - it < 30_000) return false }
+        renovadoEm = agora
+        Yt.renovar()
+        extrator = criarExtrator()
+        guardados.clear()
+        guardadosVideo.clear()
+        return true
+    }
 
     // Só endereço direto: o Media3 toca sem precisar do protocolo SABR nem de HLS.
     private val dicas = ContentHints().withStreamCapabilities(allowHls = false, allowSabr = false, allowBoundedRange = true)
@@ -54,19 +70,28 @@ object Extrator {
             if (vence - System.currentTimeMillis() > 5 * 60_000) return s
         }
         val s = extrair(videoId) ?: error("Nenhum áudio disponível para esta música")
-        check(s.sabrBootstrap == null && s.audioUrl.isNotBlank()) { "Formato de áudio não suportado" }
         guardados[videoId] = s
         s.loudnessDb?.let { volumes[videoId] = it; CacheAudio.guardarVolume(videoId, it) }
         return s
     }
 
-    private suspend fun extrair(videoId: String): ExtractedStream? = try {
-        extrator.extract(videoId, dicas, audioQuality = qualidade).also { falhasSeguidas.set(0) }
-    } catch (e: StreamResolveException) {
-        if (falhasSeguidas.getAndIncrement() < 1) throw e
-        android.util.Log.w("Kiri", "Extrator reiniciado depois de falhas seguidas: ${e.message}")
-        extrator = criarExtrator()
-        extrator.extract(videoId, dicas, audioQuality = qualidade).also { falhasSeguidas.set(0) }
+    /** Se falhar, renova tudo ([renovar]) e tenta mais uma vez. */
+    private suspend fun extrair(videoId: String): ExtractedStream? {
+        val usado = extrator
+        val primeira = tentar(usado, videoId)
+        primeira.getOrNull()?.let { return it }
+        if (!renovar(usado)) return primeira.getOrThrow()
+        android.util.Log.w("Kiri", "Conexão renovada depois de uma falha", primeira.exceptionOrNull())
+        return tentar(extrator, videoId).getOrThrow()
+    }
+
+    /** Nulo também quando o que veio não toca: sem endereço direto. */
+    private suspend fun tentar(com: InnerTubeExtractor, videoId: String): Result<ExtractedStream?> = try {
+        Result.success(com.extract(videoId, dicas, audioQuality = qualidade)?.takeIf { it.sabrBootstrap == null && it.audioUrl.isNotBlank() })
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
     }
 
     fun esquecer(videoId: String) {
