@@ -176,6 +176,7 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.saiAba(): ExitTran
 /** Cada tela leva seu próprio fundo, para a que sai não aparecer por trás da que entra. */
 private val ROLAM_SOB_A_BARRA = setOf(
     "configuracoes", "aparencia", "reproducao", "equalizador", "letras-ajustes", "conta", "armazenamento", "privacidade", "backup", "atualizacao", "estatisticas",
+    "playlist", "descobrir",
 )
 
 private fun NavGraphBuilder.tela(rota: String, conteudo: @Composable () -> Unit) =
