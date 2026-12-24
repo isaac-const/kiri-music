@@ -40,6 +40,7 @@
 
 ### Downloads and local files
 - Download a song, or a whole playlist or album, to listen without internet. Downloads keep their cover and show in Library > Downloads with the space they use.
+- Liked songs can download by themselves (Settings > Storage, off by default): one at a time, only on a network without data charges and while Kiri is running, with a signed-in account. A download you delete is not fetched again. Unliking a song keeps its download. Tested on the emulator with a stand-in list, not with a real account.
 - A download is saved only after its size is checked, and broken or leftover files are cleaned when the app starts.
 - Library > On this device plays the music files already on the phone, after you allow access.
 
