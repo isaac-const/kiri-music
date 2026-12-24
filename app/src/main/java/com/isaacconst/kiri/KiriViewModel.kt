@@ -71,6 +71,10 @@ import com.isaacconst.kiri.letras.Tradutor
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.channels.awaitClose
 import com.isaacconst.kiri.yt.Clipes
 import com.isaacconst.kiri.yt.Yt
 import com.isaacconst.kiri.ui.Paleta
@@ -262,6 +266,14 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         // Coração da notificação e timer de dormir passam pelo serviço do tocador.
         viewModelScope.launch { Ponte.curtir.collect { id -> if (_tocador.value.atual?.id == id) curtir(id) } }
         viewModelScope.launch { _curtidas.collect { Ponte.curtidas.value = it } }
+        // "Baixar as curtidas": refaz a passada quando a opção liga, a lista muda ou o Wi-Fi volta.
+        viewModelScope.launch {
+            combine(
+                ajustes.map { it.baixarCurtidas }.distinctUntilChanged(), _biblioteca.map { it.curtidas }.distinctUntilChanged(), redeSemCobranca(),
+            ) { ligado, lista, semCobranca -> if (ligado && semCobranca) lista else emptyList() }
+                .conflate()
+                .collect { baixarCurtidas(it) }
+        }
         viewModelScope.launch {
             Ponte.timer.collect { t -> if (real || t != null) _tocador.update { it.copy(timerFimMs = t?.fimMs, timerFimDaMusica = t?.fimDaMusica == true) } }
         }
@@ -1157,6 +1169,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         if (ytm.isEmpty()) { _aviso.value = "Nada novo para baixar."; return }
         _aviso.value = if (ytm.size == 1) "Baixando ${ytm[0].titulo}" else "Baixando ${ytm.size} músicas"
         ytm.forEach { m ->
+            puladas.edit().remove(m.videoId).apply()
             viewModelScope.launch {
                 Baixador.baixar(getApplication(), m).onFailure { if (it.message != "Já está baixando") _aviso.value = "Não deu para baixar ${m.titulo}." }
             }
@@ -1166,7 +1179,37 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     /** Espaço das baixadas em MB; [chave] só força recalcular quando a lista muda. */
     fun espacoDownloadsMb(@Suppress("UNUSED_PARAMETER") chave: Int): Long = Baixador.espaco(getApplication()) / 1_048_576
 
-    fun apagarDownload(m: Musica) = viewModelScope.launch { Baixador.apagar(getApplication(), m) }
+    fun apagarDownload(m: Musica) = viewModelScope.launch {
+        // Quem apaga o download de uma curtida não quer que ele volte sozinho.
+        m.videoId?.let { v -> puladas.edit().putBoolean(v, true).apply() }
+        Baixador.apagar(getApplication(), m)
+    }
+
+    private val puladas by lazy { getApplication<Application>().getSharedPreferences("curtidas_puladas", android.content.Context.MODE_PRIVATE) }
+
+    /** Verdadeiro enquanto a rede em uso não cobra por dados. */
+    private fun redeSemCobranca() = callbackFlow {
+        val cm = getApplication<Application>().getSystemService(android.net.ConnectivityManager::class.java)
+        val ouvinte = object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: android.net.Network, networkCapabilities: android.net.NetworkCapabilities) {
+                trySend(networkCapabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED))
+            }
+            override fun onLost(network: android.net.Network) { trySend(false) }
+        }
+        cm.registerDefaultNetworkCallback(ouvinte)
+        awaitClose { cm.unregisterNetworkCallback(ouvinte) }
+    }.distinctUntilChanged()
+
+    /** Uma música de cada vez; para se a opção for desligada, a rede passar a cobrar ou falhar três vezes seguidas. */
+    private suspend fun baixarCurtidas(lista: List<Musica>) {
+        var falhas = 0
+        for (m in lista) {
+            if (!ajustes.value.baixarCurtidas || !emRedeSemCobranca()) return
+            val video = m.videoId ?: continue
+            if (puladas.contains(video) || Armazem.baixada(video) != null || m.id !in _curtidas.value) continue
+            Baixador.baixar(getApplication(), m).fold({ falhas = 0 }, { if (++falhas >= 3) return })
+        }
+    }
 
     fun carregarAparelho() = viewModelScope.launch {
         _aparelho.value = runCatching { Aparelho.musicas(getApplication()) }.getOrDefault(emptyList())
