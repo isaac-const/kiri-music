@@ -38,6 +38,9 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Explore
@@ -170,8 +173,18 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.saiAba(): ExitTran
 }
 
 /** Cada tela leva seu próprio fundo, para a que sai não aparecer por trás da que entra. */
+private val ROLAM_SOB_A_BARRA = setOf(
+    "configuracoes", "aparencia", "reproducao", "equalizador", "letras-ajustes", "conta", "armazenamento", "privacidade", "backup", "atualizacao", "estatisticas",
+)
+
 private fun NavGraphBuilder.tela(rota: String, conteudo: @Composable () -> Unit) =
-    composable(rota) { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) { conteudo() } }
+    composable(rota) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+            conteudo()
+            // Nas páginas em que o cabeçalho rola junto, o texto não passa por baixo do relógio.
+            if (rota in ROLAM_SOB_A_BARRA) Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(MaterialTheme.colorScheme.surface))
+        }
+    }
 
 private fun entraEntre(a: String?, b: String?) = destinos.any { it.rota == a } && destinos.any { it.rota == b }
 
