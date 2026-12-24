@@ -57,9 +57,12 @@ object Romaji {
         if (lidos.isEmpty() || lidos.any { it.isBlank() || temJapones(it) }) return titulo
         // "熱帯ロマンス - Nettai Romance": o nome já traz a leitura, então fica só ela.
         val leitura = soLetras(lidos.joinToString(""))
-        val jaTem = leitura.length >= 4 &&
-            trechoJapones.split(titulo).flatMap { it.split(separadores) }.any { soLetras(it).startsWith(leitura.take(4)) }
-        if (jaTem) return semJapones(titulo)
+        val resto = trechoJapones.split(titulo).flatMap { it.split(separadores) }
+        // "ファンキースパイス - FUNKY SPICE": palavra inglesa em katakana se reconhece pelas consoantes.
+        val som = consoantes(leitura)
+        val ingles = som.length >= 2 && trechos.all { t -> t.value.all { it in 'ァ'..'ヺ' || it == 'ー' || it == ' ' || it == '　' } } &&
+            resto.any { consoantes(it).startsWith(som.take(3)) }
+        if (ingles || leitura.length >= 4 && resto.any { soLetras(it).startsWith(leitura.take(4)) }) return semJapones(titulo)
         val saida = StringBuilder()
         var fim = 0
         trechos.zip(lidos).forEach { (t, lido) ->
@@ -81,6 +84,12 @@ object Romaji {
 
     /** Sem distinguir vogal longa, que cada um escreve de um jeito ("Kaiju", "Kaijuu"). */
     private fun soLetras(s: String) = s.lowercase().filter { it in 'a'..'z' }.replace("ou", "o").replace("oo", "o").replace("uu", "u")
+
+    private val sMacio = Regex("c(?=[eiy])")
+    private val repetida = Regex("(.)\\1+")
+
+    private fun consoantes(s: String) = s.lowercase().replace("ph", "f").replace("th", "s").replace("sh", "s").replace(sMacio, "s")
+        .replace('c', 'k').replace('q', 'k').replace('l', 'r').replace('v', 'b').filter { it in "bdfgjkmnprstz" }.replace(repetida, "$1")
 
     private val parVazio = Regex("\\(\\s*\\)|（\\s*）|\\[\\s*]|【\\s*】|「\\s*」|『\\s*』")
     private val sobraDepoisDoColchete = Regex("(?<=[\\])】])\\s*[-–—|/:]\\s*")

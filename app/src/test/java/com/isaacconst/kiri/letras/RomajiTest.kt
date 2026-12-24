@@ -45,6 +45,9 @@ class RomajiTest {
         assertEquals("Nettai Romance", Romaji.nome("熱帯ロマンス - Nettai Romance"))
         assertEquals("Zankyosanka", Romaji.nome("残響散歌 (Zankyosanka)"))
         assertEquals("Yoru ni Kakeru", Romaji.nome("夜に駆ける / Yoru ni Kakeru"))
+        assertEquals("FUNKY SPICE", Romaji.nome("ファンキースパイス - FUNKY SPICE"))
+        assertEquals("Idol", Romaji.nome("アイドル - Idol"))
+        assertEquals("Dry Flower", Romaji.nome("ドライフラワー - Dry Flower"))
     }
 
     @Test
