@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.ui.DeslizarParaFila
 import com.isaacconst.kiri.dados.ItemYt
 import com.isaacconst.kiri.FiltroBusca
 import com.isaacconst.kiri.dados.Clima
@@ -311,19 +312,13 @@ fun LinhaMusica(m: Musica, tocandoAgora: Boolean = false, aoSegurar: (() -> Unit
     val sel = LocalSelecao.current
     val selecionando = sel?.ativa == true
     val marcada = selecionando && sel.marcada(m)
-    ListItem(
-        headlineContent = { Text(m.titulo, maxLines = 2, overflow = TextOverflow.Ellipsis, color = if (tocandoAgora) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) },
-        supportingContent = {
-            Column {
-                Text(if (m.duracaoMs > 0) "${m.artista} · ${tempo(m.duracaoMs)}" else m.artista)
-                NumerosDaMusica(m.videoId)
-            }
-        },
-        leadingContent = {
-            Box(contentAlignment = Alignment.Center) {
-                Capa(m.copy(capaUrl = miniatura(m.capaUrl, 144)), Modifier.size(52.dp), RoundedCornerShape(12.dp))
-                if (marcada) Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = .82f)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.onPrimary)
+    DeslizarParaFila(m, ligado = !selecionando) {
+        ListItem(
+            headlineContent = { Text(m.titulo, maxLines = 2, overflow = TextOverflow.Ellipsis, color = if (tocandoAgora) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) },
+            supportingContent = {
+                Column {
+                    Text(if (m.duracaoMs > 0) "${m.artista} · ${tempo(m.duracaoMs)}" else m.artista)
+                    NumerosDaMusica(m.videoId)
                 }
             }
         },

@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.ui
 
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
@@ -69,6 +70,7 @@ import androidx.compose.ui.semantics.Role
 /** O que dá para fazer com uma música, aberto ao segurar uma linha ou pelo player. */
 class AcoesMusica(
     val tocarDepois: (List<Musica>) -> Unit,
+    val porNaFila: (List<Musica>) -> Unit,
     val radio: (Musica) -> Unit,
     val baixar: (List<Musica>) -> Unit,
     val apagarDownload: (Musica) -> Unit,
@@ -115,6 +117,7 @@ fun MenuMusica(
                 if (canvas) Icons.Rounded.VideocamOff else Icons.Rounded.Videocam, if (canvas) "Desligar o canvas" else "Ligar o canvas",
             ) { aoCanvas(!canvas); aoFechar() }
             Opcao(Icons.AutoMirrored.Rounded.QueueMusic, "Tocar depois da atual") { acoes.tocarDepois(listOf(m)); aoFechar() }
+            Opcao(Icons.AutoMirrored.Rounded.PlaylistPlay, "Adicionar ao fim da fila") { acoes.porNaFila(listOf(m)); aoFechar() }
             if (m.videoId != null) Opcao(Icons.Rounded.Sensors, "Tocar o rádio da música") { acoes.radio(m); aoFechar() }
             if (m.tocavel) Opcao(Icons.Rounded.AllInclusive, "Jukebox infinito") { aoFechar(); acoes.jukebox(m) }
             Opcao(Icons.AutoMirrored.Rounded.PlaylistAdd, "Adicionar a uma playlist") { aoFechar(); acoes.escolherPlaylist(listOf(m)) }

@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.ui.telas
 
+import com.isaacconst.kiri.ui.DeslizarParaFila
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -122,16 +123,18 @@ fun TelaHistorico(
                 }
                 itemsIndexed(lista, key = { _, a -> "${a.musica.id}@${a.em}" }) { i, a ->
                     val m = a.musica
-                    ListItem(
-                        headlineContent = {
-                            Text(m.titulo, color = if (m.id == atualId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-                        },
-                        supportingContent = { Column { Text("${m.artista} · ${hora.format(Date(a.em))}"); NumerosDaMusica(m.videoId) } },
-                        leadingContent = { Capa(m, Modifier.size(52.dp), RoundedCornerShape(12.dp)) },
-                        trailingContent = { IconButton(onClick = { aoRemover(a) }) { Icon(Icons.Rounded.Close, "Tirar ${m.titulo} do histórico") } },
-                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-                        modifier = Modifier.segurarOuTocar({ aoSegurar(m) }) { aoTocar(lista.map { it.musica }.distinctBy { it.id }, lista.map { it.musica }.distinctBy { it.id }.indexOfFirst { it.id == m.id }.coerceAtLeast(0)) },
-                    )
+                    DeslizarParaFila(m) {
+                        ListItem(
+                            headlineContent = {
+                                Text(m.titulo, color = if (m.id == atualId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                            },
+                            supportingContent = { Column { Text("${m.artista} · ${hora.format(Date(a.em))}"); NumerosDaMusica(m.videoId) } },
+                            leadingContent = { Capa(m, Modifier.size(52.dp), RoundedCornerShape(12.dp)) },
+                            trailingContent = { IconButton(onClick = { aoRemover(a) }) { Icon(Icons.Rounded.Close, "Tirar ${m.titulo} do histórico") } },
+                            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+                            modifier = Modifier.segurarOuTocar({ aoSegurar(m) }) { aoTocar(lista.map { it.musica }.distinctBy { it.id }, lista.map { it.musica }.distinctBy { it.id }.indexOfFirst { it.id == m.id }.coerceAtLeast(0)) },
+                        )
+                    }
                 }
             }
         }
@@ -185,18 +188,20 @@ fun TelaEstatisticas(historico: List<Audicao>, rodape: PaddingValues, aoVoltar: 
         }
         item { Secao("Mais ouvidas") }
         itemsIndexed(musicas, key = { _, t -> "m-" + t.first.id }) { i, (m, vezes, ms) ->
-            ListItem(
-                headlineContent = { Text(m.titulo) },
-                supportingContent = { Column { Text("${m.artista} · ${if (vezes == 1) "1 vez" else "$vezes vezes"} · ${duracaoLonga(ms)}"); NumerosDaMusica(m.videoId) } },
-                leadingContent = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("${i + 1}", Modifier.padding(end = 10.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                        Capa(m, Modifier.size(48.dp), RoundedCornerShape(12.dp))
-                    }
-                },
-                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.segurarOuTocar(null) { aoTocar(musicas.map { it.first }, i) },
-            )
+            DeslizarParaFila(m) {
+                ListItem(
+                    headlineContent = { Text(m.titulo) },
+                    supportingContent = { Column { Text("${m.artista} · ${if (vezes == 1) "1 vez" else "$vezes vezes"} · ${duracaoLonga(ms)}"); NumerosDaMusica(m.videoId) } },
+                    leadingContent = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("${i + 1}", Modifier.padding(end = 10.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                            Capa(m, Modifier.size(48.dp), RoundedCornerShape(12.dp))
+                        }
+                    },
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+                    modifier = Modifier.segurarOuTocar(null) { aoTocar(musicas.map { it.first }, i) },
+                )
+            }
         }
         item { Secao("Artistas") }
         itemsIndexed(artistas, key = { _, t -> "a-" + t.first }) { i, (nome, vezes, m) ->

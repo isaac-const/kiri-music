@@ -1518,7 +1518,36 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         if (novas.isEmpty()) return
         val e = _tocador.value
         if (e.fila.isEmpty() || !real) { tocar(novas, 0, "Selecionadas"); return }
-        val pos = (e.indice + 1).coerceAtMost(e.fila.size)
+        postasNaFila += novas.map { it.id }
+        inserirNaFila((e.indice + 1).coerceAtMost(e.fila.size), novas)
+        _aviso.value = if (novas.size == 1) "Vai tocar depois desta." else "${novas.size} músicas vão tocar depois desta."
+    }
+
+    /** Músicas que a pessoa pôs na fila nesta sessão: num rádio, as próximas entram depois delas. */
+    private val postasNaFila = HashSet<String>()
+
+    /**
+     * No fim das músicas escolhidas: antes das que o Kiri pôs sozinho para a música não parar.
+     * Numa fila sem elas (álbum, playlist), no fim de tudo.
+     */
+    fun adicionarAFila(ms: List<Musica>) {
+        val novas = ms.filter { it.tocavel }.distinctBy { it.id }
+        if (novas.isEmpty()) return
+        val e = _tocador.value
+        if (e.fila.isEmpty() || !real) { tocar(novas, 0, "Selecionadas"); return }
+        val proxima = (e.indice + 1).coerceAtMost(e.fila.size)
+        val pos = if (e.origem.startsWith("Rádio")) {
+            var i = proxima
+            while (i < e.fila.size && e.fila[i].id in postasNaFila) i++
+            i
+        } else e.fila.indices.firstOrNull { it > e.indice && e.fila[it].id in e.automaticas } ?: e.fila.size
+        postasNaFila += novas.map { it.id }
+        inserirNaFila(pos, novas)
+        _aviso.value = if (novas.size == 1) "Adicionada à fila." else "${novas.size} músicas adicionadas à fila."
+    }
+
+    private fun inserirNaFila(pos: Int, novas: List<Musica>) {
+        val e = _tocador.value
         val c = controle
         if (filaNoTocador() && c != null) { c.addMediaItems(pos.coerceAtMost(c.mediaItemCount), novas.map { it.paraItem() }); espelharFila(e.fila + novas) }
         else _tocador.update { t -> t.copy(fila = t.fila.toMutableList().apply { addAll(pos, novas) }) }
