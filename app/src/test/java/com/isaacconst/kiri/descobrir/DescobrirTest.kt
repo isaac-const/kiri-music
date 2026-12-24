@@ -2,6 +2,7 @@ package com.isaacconst.kiri.descobrir
 
 import com.isaacconst.kiri.dados.Armazem
 import com.isaacconst.kiri.dados.Musica
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -65,5 +66,15 @@ class DescobrirTest {
     fun poucoHistoricoNaoBastaParaSugerir() {
         assertFalse(Gosto(listOf(a(m("1", "A"), 1)), emptyList(), agora).suficiente)
         assertTrue(Gosto((1..5).map { a(m("$it", "A"), it) }, emptyList(), agora).suficiente)
+    }
+
+    @Test
+    fun umSucessoTiraOArtistaDosMenosConhecidos() = runBlocking {
+        val views = mapOf("1" to 300_000L, "2" to 40_700_000L, "3" to 90_000L)
+        val musicas = listOf(m("1", "A"), m("2", "A"), m("3", "A"))
+        assertNull(Descobrir.poucoTocadas(musicas, views::get))
+        // Sem o sucesso ele entra, e a música sem número fica de fora.
+        assertEquals(listOf("1", "3"), Descobrir.poucoTocadas(listOf(m("1", "A"), m("3", "A"), m("4", "A")), views::get)?.map { it.id })
+        assertNull(Descobrir.poucoTocadas(listOf(m("4", "A")), views::get))
     }
 }

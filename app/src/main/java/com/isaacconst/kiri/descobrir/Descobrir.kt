@@ -7,6 +7,7 @@ import com.isaacconst.kiri.dados.Musica
 import com.isaacconst.kiri.dados.PaginaArtista
 import com.isaacconst.kiri.dados.TipoItem
 import com.isaacconst.kiri.letras.Lrc
+import com.isaacconst.kiri.yt.Estatisticas
 import com.isaacconst.kiri.yt.Yt
 import com.metrolist.innertubex.pages.SearchFilter
 import kotlin.math.pow
@@ -139,26 +140,71 @@ object Descobrir {
 
     private fun capitalizar(s: String) = s.split(' ').joinToString(" ") { p -> p.replaceFirstChar { it.uppercase() } }
 
+    /** Basta uma das mais tocadas passar disto para o artista não ser "pouco conhecido". */
+    const val TETO_VIEWS = 5_000_000L
+    /** Acima disto de público nem vale a pena olhar as views. */
+    private const val TETO_PUBLICO = 500_000L
+
+    private class Aberto(val nome: String, val pagina: PaginaArtista, val publico: Long?)
+
     /**
-     * Parte de alguns favoritos, lê "os fãs também podem gostar de..." da página de cada um e fica com os
-     * artistas que a pessoa não conhece. Em [pequenos], só os de pouco público (até 1 milhão, ou 5 milhões
-     * se faltar). Devolve as músicas mais tocadas de cada um, intercaladas.
+     * As músicas de um artista pequeno, ou null quando ele não é: uma acima de [teto] já o deixa de fora.
+     * As sem número não entram, porque podem ser justamente o sucesso.
+     */
+    suspend fun poucoTocadas(musicas: List<Musica>, views: suspend (String) -> Long?, teto: Long = TETO_VIEWS): List<Musica>? {
+        val dentro = ArrayList<Musica>()
+        for (m in musicas) {
+            val n = views(m.videoId ?: continue) ?: continue
+            if (n > teto) return null
+            dentro.add(m)
+        }
+        return dentro.takeIf { it.isNotEmpty() }
+    }
+
+    /** Quem está em "os fãs também podem gostar de..." dessas páginas, fora os conhecidos e os já vistos. */
+    private fun parecidos(paginas: List<PaginaArtista>, gosto: Gosto, vistos: MutableSet<String>, random: Random): List<ItemYt> =
+        paginas.flatMap { p -> p.secoes.filter { s -> s.itens.isNotEmpty() && s.itens.all { it.tipo == TipoItem.Artista } }.flatMap { it.itens } }
+            .filter { it.titulo.lowercase() !in gosto.conhecidos && vistos.add(it.id) }.shuffled(random).take(16)
+
+    private suspend fun abrir(candidatos: List<ItemYt>): List<Aberto> = coroutineScope {
+        candidatos.map { c -> async { runCatching { Yt.artista(c.id) }.getOrNull()?.let { Aberto(c.titulo, it, audiencia(it.detalhe ?: c.subtitulo)) } } }.awaitAll().filterNotNull()
+    }
+
+    /**
+     * Parte de alguns favoritos, lê os parecidos na página de cada um e fica com os artistas que a pessoa não
+     * conhece. Em [pequenos], só quem não tem música acima de [TETO_VIEWS]; faltando gente, olha também os
+     * parecidos dos menores. Devolve as músicas mais tocadas de cada um, intercaladas.
      */
     private suspend fun artistasNovos(gosto: Gosto, artistas: Int, porArtista: Int, pequenos: Boolean, random: Random): Mix = coroutineScope {
         val favoritos = gosto.favoritos(8).shuffled(random).take(4)
         val paginas = favoritos.map { nome -> async { idDoArtista(gosto, nome)?.let { runCatching { Yt.artista(it) }.getOrNull() } } }.awaitAll()
-        val candidatos = paginas.filterNotNull().flatMap { p -> p.secoes.filter { s -> s.itens.isNotEmpty() && s.itens.all { it.tipo == TipoItem.Artista } }.flatMap { it.itens } }
-            .distinctBy { it.id }.filter { it.titulo.lowercase() !in gosto.conhecidos }.shuffled(random).take(16)
+        val vistos = HashSet<String>()
+        val candidatos = parecidos(paginas.filterNotNull(), gosto, vistos, random)
         if (candidatos.isEmpty()) return@coroutineScope Mix(emptyList(), aviso = "Não achei artistas novos agora. Tente de novo daqui a pouco.")
-        val detalhes = candidatos.map { c -> async { c to runCatching { Yt.artista(c.id) }.getOrNull() } }.awaitAll().filter { it.second != null }
-            .map { (c, p) -> Triple(c, p!!, audiencia(p.detalhe ?: c.subtitulo)) }
-        val escolhidos = if (!pequenos) detalhes else {
-            val ate1 = detalhes.filter { (_, _, a) -> a != null && a <= 1_000_000 }
-            if (ate1.size >= 3) ate1 else detalhes.filter { (_, _, a) -> a != null && a <= 5_000_000 }
-        }.take(artistas)
-        if (escolhidos.isEmpty()) return@coroutineScope Mix(emptyList(), aviso = if (pequenos) "Não achei artistas pequenos agora. Tente de novo ou use Artistas novos." else "Não achei artistas novos agora.")
-        val musicas = escolhidos.map { (_, p, _) -> musicasDe(p).filter { it.id !in gosto.ouvidas }.take(porArtista) }
-        Mix(intercalar(musicas), escolhidos.map { (c, _, _) -> c.titulo })
+        val abertos = abrir(candidatos)
+        val achados = ArrayList<Pair<String, List<Musica>>>()
+        fun guardar(nome: String, musicas: List<Musica>?) {
+            val novas = musicas.orEmpty().filter { it.id !in gosto.ouvidas }.take(porArtista)
+            if (novas.isNotEmpty() && achados.size < artistas) achados.add(nome to novas)
+        }
+        if (!pequenos) abertos.forEach { guardar(it.nome, musicasDe(it.pagina)) }
+        else {
+            suspend fun peneirar(lista: List<Aberto>) {
+                // Os menores primeiro, e de três em três para parar assim que houver gente bastante.
+                for (grupo in lista.filter { (it.publico ?: 0L) <= TETO_PUBLICO }.sortedBy { it.publico }.chunked(3)) {
+                    if (achados.size >= artistas) return
+                    grupo.map { a -> async { a.nome to poucoTocadas(musicasDe(a.pagina), { Estatisticas.buscar(it)?.visualizacoes }) } }
+                        .awaitAll().forEach { (nome, m) -> guardar(nome, m) }
+                }
+            }
+            peneirar(abertos)
+            if (achados.size < artistas) {
+                val menores = abertos.sortedBy { it.publico ?: Long.MAX_VALUE }.take(6).map { it.pagina }
+                peneirar(abrir(parecidos(menores, gosto, vistos, random)))
+            }
+        }
+        if (achados.isEmpty()) return@coroutineScope Mix(emptyList(), aviso = if (pequenos) "Não achei artistas pequenos agora. Tente de novo ou use Artistas novos." else "Não achei artistas novos agora.")
+        Mix(intercalar(achados.map { it.second }), achados.map { it.first })
     }
 
     private fun musicasDe(p: PaginaArtista): List<Musica> =

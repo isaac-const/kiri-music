@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+- Discover, lesser-known artists: it brought popular songs. An artist now only enters if none of their top songs passes 5 million views.
+- Discover, new artists and surprise: it used every artist found instead of the intended few, so the list was too long and tilted to them.
+
 ## [0.14.0] - 2026-12-24
 
 ### Added
