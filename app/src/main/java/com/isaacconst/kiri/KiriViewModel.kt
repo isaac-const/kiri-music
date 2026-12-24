@@ -1,5 +1,6 @@
 package com.isaacconst.kiri
 
+import kotlinx.coroutines.CompletableDeferred
 import android.app.Application
 import android.content.ComponentName
 import android.graphics.BitmapFactory
@@ -239,6 +240,9 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     /** Visualizações, curtidas e ano das músicas que já tocaram nesta sessão (pela música, não pelo vídeo). */
     private val estatTentadas = HashMap<String, Long>()
 
+    /** Completa quando o que está guardado no aparelho já foi lido (e a fila antiga, retomada). */
+    private val pronto = CompletableDeferred<Unit>()
+
     private val real get() = _tocador.value.atual?.tocavel == true
 
     init {
@@ -253,6 +257,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
             Yt.iniciar(app)
             carregarInicio()
             if (Yt.conta.value != null) carregarBiblioteca()
+            pronto.complete(Unit)
         }
         // Ligar ou desligar "Esconder músicas explícitas" refaz o Início e a biblioteca já com a nova regra.
         viewModelScope.launch {
@@ -1343,6 +1348,24 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
             Armazem.importar(o.optJSONObject("dados") ?: org.json.JSONObject()).also { mostrarCurtidasDoAparelho() }
         }.onSuccess { n -> _aviso.value = "Backup restaurado" + if (n > 0) ": $n playlists." else "." }
             .onFailure { _aviso.value = "Este arquivo não é um backup do Kiri." }
+    }
+
+    // ---------- Atalhos do ícone do app ----------
+
+    private val _pedidoBusca = MutableStateFlow(false)
+    val pedidoBusca = _pedidoBusca.asStateFlow()
+    fun pedirBusca() { _pedidoBusca.value = true }
+    fun buscaAtendida() { _pedidoBusca.value = false }
+
+    fun tocarCurtidas() = viewModelScope.launch {
+        pronto.await()
+        // Com conta, as curtidas vêm da internet; e o tocador leva um instante para abrir.
+        withTimeoutOrNull(10_000) {
+            _biblioteca.first { !it.carregando }
+            while (controle == null) delay(100)
+        }
+        val lista = _biblioteca.value.curtidas
+        if (lista.isEmpty()) _aviso.value = "Nenhuma música curtida ainda." else tocar(lista.shuffled(), 0, "Gostei")
     }
 
     // ---------- Links abertos de fora (YouTube e YouTube Music) ----------

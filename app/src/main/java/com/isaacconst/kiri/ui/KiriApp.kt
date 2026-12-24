@@ -1,5 +1,6 @@
 package com.isaacconst.kiri.ui
 
+import kotlinx.coroutines.flow.first
 import com.isaacconst.kiri.dados.EstiloMini
 import androidx.compose.ui.unit.Dp
 import android.app.Activity
@@ -280,6 +281,15 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
         popUpTo(nav.graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
+    }
+    // Atalho "Buscar" do ícone do app.
+    val pedidoBusca by vm.pedidoBusca.collectAsStateWithLifecycle()
+    LaunchedEffect(pedidoBusca) {
+        if (!pedidoBusca) return@LaunchedEffect
+        nav.currentBackStackEntryFlow.first()
+        playerAberto = false; letraAberta = false; focarBusca = true
+        irPara("explorar")
+        vm.buscaAtendida()
     }
     fun abrirItem(i: ItemYt) = when (i.tipo) {
         TipoItem.Musica -> i.musica?.let(vm::tocarRadio) ?: Unit
