@@ -19,7 +19,6 @@ import android.view.View
 import android.widget.RemoteViews
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
-import com.isaacconst.kiri.meme.ManoelGomes
 import coil3.request.allowHardware
 import coil3.toBitmap
 import com.isaacconst.kiri.MainActivity
@@ -205,7 +204,7 @@ object WidgetTocador {
 
     /** Capa quadrada com cantos arredondados, pequena o bastante para caber no limite de imagem do widget. */
     private suspend fun baixarCapa(ctx: Context, url: String): Bitmap? = runCatching {
-        val pedido = ImageRequest.Builder(ctx).data(ManoelGomes.foto(url) ?: url).size(LADO).allowHardware(false).build()
+        val pedido = ImageRequest.Builder(ctx).data(url).size(LADO).allowHardware(false).build()
         val origem = SingletonImageLoader.get(ctx).execute(pedido).image?.toBitmap() ?: return@runCatching null
         val lado = minOf(origem.width, origem.height)
         val saida = Bitmap.createBitmap(LADO, LADO, Bitmap.Config.ARGB_8888)

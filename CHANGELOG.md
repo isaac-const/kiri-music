@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-25
+
 ### Added
 - A new version opens a prompt with Download and install or Later.
 - Japanese song names are shown in romaji, with the original under it in the player. There is a switch in the lyrics and romaji settings.
@@ -23,6 +25,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Lyrics disappeared when the same song was played again.
 - Lyrics were not found for video titles with tags, quotes or the artist name in them.
 - NetEase and KuGou could show the lyrics of another song with a similar length.
+
+### Removed
+- The temporary meme mode.
 
 ## [0.15.0] - 2026-12-24
 

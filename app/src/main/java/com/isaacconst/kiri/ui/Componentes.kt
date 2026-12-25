@@ -89,7 +89,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import com.isaacconst.kiri.dados.Musica
 import kotlinx.coroutines.delay
 import coil3.compose.AsyncImage
-import com.isaacconst.kiri.meme.ManoelGomes
 import androidx.compose.material.icons.rounded.MusicNote
 import kotlin.math.PI
 import kotlin.math.floor
@@ -107,7 +106,6 @@ fun FormatoCapa.forma(): Shape = when (this) {
 
 @Composable
 fun Capa(@DrawableRes capa: Int, modifier: Modifier = Modifier, forma: Shape = RoundedCornerShape(16.dp)) {
-    ManoelGomes.foto(capa)?.let { return Capa(it, 0, modifier, forma) }
     Image(
         painter = painterResource(capa), contentDescription = null, contentScale = ContentScale.Crop,
         modifier = modifier.clip(forma),
@@ -125,8 +123,6 @@ fun miniatura(url: String?, px: Int): String? = url?.let {
 /** Capa vinda da internet ou, sem endereço, a imagem local [reserva] (ou um fundo com ícone). */
 @Composable
 fun Capa(url: String?, @DrawableRes reserva: Int, modifier: Modifier = Modifier, forma: Shape = RoundedCornerShape(16.dp)) {
-    @Suppress("NAME_SHADOWING")
-    val url = ManoelGomes.foto(url ?: reserva) ?: url
     when {
         // O ícone fica por baixo: aparece quando a imagem falha (arquivo do aparelho sem capa, sem internet).
         url != null -> Box(modifier.clip(forma).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {

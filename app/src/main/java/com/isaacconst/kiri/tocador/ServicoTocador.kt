@@ -235,7 +235,6 @@ class ServicoTocador : MediaLibraryService() {
             }
         })
             .setSessionActivity(abrirApp)
-            .setBitmapLoader(CapaDaNotificacao(this))
             .setMediaButtonPreferences(listOf(botaoCurtir(player)))
             .build()
         val ouvinteNovo = object : Player.Listener {

@@ -22,7 +22,6 @@ import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
-import com.isaacconst.kiri.meme.ManoelGomes
 import com.isaacconst.kiri.dados.Ajustes
 import com.isaacconst.kiri.descobrir.Descobrir
 import com.isaacconst.kiri.descobrir.FiltroDescoberta
@@ -293,7 +292,6 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         }
         // O que veio do YouTube Music no idioma antigo é pedido de novo.
         Textos.aoMudar { viewModelScope.launch { _climas.value = emptyList(); carregarClimas(); carregarInicio() } }
-        viewModelScope.launch { ajustes.map { it.capasManoel }.distinctUntilChanged().collect { ManoelGomes.ajustar(getApplication(), it) } }
         viewModelScope.launch {
             // Romaji e tradução seguem os ajustes: ao mudar, refaz a letra da música atual.
             ajustes.map { Triple(it.origemRomaji, it.traducao, it.idioma) }.distinctUntilChanged().drop(1).collect { reaplicarLetra() }

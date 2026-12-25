@@ -164,8 +164,6 @@ data class Ajustes(
     val corPropria: Int = 0xFF7E57C2.toInt(),
     val botoesPlayer: BotoesPlayer = BotoesPlayer.Juntos,
     val linhaProgresso: LinhaProgresso = LinhaProgresso.Onda,
-    /** Modo de brincadeira: todas as capas viram fotos do Manoel Gomes. */
-    val capasManoel: Boolean = false,
     val idioma: Idioma = Idioma.Sistema,
 )
 
@@ -215,7 +213,6 @@ class RepositorioAjustes(private val contexto: Context) {
         val corPropria = intPreferencesKey("cor_propria")
         val botoesPlayer = stringPreferencesKey("botoes_player")
         val linhaProgresso = stringPreferencesKey("linha_progresso")
-        val capasManoel = booleanPreferencesKey("capas_manoel")
         val idioma = stringPreferencesKey("idioma")
     }
 
@@ -267,7 +264,6 @@ class RepositorioAjustes(private val contexto: Context) {
             corPropria = p[K.corPropria] ?: d.corPropria,
             botoesPlayer = p.enum(K.botoesPlayer, d.botoesPlayer),
             linhaProgresso = p.enum(K.linhaProgresso, d.linhaProgresso),
-            capasManoel = p[K.capasManoel] ?: d.capasManoel,
             idioma = p.enum(K.idioma, d.idioma),
         )
     }.onEach { Textos.escolher(it.idioma); Romaji.nosNomes = it.nomesRomaji }
@@ -314,7 +310,6 @@ class RepositorioAjustes(private val contexto: Context) {
             p[K.corPropria] = novo.corPropria
             p[K.botoesPlayer] = novo.botoesPlayer.name
             p[K.linhaProgresso] = novo.linhaProgresso.name
-            p[K.capasManoel] = novo.capasManoel
             p[K.idioma] = novo.idioma.name
             p[K.fonteLetra] = novo.fonteLetra.name
             p[K.origemRomaji] = novo.origemRomaji.name
