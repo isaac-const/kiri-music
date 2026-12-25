@@ -1,6 +1,15 @@
 package com.isaacconst.kiri.yt
 
 import androidx.compose.runtime.mutableStateMapOf
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.add
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CoroutineScope
+import java.io.File
+import android.content.Context
 import com.isaacconst.kiri.idioma.Textos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
@@ -46,6 +55,53 @@ object Estatisticas {
     /** Observável pela tela: cada linha de música lê o seu número daqui e se redesenha quando ele chega. */
     val vistas = mutableStateMapOf<String, EstatVideo>()
     private val semNumeros = ConcurrentHashMap.newKeySet<String>()
+    /** Quando cada número foi lido: passado um dia, é pedido de novo, mas o antigo segue na tela. */
+    private val lidos = ConcurrentHashMap<String, Long>()
+    private const val VALIDADE = 24 * 60 * 60 * 1000L
+    private var arquivo: File? = null
+    private val escopo = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var gravacao: Job? = null
+
+    /** Os números da última vez aparecem na hora, mesmo sem internet ou com o YouTube recusando pedidos. */
+    fun iniciar(context: Context) {
+        val f = File(context.applicationContext.filesDir, "numeros.json")
+        arquivo = f
+        escopo.launch {
+            val salvos = runCatching { deTexto(f.readText()) }.getOrNull() ?: return@launch
+            salvos.forEach { (id, n) -> if (vistas.putIfAbsent(id, n.first) == null) lidos[id] = n.second }
+        }
+    }
+
+    /** O YouTube recusou há pouco: vale tentar de novo mais tarde. */
+    val emPausa: Boolean get() = pausa.ativa
+
+    private fun emDia(videoId: String) = System.currentTimeMillis() - (lidos[videoId] ?: 0L) < VALIDADE
+
+    /** Junta as mudanças de uns segundos numa gravação só. */
+    @Synchronized
+    private fun gravarDepois() {
+        if (gravacao?.isActive == true) return
+        gravacao = escopo.launch {
+            delay(3_000)
+            val f = arquivo ?: return@launch
+            runCatching {
+                val tmp = File(f.path + ".tmp")
+                tmp.writeText(paraTexto(HashMap(lidos).entries.mapNotNull { (id, em) -> vistas[id]?.let { id to (it to em) } }.toMap()))
+                tmp.renameTo(f)
+            }.onFailure { android.util.Log.w("KiriYt", "estatísticas: não gravou", it) }
+        }
+    }
+
+    internal fun paraTexto(numeros: Map<String, Pair<EstatVideo, Long>>): String = buildJsonObject {
+        numeros.forEach { (id, n) -> put(id, buildJsonArray { add(JsonPrimitive(n.first.visualizacoes)); add(JsonPrimitive(n.first.curtidas)); add(JsonPrimitive(n.second)) }) }
+    }.toString()
+
+    internal fun deTexto(texto: String): Map<String, Pair<EstatVideo, Long>> = (json.parseToJsonElement(texto) as JsonObject).mapNotNull { (id, v) ->
+        val a = v as? JsonArray ?: return@mapNotNull null
+        fun numeroEm(i: Int) = (a.getOrNull(i) as? JsonPrimitive)?.content?.toLongOrNull()
+        val em = numeroEm(2) ?: return@mapNotNull null
+        id to (EstatVideo(numeroEm(0), numeroEm(1)) to em)
+    }.toMap()
     /** Uma lista na tela pede várias músicas de uma vez; no máximo 3 pedidos andam juntos. */
     private val vaga = Semaphore(3)
 
@@ -58,19 +114,23 @@ object Estatisticas {
     private val json = Json { ignoreUnknownKeys = true }
 
     suspend fun buscar(videoId: String): EstatVideo? {
-        vistas[videoId]?.let { return it }
-        if (videoId in semNumeros) return null
+        vistas[videoId]?.takeIf { emDia(videoId) }?.let { return it }
+        if (videoId in semNumeros) return vistas[videoId]
         return vaga.withPermit {
-            vistas[videoId] ?: if (pausa.ativa) null else withContext(Dispatchers.IO) {
+            val antes = vistas[videoId]
+            if (antes != null && emDia(videoId) || pausa.ativa) antes else withContext(Dispatchers.IO) {
                 // Falha de rede não marca a música: a próxima vez que ela aparecer tenta de novo.
-                val texto = runCatching { pedir(videoId) }.onFailure { android.util.Log.w("KiriYt", "estatísticas: pedido falhou", it) }.getOrNull() ?: return@withContext null
+                val texto = runCatching { pedir(videoId) }.onFailure { android.util.Log.w("KiriYt", "estatísticas: pedido falhou", it) }.getOrNull() ?: return@withContext antes
                 val e = ler(texto)
                 if (e == null) { android.util.Log.w("KiriYt", "estatísticas: página sem números (${texto.length} caracteres)"); semNumeros.add(videoId) }
                 else {
-                    if (vistas.size > 1_500) vistas.clear()
+                    // Cheio, saem os que foram lidos há mais tempo.
+                    if (vistas.size > 1_500) lidos.entries.sortedBy { it.value }.take(300).map { it.key }.forEach { vistas.remove(it); lidos.remove(it) }
                     vistas[videoId] = e
+                    lidos[videoId] = System.currentTimeMillis()
+                    gravarDepois()
                 }
-                e
+                e ?: antes
             }
         }
     }

@@ -143,9 +143,11 @@ fun TelaInicio(
             }
             item { Spacer(Modifier.height(16.dp)) }
         } else {
+            // Com o que mostrar, o carregamento é só a barra fina; o mascote fica para a tela vazia.
+            if (yt.carregando && recentes.isNotEmpty()) item(key = "carregando") { LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) }
             if (recentes.isNotEmpty()) item(key = "recentes") { SecaoYtView(secaoRecentes, aoAbrirItem) }
             when {
-                yt.carregando -> item(key = "carregando") { Esperando() }
+                yt.carregando -> if (recentes.isEmpty()) item(key = "carregando") { Esperando() }
                 yt.erro -> item(key = "erro") {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         Vazio(tr("Sem conexão com o YouTube Music"), tr("Confira a internet e tente de novo."), humorDoErro())

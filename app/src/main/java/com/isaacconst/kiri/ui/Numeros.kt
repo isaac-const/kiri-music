@@ -36,7 +36,12 @@ fun NumerosDaMusica(videoId: String?, modifier: Modifier = Modifier, tamanho: Te
     if (videoId == null) return
     val e = Estatisticas.vistas[videoId]
     // A espera evita pedir números de linhas que só passaram numa rolagem rápida.
-    LaunchedEffect(videoId) { delay(350); Estatisticas.buscar(videoId) }
+    LaunchedEffect(videoId) {
+        delay(350)
+        Estatisticas.buscar(videoId)
+        // Se o YouTube recusou agora há pouco, a linha que continua na tela tenta de novo depois.
+        while (Estatisticas.emPausa && Estatisticas.vistas[videoId] == null) { delay(60_000); Estatisticas.buscar(videoId) }
+    }
     val alto = with(LocalDensity.current) { (tamanho.value * 1.5f).sp.toDp() }
     val falado = listOfNotNull(e?.visualizacoes?.let { tr("{0} visualizações", EstatVideo.curto(it)) }, e?.curtidas?.let { tr("{0} curtidas", EstatVideo.curto(it)) }).joinToString(", ")
     Row(

@@ -253,6 +253,39 @@ object Armazem {
         }.orEmpty(),
     )
 
+    /** O último Início do YouTube Music: abre na hora, e o novo entra quando chegar. Só vale no mesmo idioma. */
+    fun inicioSalvo(idioma: String): PaginaInicio? = runCatching {
+        val o = JSONObject(File(pasta, "inicio.json").readText())
+        if (o.getString("idioma") != idioma) return null
+        fun <T> JSONArray.cada(ler: (JSONObject) -> T) = (0 until length()).map { ler(getJSONObject(it)) }
+        fun JSONObject.texto(chave: String) = if (has(chave)) getString(chave) else null
+        PaginaInicio(
+            o.getJSONArray("chips").cada { ChipYt(it.getString("titulo"), it.texto("params")) },
+            o.getJSONArray("secoes").cada { s ->
+                SecaoYt(s.getString("titulo"), s.getJSONArray("itens").cada { i ->
+                    ItemYt(TipoItem.valueOf(i.getString("tipo")), i.getString("id"), i.getString("titulo"), i.optString("subtitulo"), i.texto("capaUrl"), i.optJSONObject("musica")?.let(::paraMusica))
+                }, s.texto("maisId"))
+            },
+        )
+    }.getOrNull()
+
+    suspend fun salvarInicio(p: PaginaInicio, idioma: String) = withContext(Dispatchers.IO) {
+        val o = JSONObject().put("idioma", idioma)
+            .put("chips", JSONArray(p.chips.map { JSONObject().put("titulo", it.titulo).put("params", it.params) }))
+            .put("secoes", JSONArray(p.secoes.map { s ->
+                JSONObject().put("titulo", s.titulo).put("maisId", s.maisId).put("itens", JSONArray(s.itens.map { i ->
+                    JSONObject().put("tipo", i.tipo.name).put("id", i.id).put("titulo", i.titulo).put("subtitulo", i.subtitulo)
+                        .put("capaUrl", i.capaUrl).put("musica", i.musica?.let(::paraJson))
+                }))
+            }))
+        val tmp = File(pasta, "inicio.json.tmp")
+        tmp.writeText(o.toString())
+        tmp.renameTo(File(pasta, "inicio.json"))
+    }
+
+    /** Ao sair da conta, o Início dela não fica para trás. */
+    fun apagarInicio() { File(pasta, "inicio.json").delete() }
+
     private fun musicas(a: JSONArray) = (0 until a.length()).map { paraMusica(a.getJSONObject(it)) }
 
     private fun <T> ler(nome: String, ler: (JSONObject) -> T): List<T> = runCatching {

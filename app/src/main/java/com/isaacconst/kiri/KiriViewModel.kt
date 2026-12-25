@@ -81,6 +81,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.channels.awaitClose
 import com.isaacconst.kiri.yt.Clipes
+import com.isaacconst.kiri.yt.Estatisticas
 import com.isaacconst.kiri.yt.Yt
 import com.isaacconst.kiri.ui.Paleta
 import com.materialkolor.ktx.themeColors
@@ -224,7 +225,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     val biblioteca = _biblioteca.asStateFlow()
     private val _playlist = MutableStateFlow<PlaylistAberta?>(null)
     val playlist = _playlist.asStateFlow()
-    private val _inicio = MutableStateFlow(EstadoInicio())
+    private val _inicio = MutableStateFlow(EstadoInicio(carregando = true))
     val inicio = _inicio.asStateFlow()
     private val _artista = MutableStateFlow<EstadoArtista?>(null)
     val artista = _artista.asStateFlow()
@@ -255,9 +256,13 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         CacheLetras.iniciar(app)
+        Estatisticas.iniciar(app)
         Atualizador.iniciar(app)
         viewModelScope.launch {
             Armazem.iniciar(app)
+            // Lê o idioma dos ajustes antes de escolher o Início guardado.
+            repo.ajustes.first()
+            Armazem.inicioSalvo(Textos.atual)?.let { p -> _inicio.update { it.copy(pagina = p) } }
             Yt.esconderExplicitas = repo.ajustes.first().esconderExplicitas
             if (repo.ajustes.first().retomarFila) retomarFila()
             mostrarCurtidasDoAparelho()
@@ -372,6 +377,8 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
 
     fun sair() = viewModelScope.launch {
         Yt.sair(getApplication())
+        Armazem.apagarInicio()
+        _inicio.value = EstadoInicio(carregando = true)
         _biblioteca.value = BibliotecaYt(curtidas = comAsDoAparelho(emptyList()))
         _curtidas.value = Armazem.curtidas.value.mapTo(HashSet()) { it.id }
         carregarInicio()
@@ -1485,7 +1492,11 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     fun carregarInicio(chip: ChipYt? = null) = viewModelScope.launch {
         _inicio.update { it.copy(carregando = true, chip = chip?.titulo, erro = false) }
         runCatching { Yt.inicio(chip?.params) }
-            .onSuccess { p -> _inicio.update { it.copy(pagina = if (chip == null) p else p.copy(chips = it.pagina?.chips ?: p.chips), carregando = false) } }
+            .onSuccess { p ->
+                _inicio.update { it.copy(pagina = if (chip == null) p else p.copy(chips = it.pagina?.chips ?: p.chips), carregando = false) }
+                // Só o Início sem filtro é guardado para a próxima abertura.
+                if (chip == null) runCatching { Armazem.salvarInicio(p, Textos.atual) }
+            }
             .onFailure { _inicio.update { it.copy(carregando = false, erro = true) } }
     }
 
