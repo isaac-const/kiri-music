@@ -201,6 +201,7 @@ data class Busca(
 class KiriViewModel(app: Application) : AndroidViewModel(app) {
     val atualizacao = Atualizador.estado
     val avisarAtualizacao = Atualizador.avisar
+    fun procurarAtualizacaoAoAbrir() { viewModelScope.launch { Atualizador.procurarAoAbrir(getApplication()) } }
     fun procurarAtualizacao() { viewModelScope.launch { Atualizador.procurar(getApplication(), manual = true) } }
     fun baixarAtualizacao(v: VersaoNova) { viewModelScope.launch { Atualizador.baixarEInstalar(getApplication(), v) } }
     fun cancelarInstalacao() = Atualizador.cancelarInstalacao()
@@ -256,7 +257,6 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     init {
         CacheLetras.iniciar(app)
         Atualizador.iniciar(app)
-        viewModelScope.launch { delay(4_000L); Atualizador.procurarSePreciso(getApplication()) }
         viewModelScope.launch {
             Armazem.iniciar(app)
             Yt.esconderExplicitas = repo.ajustes.first().esconderExplicitas

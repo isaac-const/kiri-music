@@ -150,7 +150,7 @@
 ### Backup, storage and updates
 - Back up app playlists, history, likes kept on the phone, recent searches and all settings to a JSON file, and restore it on another phone.
 - Storage screen with the space used by kept songs, lyrics and downloads, and buttons to clear them.
-- Settings > Updates looks for a newer GitHub release, on demand and when the app opens (at most every 6 hours, with a dot on the Settings tab). Kiri downloads the release APK, checks its size, SHA-256, package name and signing key, and hands it to Android's installer. Android asks once to let Kiri install apps, and asks to confirm each update.
+- Settings > Updates looks for a newer GitHub release, on demand and every time the app comes to the screen (at most once every 5 minutes). A new version opens a prompt with Update and Later, and keeps a dot on the Settings tab. Kiri downloads the release APK, checks its size, SHA-256, package name and signing key, and hands it to Android's installer. Android asks once to let Kiri install apps, and asks to confirm each update.
 
 ### Performance
 - Covers in lists are requested at the size they are shown, not full size.

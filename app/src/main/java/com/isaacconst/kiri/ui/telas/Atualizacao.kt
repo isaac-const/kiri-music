@@ -133,7 +133,7 @@ fun TelaAtualizacao(
             }
         }
         Grupo(tr("Avisos")) {
-            Interruptor(tr("Avisar de versão nova"), tr("Procura ao abrir o app, no máximo a cada 6 horas"), avisar, aoMudarAvisar)
+            Interruptor(tr("Avisar de versão nova"), tr("Procura toda vez que você abre o app"), avisar, aoMudarAvisar)
         }
     }
 }

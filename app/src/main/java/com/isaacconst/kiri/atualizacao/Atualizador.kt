@@ -44,7 +44,10 @@ sealed interface EstadoAtualizacao {
  */
 object Atualizador {
     private const val REPO = "isaac-const/kiri-music"
-    private const val SEIS_HORAS = 6 * 60 * 60 * 1000L
+    /** Só para quem sai e volta toda hora não estourar o limite de pedidos do GitHub. */
+    private const val INTERVALO = 5 * 60 * 1000L
+    /** Na memória de propósito: app aberto do zero sempre pergunta de novo. */
+    private var ultimaResposta = 0L
     private val base get() = BuildConfig.API_ATUALIZACAO.trimEnd('/')
 
     private val _estado = MutableStateFlow<EstadoAtualizacao>(EstadoAtualizacao.Ocioso)
@@ -71,10 +74,10 @@ object Atualizador {
     fun versaoInstalada(c: Context): String =
         runCatching { c.packageManager.getPackageInfo(c.packageName, 0).versionName }.getOrNull().orEmpty()
 
-    /** Procura sozinho ao abrir o app, no máximo a cada 6 horas e só se o aviso estiver ligado. */
-    suspend fun procurarSePreciso(c: Context) {
-        if (!_avisar.value) return
-        if (System.currentTimeMillis() - prefs(c).getLong("ultima", 0L) < SEIS_HORAS) return
+    /** Procura sozinho toda vez que o app volta para a tela, se o aviso estiver ligado. */
+    suspend fun procurarAoAbrir(c: Context) {
+        if (!_avisar.value || _estado.value is EstadoAtualizacao.SemPermissao) return
+        if (System.currentTimeMillis() - ultimaResposta < INTERVALO) return
         procurar(c, manual = false)
     }
 
@@ -85,17 +88,19 @@ object Atualizador {
             else -> {}
         }
         if (manual) _estado.value = EstadoAtualizacao.Procurando
-        prefs(c).edit().putLong("ultima", System.currentTimeMillis()).apply()
         try {
             val con = abrir("$base/repos/$REPO/releases/latest", "application/vnd.github+json")
             try {
                 val codigo = con.responseCode
+                ultimaResposta = System.currentTimeMillis()
                 if (codigo !in 200..299) {
                     if (manual) _estado.value = EstadoAtualizacao.Erro(erroDaApi(codigo))
                     return@withContext
                 }
                 val corpo = con.inputStream.bufferedReader().use { it.readText() }
-                _estado.value = interpretar(c, JSONObject(corpo), manual)
+                val novo = interpretar(c, JSONObject(corpo), manual)
+                // A busca sozinha não atropela um download que começou enquanto ela esperava o GitHub.
+                _estado.update { if (it is EstadoAtualizacao.Baixando || it is EstadoAtualizacao.Instalando) it else novo }
             } finally {
                 con.disconnect()
             }

@@ -228,6 +228,9 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
     val atualizacao by vm.atualizacao.collectAsStateWithLifecycle()
     val avisarAtualizacao by vm.avisarAtualizacao.collectAsStateWithLifecycle()
     val ha = haAtualizacao(atualizacao)
+    // "Depois" vale para aquela versão até o app ser fechado.
+    var versaoAdiada by rememberSaveable { mutableStateOf("") }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_START) { vm.procurarAtualizacaoAoAbrir() }
     var menuDe by remember { mutableStateOf<Musica?>(null) }
     var escolhendo by remember { mutableStateOf<List<Musica>?>(null) }
     var cantarolando by remember { mutableStateOf(false) }
@@ -660,6 +663,20 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                         text = { Text(if (ms.size == 1) tr("Ela sai desta playlist no YouTube Music, em todos os seus aparelhos. A música continua no YouTube Music.") else tr("Elas saem desta playlist no YouTube Music, em todos os seus aparelhos. As músicas continuam no YouTube Music.")) },
                         confirmButton = { TextButton(onClick = { removendoYt = null; vm.removerDaPlaylistYt(id, ms) }) { Text(tr("Tirar")) } },
                         dismissButton = { TextButton(onClick = { removendoYt = null }) { Text(tr("Cancelar")) } },
+                    )
+                }
+                (atualizacao as? com.isaacconst.kiri.atualizacao.EstadoAtualizacao.Disponivel)?.versao?.takeIf { it.nome != versaoAdiada }?.let { v ->
+                    AlertDialog(
+                        onDismissRequest = { versaoAdiada = v.nome },
+                        title = { Text(tr("Versão {0} disponível", v.nome)) },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                versaoAdiada = v.nome; playerAberto = false; letraAberta = false
+                                nav.navigate("atualizacao") { launchSingleTop = true }
+                                vm.baixarAtualizacao(v)
+                            }) { Text(tr("Baixar e instalar")) }
+                        },
+                        dismissButton = { TextButton(onClick = { versaoAdiada = v.nome }) { Text(tr("Depois")) } },
                     )
                 }
                 escolhendoArtista?.let { l ->

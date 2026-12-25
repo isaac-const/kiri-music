@@ -395,7 +395,7 @@ Não deu certo	Something went wrong	Algo salió mal
 Procurar atualização	Check for updates	Buscar actualización
 Avisos	Notices	Avisos
 Avisar de versão nova	Notify me about new versions	Avisar de versiones nuevas
-Procura ao abrir o app, no máximo a cada 6 horas	Checks when the app opens, at most every 6 hours	Busca al abrir la app, como máximo cada 6 horas
+Procura toda vez que você abre o app	Checks every time you open the app	Busca cada vez que abres la app
 Versão {0} disponível	Version {0} available	Versión {0} disponible
 Você está na {0}. Download de {1} MB.	You're on {0}. {1} MB download.	Tienes la {0}. Descarga de {1} MB.
 Você está na {0}.	You're on {0}.	Tienes la {0}.
@@ -845,3 +845,4 @@ Procurando mais músicas	Looking for more songs	Buscando más canciones
 Nomes das músicas	Song names	Nombres de las canciones
 Nomes japoneses em romaji	Japanese names in romaji	Nombres japoneses en romaji
 Nas listas, no player e na notificação	In lists, the player and the notification	En las listas, el reproductor y la notificación
+Depois	Later	Después

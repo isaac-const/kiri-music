@@ -6,10 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- A new version opens a prompt with Download and install or Later.
 - Japanese song names are shown in romaji, with the original under it in the player. There is a switch in the lyrics and romaji settings.
 
 ### Changed
 - The mascot's eyes no longer have a glint.
+- The app looks for a new version every time it comes to the screen (at most once every 5 minutes), instead of only on a cold start at most every 6 hours.
 - A paused player can be swiped out of the notifications after a few seconds, instead of after 10 minutes.
 - Discover, Lesser known: the list is built in seconds instead of 20 to 45, with one request per artist instead of one per song, and songs appear as each artist is checked.
 - When YouTube refuses view requests as automated traffic, Kiri stops asking for five minutes.
