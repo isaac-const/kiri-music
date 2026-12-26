@@ -21,12 +21,15 @@ import kotlin.math.roundToInt
 /** Tudo o que falta entre "quero o Jukebox desta música" e ter a música analisada e pronta para tocar. */
 object Preparo {
     /** Pega o áudio (baixado, do aparelho ou do YouTube Music), decodifica, acha as batidas e monta o mapa de saltos. */
-    suspend fun preparar(ctx: Context, m: Musica, aoEtapa: (String, Float) -> Unit): Pista = withContext(Dispatchers.Default) {
+    suspend fun preparar(ctx: Context, m: Musica, aoAvancar: (String, Float) -> Unit): Pista = withContext(Dispatchers.Default) {
+        val trabalho = coroutineContext
+        // Cancelado no meio da decodificação ou da análise, o trabalho para aqui em vez de voltar a avisar o progresso.
+        val aoEtapa = { etapa: String, p: Float -> trabalho.ensureActive(); aoAvancar(etapa, p) }
         var temporario: File? = null
         try {
             val origem = Armazem.baixada(m.videoId)?.arquivo ?: m.arquivo ?: run {
                 aoEtapa(tr("Baixando o áudio"), 0f)
-                val f = baixar(ctx, m.videoId ?: throw IOException(tr("Só músicas do YouTube Music ou do aparelho."))) { aoEtapa(tr("Baixando o áudio"), it * 0.25f) }
+                val f = baixar(ctx, m.videoId ?: throw IOException(tr("Só músicas do YouTube Music ou do aparelho.")), "jukebox") { aoEtapa(tr("Baixando o áudio"), it * 0.25f) }
                 temporario = f
                 f.absolutePath
             }
@@ -41,10 +44,10 @@ object Preparo {
     }
 
     /** Baixa o áudio do YouTube Music para uma pasta temporária (some depois da análise). */
-    private suspend fun baixar(ctx: Context, video: String, aoProgresso: (Float) -> Unit): File = withContext(Dispatchers.IO) {
+    internal suspend fun baixar(ctx: Context, video: String, emPasta: String, aoProgresso: (Float) -> Unit): File = withContext(Dispatchers.IO) {
         val s = Extrator.resolver(video)
         val total = s.contentLengthBytes ?: throw IOException(tr("Tamanho do áudio desconhecido."))
-        val pasta = File(ctx.cacheDir, "jukebox").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+        val pasta = File(ctx.cacheDir, emPasta).apply { mkdirs(); listFiles()?.forEach { it.delete() } }
         val destino = File(pasta, "$video.${if (s.mimeType?.contains("webm") == true) "webm" else "m4a"}")
         destino.outputStream().use { saida ->
             var pos = 0L

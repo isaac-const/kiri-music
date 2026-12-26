@@ -17,7 +17,7 @@ object Decodificador {
     /** Músicas mais longas não cabem na memória do app. */
     const val MAX_SEGUNDOS = 9 * 60
 
-    fun decodificar(ctx: Context, origem: String, aoProgresso: (Float) -> Unit): AudioDecodificado {
+    fun decodificar(ctx: Context, origem: String, minSegundos: Int = 10, aoProgresso: (Float) -> Unit): AudioDecodificado {
         val ex = MediaExtractor()
         var codec: MediaCodec? = null
         try {
@@ -27,7 +27,7 @@ object Decodificador {
                 ?: throw IOException(tr("Não achei áudio nesse arquivo."))
             val formato = ex.getTrackFormat(faixa)
             val duracaoUs = if (formato.containsKey(MediaFormat.KEY_DURATION)) formato.getLong(MediaFormat.KEY_DURATION) else 0L
-            if (duracaoUs > MAX_SEGUNDOS * 1_000_000L) throw IOException(tr("Essa música é longa demais para o Jukebox (limite de {0} minutos).", MAX_SEGUNDOS / 60))
+            if (duracaoUs > MAX_SEGUNDOS * 1_000_000L) throw IOException(tr("Esse áudio é longo demais (limite de {0} minutos).", MAX_SEGUNDOS / 60))
             ex.selectTrack(faixa)
             codec = MediaCodec.createDecoderByType(formato.getString(MediaFormat.KEY_MIME)!!)
             codec.configure(formato, null, null, 0)
@@ -89,7 +89,7 @@ object Decodificador {
                     else -> if (entradaFim && ++parados > 300) throw IOException(tr("O decodificador travou."))
                 }
             }
-            if (quadros < taxa * 10) throw IOException(tr("A música é curta demais para o Jukebox."))
+            if (quadros == 0 || quadros < taxa * minSegundos) throw IOException(tr("Esse áudio é curto demais."))
             return AudioDecodificado(taxa, pcm, quadros)
         } finally {
             runCatching { codec?.stop() }

@@ -824,9 +824,9 @@ Instalação cancelada.	Installation canceled.	Instalación cancelada.
 O Android não instalou: {0}.	Android didn't install it: {0}.	Android no la instaló: {0}.
 erro {0}	error {0}	error {0}
 Não achei áudio nesse arquivo.	No audio found in that file.	No encontré audio en ese archivo.
-Essa música é longa demais para o Jukebox (limite de {0} minutos).	This song is too long for the Jukebox ({0} minute limit).	Esta canción es demasiado larga para la Jukebox (límite de {0} minutos).
+Esse áudio é longo demais (limite de {0} minutos).	This audio is too long ({0} minute limit).	Este audio es demasiado largo (límite de {0} minutos).
 O decodificador travou.	The decoder froze.	El decodificador se bloqueó.
-A música é curta demais para o Jukebox.	The song is too short for the Jukebox.	La canción es demasiado corta para la Jukebox.
+Esse áudio é curto demais.	This audio is too short.	Este audio es demasiado corto.
 O Jukebox não está preparado.	The Jukebox isn't ready.	La Jukebox no está lista.
 Baixando o áudio	Downloading the audio	Descargando el audio
 Só músicas do YouTube Music ou do aparelho.	Only YouTube Music or on-device songs.	Solo canciones de YouTube Music o del dispositivo.
@@ -844,3 +844,19 @@ Nomes das músicas	Song names	Nombres de las canciones
 Nomes japoneses em romaji	Japanese names in romaji	Nombres japoneses en romaji
 Nas listas, no player e na notificação	In lists, the player and the notification	En las listas, el reproductor y la notificación
 Depois	Later	Después
+Cover com outro som	Cover with another sound	Cover con otro sonido
+Refaz a melodia de {0} tocando o seu som em cada nota.	Rebuilds the melody of {0}, playing your sound on each note.	Rehace la melodía de {0} tocando tu sonido en cada nota.
+Escolher um som	Choose a sound	Elegir un sonido
+Trocar o som	Change sound	Cambiar el sonido
+Música junto	Keep the music	Música de fondo
+Toca o que sobra da música, sem a voz.	Plays what is left of the song, without the vocals.	Suena lo que queda de la canción, sin la voz.
+Fazer o cover	Make the cover	Hacer el cover
+Fazer outro cover	Make another cover	Hacer otro cover
+Procurando a melodia	Finding the melody	Buscando la melodía
+Tocando o seu som	Playing your sound	Tocando tu sonido
+Cover de zoeira	Joke cover	Cover de broma
+Esse som está em silêncio ou é curto demais.	That sound is silent or too short.	Ese sonido está en silencio o es demasiado corto.
+Não achei uma melodia nessa música.	Couldn't find a melody in this song.	No encontré una melodía en esta canción.
+Não deu para fazer o cover.	Couldn't make the cover.	No se pudo hacer el cover.
+A música é grande demais para este aparelho.	This song is too big for this device.	La canción es demasiado grande para este dispositivo.
+Não deu para abrir esse som.	Couldn't open that sound.	No se pudo abrir ese sonido.

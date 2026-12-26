@@ -5,11 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- Cover with another sound, in the song menu: rebuilds the melody of a song with a sound you pick.
+
 ### Changed
 - Home opens at once with the last page it showed and updates in the background; the mascot loading screen no longer sits under the recently played songs.
 
 ### Fixed
 - Views and likes disappeared when YouTube refused requests or the app was opened again: the last numbers are now kept on the phone.
+- Cancelling the Jukebox while it was preparing a song did not stop the work, which could bring the progress back.
 
 ## [0.16.0] - 2026-12-25
 

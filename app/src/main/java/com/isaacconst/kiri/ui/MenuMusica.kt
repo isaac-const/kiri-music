@@ -64,6 +64,8 @@ import com.isaacconst.kiri.dados.Musica
 import com.isaacconst.kiri.dados.Playlist
 import com.isaacconst.kiri.dados.PlaylistApp
 import com.isaacconst.kiri.jukebox.Jukebox
+import com.isaacconst.kiri.zoeira.Zoeira
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.compositionLocalOf
@@ -82,6 +84,7 @@ class AcoesMusica(
     val verArtista: (Musica) -> Unit,
     val compartilhar: (Musica) -> Unit,
     val jukebox: (Musica) -> Unit,
+    val zoeira: (Musica) -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -115,6 +118,11 @@ fun MenuMusica(
                 Opcao(Icons.Rounded.AllInclusive, tr("Abrir o Jukebox infinito")) { aoFechar(); acoes.jukebox(m) }
                 return@Column
             }
+            if (m.id.startsWith(Zoeira.PREFIXO_ID)) {
+                // O cover também é um arquivo passageiro: daqui só se faz outro.
+                Opcao(Icons.Rounded.GraphicEq, tr("Fazer outro cover")) { aoFechar(); acoes.zoeira(m) }
+                return@Column
+            }
             if (canvas != null && m.videoId != null) Opcao(
                 if (canvas) Icons.Rounded.VideocamOff else Icons.Rounded.Videocam, if (canvas) tr("Desligar o canvas") else tr("Ligar o canvas"),
             ) { aoCanvas(!canvas); aoFechar() }
@@ -122,6 +130,7 @@ fun MenuMusica(
             Opcao(Icons.AutoMirrored.Rounded.PlaylistPlay, tr("Adicionar ao fim da fila")) { acoes.porNaFila(listOf(m)); aoFechar() }
             if (m.videoId != null) Opcao(Icons.Rounded.Sensors, tr("Tocar o rádio da música")) { acoes.radio(m); aoFechar() }
             if (m.tocavel) Opcao(Icons.Rounded.AllInclusive, tr("Jukebox infinito")) { aoFechar(); acoes.jukebox(m) }
+            if (m.tocavel) Opcao(Icons.Rounded.GraphicEq, tr("Cover com outro som")) { aoFechar(); acoes.zoeira(m) }
             Opcao(Icons.AutoMirrored.Rounded.PlaylistAdd, tr("Adicionar a uma playlist")) { aoFechar(); acoes.escolherPlaylist(listOf(m)) }
             if (podeSelecionar) Opcao(Icons.Rounded.Checklist, tr("Selecionar várias")) { aoFechar(); acoes.selecionar(m) }
             if (playlistAtual != null) Opcao(Icons.Rounded.RemoveCircleOutline, tr("Remover desta playlist")) { acoes.remover(playlistAtual, listOf(m)); aoFechar() }

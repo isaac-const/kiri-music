@@ -598,7 +598,7 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                 ) {
                     BackHandler { playerAberto = false }
                     TelaPlayer(
-                        estado, estado.atual?.id?.removePrefix(Jukebox.PREFIXO_ID) in curtidas, ajustes.formatoCapa, ajustes.velocidade, ajustes.tom, ajustes.modoFila, clipe, telaCheia, ajustes.canvas, letraAberta, ajustes.botoesPlayer, ajustes.linhaProgresso,
+                        estado, estado.atual?.id?.let(com.isaacconst.kiri.zoeira.Zoeira::idDeVerdade) in curtidas, ajustes.formatoCapa, ajustes.velocidade, ajustes.tom, ajustes.modoFila, clipe, telaCheia, ajustes.canvas, letraAberta, ajustes.botoesPlayer, ajustes.linhaProgresso,
                         esquemaDoCanvas = { paleta.esquema(ajustes, escuro = true) },
                         AcoesPlayer(
                             fechar = { playerAberto = false }, tocarPausar = vm::tocarPausar, proxima = vm::proxima, anterior = vm::anterior,
@@ -652,10 +652,12 @@ fun KiriApp(vm: KiriViewModel = viewModel()) {
                             verArtista = abrirArtistaDe,
                             compartilhar = { mu -> compartilhar(contexto, mu) },
                             jukebox = { mu -> playerAberto = false; letraAberta = false; vm.abrirJukebox(mu) },
+                            zoeira = vm::abrirZoeira,
                         ),
                         aoFechar = { menuDe = null },
                     )
                 }
+                JanelaZoeira(vm)
                 removendoYt?.let { (id, ms) ->
                     AlertDialog(
                         onDismissRequest = { removendoYt = null },

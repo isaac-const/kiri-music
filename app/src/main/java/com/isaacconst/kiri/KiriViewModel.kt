@@ -50,6 +50,8 @@ import kotlinx.coroutines.awaitAll
 import com.isaacconst.kiri.jukebox.EstadoJukebox
 import com.isaacconst.kiri.jukebox.Jukebox
 import com.isaacconst.kiri.jukebox.Preparo
+import com.isaacconst.kiri.zoeira.EstadoZoeira
+import com.isaacconst.kiri.zoeira.Zoeira
 import com.isaacconst.kiri.tocador.Baixador
 import com.isaacconst.kiri.tocador.CacheAudio
 import com.isaacconst.kiri.tocador.Ponte
@@ -318,7 +320,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     /** Guarda a fila e a posição (ao trocar de música, pausar e a cada 15 s tocando). */
     private fun salvarFila() {
         val e = _tocador.value
-        if (!real || e.fila.isEmpty() || e.atual?.id?.startsWith(Jukebox.PREFIXO_ID) == true) return
+        if (!real || e.fila.isEmpty() || e.atual?.id?.startsWith(Jukebox.PREFIXO_ID) == true || e.atual?.id?.startsWith(Zoeira.PREFIXO_ID) == true) return
         viewModelScope.launch { Armazem.salvarFila(Armazem.FilaSalva(e.fila, e.indice, e.posicaoMs, e.origem, e.automaticas.toList())) }
     }
 
@@ -605,7 +607,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
                 ultimaSalva = chave
                 salvarFila()
                 fecharAudicao()
-                if (c.playWhenReady && !atual.id.startsWith(Jukebox.PREFIXO_ID)) viewModelScope.launch { Armazem.registrarTocada(atual) }
+                if (c.playWhenReady && !atual.id.startsWith(Jukebox.PREFIXO_ID) && !atual.id.startsWith(Zoeira.PREFIXO_ID)) viewModelScope.launch { Armazem.registrarTocada(atual) }
             }
             if (audicaoId != atual.id) { audicaoId = atual.id; audicaoInicio = System.currentTimeMillis(); audicaoMs = 0 }
             completarFila()
@@ -640,7 +642,7 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
     /** Conta como ouvida depois de 30 s (ou metade de uma música curta). */
     private fun fecharAudicao(gravar: Boolean = true) {
         val m = _tocador.value.fila.firstOrNull { it.id == audicaoId } ?: return
-        if (m.id.startsWith(Jukebox.PREFIXO_ID)) return
+        if (m.id.startsWith(Jukebox.PREFIXO_ID) || m.id.startsWith(Zoeira.PREFIXO_ID)) return
         val minimo = if (m.duracaoMs in 1..59_999) m.duracaoMs / 2 else 30_000
         if (audicaoMs < minimo || ajustes.value.historicoPausado) return
         val (ini, ms) = audicaoInicio to audicaoMs
@@ -1001,6 +1003,54 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
         if (atual) c.seekTo(i, ms)
     }
 
+    // ---------- Cover com outro som ----------
+
+    private val _zoeira = MutableStateFlow<EstadoZoeira?>(null)
+    val zoeira = _zoeira.asStateFlow()
+    private var trabalhoZoeira: Job? = null
+    /** A música do último cover pedido: a curtida e o "fazer outro" valem para ela. */
+    private var originalDoCover: Musica? = null
+
+    /** Abre a janela do cover para [m] (ou, se for o próprio cover, para a música de onde ele veio). */
+    fun abrirZoeira(m: Musica) {
+        val original = if (m.id.startsWith(Zoeira.PREFIXO_ID)) originalDoCover ?: return else m
+        _zoeira.value = EstadoZoeira.Escolhendo(original, Zoeira.som(getApplication())?.name)
+    }
+
+    fun escolherSomZoeira(uri: android.net.Uri) {
+        val atual = _zoeira.value as? EstadoZoeira.Escolhendo ?: return
+        viewModelScope.launch {
+            val som = runCatching { Zoeira.guardarSom(getApplication(), uri) }.getOrNull()
+            if (som == null) _aviso.value = tr("Não deu para abrir esse som.")
+            else if (_zoeira.value === atual) _zoeira.value = atual.copy(som = som.name)
+        }
+    }
+
+    fun fazerCover(comMusica: Boolean) {
+        val m = (_zoeira.value as? EstadoZoeira.Escolhendo)?.musica ?: return
+        trabalhoZoeira?.cancel()
+        _zoeira.value = EstadoZoeira.Fazendo(m, tr("Começando"), 0f)
+        trabalhoZoeira = viewModelScope.launch {
+            try {
+                val cover = Zoeira.fazer(getApplication(), m, comMusica) { etapa, p -> _zoeira.value = EstadoZoeira.Fazendo(m, etapa, p) }
+                originalDoCover = m
+                val item = m.copy(id = Zoeira.PREFIXO_ID + m.id, videoId = null, arquivo = cover.arquivo.absolutePath, duracaoMs = cover.duracaoMs, letra = emptyList(), setVideoId = null)
+                tocar(listOf(item), 0, tr("Cover de zoeira"))
+                _zoeira.value = null
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _zoeira.value = null
+                _aviso.value = if (e is OutOfMemoryError) tr("A música é grande demais para este aparelho.") else e.message ?: tr("Não deu para fazer o cover.")
+            }
+        }
+    }
+
+    fun fecharZoeira() {
+        trabalhoZoeira?.cancel()
+        _zoeira.value = null
+    }
+
     // ---------- Jukebox infinito ----------
 
     val jukebox = Jukebox.estado
@@ -1174,12 +1224,16 @@ class KiriViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Curte ou descurte; com conta conectada, marca "Gostei" também no YouTube Music. */
     fun curtir(idDoItem: String) {
-        // No Jukebox o item da fila tem um id próprio; a curtida é da música de verdade.
-        val id = idDoItem.removePrefix(Jukebox.PREFIXO_ID)
+        // No Jukebox e no cover o item da fila tem um id próprio; a curtida é da música de verdade.
+        val id = Zoeira.idDeVerdade(idDoItem)
         val sim = id !in _curtidas.value
         _curtidas.update { if (sim) it + id else it - id }
         _aviso.value = if (sim) tr("Adicionada às curtidas") else tr("Removida das curtidas")
-        val m = (if (id != idDoItem) (Jukebox.estado.value as? EstadoJukebox.Pronto)?.musica else _tocador.value.fila.firstOrNull { it.id == id }) ?: return
+        val m = when {
+            idDoItem.startsWith(Zoeira.PREFIXO_ID) -> originalDoCover?.takeIf { it.id == id }
+            id != idDoItem -> (Jukebox.estado.value as? EstadoJukebox.Pronto)?.musica
+            else -> _tocador.value.fila.firstOrNull { it.id == id }
+        } ?: return
         _biblioteca.update { b -> b.copy(curtidas = if (sim) listOf(m) + b.curtidas.filter { it.id != id } else b.curtidas.filter { it.id != id }) }
         val video = m.videoId
         // Sem conta (ou em música do aparelho) a curtida só existe aqui; com conta, descurtir também limpa a cópia local.

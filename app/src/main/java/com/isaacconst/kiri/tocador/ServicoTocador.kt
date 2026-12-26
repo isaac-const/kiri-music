@@ -106,7 +106,7 @@ class ServicoTocador : MediaLibraryService() {
             this, escopo,
             EstadoWidget(
                 item != null, (meta?.displayTitle ?: meta?.title)?.toString().orEmpty(), meta?.artist?.toString().orEmpty(), meta?.artworkUri?.toString(), tocando,
-                curtida = item?.mediaId?.removePrefix(com.isaacconst.kiri.jukebox.Jukebox.PREFIXO_ID) in Ponte.curtidas.value,
+                curtida = item?.mediaId?.let(com.isaacconst.kiri.zoeira.Zoeira::idDeVerdade) in Ponte.curtidas.value,
                 curtivel = Ponte.curtir.subscriptionCount.value > 0,
             ),
         )
